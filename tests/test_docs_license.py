@@ -484,12 +484,26 @@ def test_status_docs_point_to_stable_acceptance_log() -> None:
 # --------------------------------------------------------------------------- #
 
 
-def test_git_repository_initialized_with_a_commit() -> None:
-    git_dir = ROOT / ".git"
-    assert git_dir.is_dir(), "not a git repository"
+def _assert_git_repository_with_commit(root: Path) -> None:
+    inside = subprocess.run(
+        ["git", "rev-parse", "--is-inside-work-tree"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert inside.stdout.strip() == "true", "not a git worktree"
+    git_dir = subprocess.run(
+        ["git", "rev-parse", "--git-dir"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert git_dir.stdout.strip(), "git directory was not resolved"
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"],
-        cwd=ROOT,
+        cwd=root,
         capture_output=True,
         text=True,
         check=True,
@@ -497,9 +511,36 @@ def test_git_repository_initialized_with_a_commit() -> None:
     assert head.stdout.strip()
     count = subprocess.run(
         ["git", "rev-list", "--count", "HEAD"],
-        cwd=ROOT,
+        cwd=root,
         capture_output=True,
         text=True,
         check=True,
     )
     assert int(count.stdout.strip()) >= 1
+
+
+def test_git_repository_initialized_with_a_commit() -> None:
+    _assert_git_repository_with_commit(ROOT)
+
+
+def test_git_repository_probe_supports_linked_worktree(tmp_path: Path) -> None:
+    """A linked worktree has a .git file, not a .git directory."""
+    linked = tmp_path / "linked-worktree"
+    subprocess.run(
+        ["git", "worktree", "add", "--detach", str(linked), "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    try:
+        assert (linked / ".git").is_file()
+        _assert_git_repository_with_commit(linked)
+    finally:
+        subprocess.run(
+            ["git", "worktree", "remove", "--force", str(linked)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
