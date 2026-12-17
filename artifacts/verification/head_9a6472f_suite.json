@@ -1,0 +1,34 @@
+{
+  "schema": "agilent-raw-pytest-evidence/1",
+  "recorded_at": "2026-12-17T21:30:54+08:00",
+  "commit": "9a6472f",
+  "checkout": "detached clean worktree; shared uncommitted changes excluded",
+  "platform": "Linux x86_64",
+  "python": "3.12",
+  "command": "PYTHONPATH=src python3 -m pytest tests/ -q",
+  "fixtures": {
+    "upstream_commit": "64d45b034f74b3f004f6419ca54057178a37a2f2",
+    "download_and_sha256_verified": ["amber", "orange", "copper", "gold"]
+  },
+  "result": {
+    "collected": 1238,
+    "passed": 1209,
+    "failed": 0,
+    "skipped": 29,
+    "warnings": 977,
+    "duration_seconds": 148.40
+  },
+  "skip_ledger": {
+    "yellow_not_supplied": 12,
+    "bronze_not_supplied": 6,
+    "green_or_large_opt_in": 5,
+    "silver_not_supplied": 2,
+    "cyan_not_supplied": 1,
+    "magenta_not_supplied": 1,
+    "brown_not_supplied": 1,
+    "pink_not_supplied": 1
+  },
+  "log": "logs/head_9a6472f_suite.log",
+  "log_sanitization": "Only local site-packages, pytest-tmp and external-sample paths were replaced with placeholders; test results, skip locations and counts are unchanged.",
+  "scope": "Linux evidence for this committed snapshot only. Not macOS, hosted Actions, MS/MS real-sample, 100x, or msconvert comparative evidence."
+}
