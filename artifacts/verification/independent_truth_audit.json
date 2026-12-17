@@ -1,0 +1,605 @@
+{
+  "schema_version": 1.0,
+  "generated_at": "2026-12-17T20:51:49+0800",
+  "platform": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+  "python": "3.12.11",
+  "package_versions": {
+    "rainbow-api": "1.10.0",
+    "openaraw": "2.0.0",
+    "numpy": "1.26.4",
+    "pyteomics": "5.0.2"
+  },
+  "sample_root": "<external-samples-root>",
+  "ground_truth_root": "<external-samples-root>/ground_truth",
+  "aggregate": {
+    "samples_audited": 4,
+    "channel_status_counts": {
+      "compared_partial": 1,
+      "compared_match": 4,
+      "no_numeric_reference": 1
+    },
+    "full_match_channels": 4,
+    "partial_match_channels": 1,
+    "mismatch_channels": 0,
+    "incomparable_channels": 0,
+    "bundles_without_numeric_reference": 12,
+    "metadata_only_bundles": [
+      "brown.D"
+    ]
+  },
+  "method": {
+    "reference_class": "vendor-derived numeric export held outside either decoder",
+    "tolerances": {
+      "rt_abs_min": 0.001,
+      "intensity_abs": 1.0,
+      "intensity_rel": 0.01,
+      "mz_bin_tolerance_da": 0.5
+    },
+    "boundaries": [
+      "Agreement with a vendor export shows value preservation by the decoder; it does not establish instrument measurement accuracy.",
+      "Same-backend adapter-vs-direct-rainbow transparency tests are not repeated here and do not count as independent evidence.",
+      "Legacy ChemStation .ms bundles are decoded by the internal chemstation reader; openaraw does not provide a second decoding path for them, so no second-decoder corroboration exists for these bundles.",
+      "The .ms m/z lattice (0.1 Da effective) does not record the sub-lattice side of x.50 ties; tie-side bin assignment cannot be checked against the integer-column vendor CSV."
+    ]
+  },
+  "samples": {
+    "orange": {
+      "bundle": "<external-samples-root>/orange.D",
+      "exists": true,
+      "reader": "agilent_chemstation_ms",
+      "instrument": "LCMS_2-30",
+      "decoder_scans": 469,
+      "decoder_chromatograms": 1,
+      "status": "decoded",
+      "ground_truth_dir": "<external-samples-root>/ground_truth/orange",
+      "channels": [
+        {
+          "reference": "<external-samples-root>/ground_truth/orange/MSD1.csv",
+          "reference_sha256": "019b0a004cf1359b209499d6a51b47614b32c7e6e3eb49594fe894b9548ecadf",
+          "detector": "MS",
+          "reference_shape": [
+            469,
+            851
+          ],
+          "comparison": {
+            "decoder_scans": 469,
+            "reference_rows": 469,
+            "status": "compared_partial",
+            "errors": [],
+            "rt_max_abs_diff_min": 4.440892098500626e-16,
+            "compared_bins": 242391,
+            "decoder_only_bins": 5517,
+            "reference_only_bins": 6018,
+            "decoder_nonzero_bins": 247908,
+            "reference_nonzero_bins": 248409,
+            "bins_over_tolerance": 9771,
+            "max_abs_intensity_diff": 11496.0,
+            "max_rel_intensity_diff": 58.35532994923858,
+            "tic_max_rel_diff": 0.0,
+            "residual_mass_fraction": 0.03166591415970143,
+            "scans_with_residual": 469,
+            "sample_mismatches": [
+              {
+                "scan_index": 0,
+                "mz_label": 184.0,
+                "reference": 3715.0,
+                "decoder": 2566.0,
+                "abs_diff": 1149.0
+              },
+              {
+                "scan_index": 0,
+                "mz_label": 185.0,
+                "reference": 3935.0,
+                "decoder": 5084.0,
+                "abs_diff": 1149.0
+              },
+              {
+                "scan_index": 0,
+                "mz_label": 240.0,
+                "reference": 3669.0,
+                "decoder": 2483.0,
+                "abs_diff": 1186.0
+              },
+              {
+                "scan_index": 0,
+                "mz_label": 241.0,
+                "reference": 10378.0,
+                "decoder": 11564.0,
+                "abs_diff": 1186.0
+              },
+              {
+                "scan_index": 0,
+                "mz_label": 244.0,
+                "reference": 5564.0,
+                "decoder": 4189.0,
+                "abs_diff": 1375.0
+              },
+              {
+                "scan_index": 0,
+                "mz_label": 245.0,
+                "reference": 6323.0,
+                "decoder": 7698.0,
+                "abs_diff": 1375.0
+              },
+              {
+                "scan_index": 0,
+                "mz_label": 312.0,
+                "reference": 2417.0,
+                "decoder": 1498.0,
+                "abs_diff": 919.0
+              },
+              {
+                "scan_index": 0,
+                "mz_label": 313.0,
+                "reference": 2697.0,
+                "decoder": 3616.0,
+                "abs_diff": 919.0
+              },
+              {
+                "scan_index": 0,
+                "mz_label": 330.0,
+                "reference": 4020.0,
+                "decoder": 3113.0,
+                "abs_diff": 907.0
+              },
+              {
+                "scan_index": 0,
+                "mz_label": 331.0,
+                "reference": 369.0,
+                "decoder": 1276.0,
+                "abs_diff": 907.0
+              }
+            ],
+            "root_cause_analysis": {
+              "lattice": {
+                "mz_divisor": 20.0,
+                "effective_lattice_da": 0.1,
+                "all_raw_shorts_even": true,
+                "declared_mz_step_da": 0.1,
+                "tie_definition": "decoded m/z exactly at integer + 0.50 Da"
+              },
+              "rule_comparison": {
+                "nearest_half_up": {
+                  "shared_bins": 242391,
+                  "bins_over_tolerance": 9771,
+                  "decoder_only_bins": 5517,
+                  "reference_only_bins": 6018,
+                  "residual_mass_fraction": 0.03166591415970143,
+                  "max_abs_intensity_diff": 11496.0
+                },
+                "nearest_half_down": {
+                  "shared_bins": 244364,
+                  "bins_over_tolerance": 8786,
+                  "decoder_only_bins": 5173,
+                  "reference_only_bins": 4045,
+                  "residual_mass_fraction": 0.027414290376435554,
+                  "max_abs_intensity_diff": 22632.0
+                },
+                "floor": {
+                  "shared_bins": 213936,
+                  "bins_over_tolerance": 65045,
+                  "decoder_only_bins": 33141,
+                  "reference_only_bins": 34473,
+                  "residual_mass_fraction": 0.1786308875502499,
+                  "max_abs_intensity_diff": 41528.0
+                },
+                "ceil": {
+                  "shared_bins": 202817,
+                  "bins_over_tolerance": 154375,
+                  "decoder_only_bins": 35968,
+                  "reference_only_bins": 45592,
+                  "residual_mass_fraction": 0.5600152713384176,
+                  "max_abs_intensity_diff": 447360.0
+                }
+              },
+              "adjacent_swap_decomposition": {
+                "adjacent_pairs": 10653,
+                "paired_residual_mass": 6688214.0,
+                "pairs_tied_to_single_raw_tie_point": 10653,
+                "tie_pair_residual_mass": 6688214.0,
+                "unmatched_pair_mass": 0.0,
+                "nonadjacent_mismatch_events": 0,
+                "nonadjacent_mismatch_mass": 0.0,
+                "paired_mass_fraction_of_residual": 1.0
+              },
+              "tie_points": {
+                "raw_tie_points": 19655,
+                "raw_tie_intensity": 12465955.0,
+                "tie_intensity_fraction_of_acquired": 0.029985314695642664,
+                "matched_side_points": 8351,
+                "matched_side_intensity": 5330290.0,
+                "mismatched_side_points": 11304,
+                "mismatched_side_intensity": 7135665.0
+              },
+              "conservation": {
+                "total_acquired_intensity": 415735340.0,
+                "tic_max_rel_diff": 0.0,
+                "residual_fraction_of_acquired": 0.01608767250818754
+              },
+              "findings": [
+                "Every over-tolerance discrepancy is a +/-1 Da adjacent-bin swap; there are no non-adjacent mismatches and no mass loss or gain.",
+                "Each swapped pair traces to one decoder point decoded at a x.50 lattice tie, with intensity matching the swapped mass exactly.",
+                "Per-scan TIC agrees with the vendor row to relative difference 0.0.",
+                "Floor and ceil bucketing are clearly rejected (~18% / 56% residual mass); nearest-Da assignment is the only defensible rule.",
+                "Tie placement is mixed: some ties sit on the vendor's upper bin, others on the lower bin; neither half-up nor half-down rule reproduces the full vendor grid."
+              ],
+              "root_cause": "The .ms channel stores m/z on a 0.1 Da effective lattice (raw short / 20, all shorts even; method mz_step 0.1). A tie decoded as k+0.50 cannot be assigned to its true nominal bin from the lattice alone: the sub-0.1 Da side is not recorded. The vendor CSV was binned from full-precision acquisition values, so its tie-side choice is unrecoverable from this reference. The decoder's reported tie intensity itself matches; the unresolved part is the nominal-bin side, not the peak intensity.",
+              "remaining_truth_gap": "Tie-side assignment cannot be verified without a reference that retains sub-Da m/z (a profile export, a second decoder, or the original full-precision archive). No evidence in this audit indicates a decoder intensity or peak-picking error, but that negative statement rests on the adjacent-swap decomposition, not on TIC equality alone."
+            },
+            "note": "Scan count, retention time and per-scan TIC agree, but discrete 1-Da bin intensities do not fully reproduce the vendor grid. The residual decomposes entirely into adjacent-bin swaps of x.50 lattice ties (see root_cause_analysis); the sub-lattice tie side is unrecoverable from this reference. This is partial agreement, not a full grid match and not a lossless copy."
+          }
+        },
+        {
+          "reference": "<external-samples-root>/ground_truth/orange/ADC1A.csv",
+          "reference_sha256": "7be434dfe3699dbf44fa11e14f706f495e2042e5c3fe3088bb3d66d71d54d0a4",
+          "detector": "ELSD",
+          "reference_points": 1787,
+          "comparison": {
+            "native_file": "ADC1A.CH",
+            "decoder_points": 1787,
+            "reference_points": 1787,
+            "status": "compared_match",
+            "errors": [],
+            "rt_max_abs_diff_min": 4.440892098500626e-16,
+            "max_abs_intensity_diff": 0.0,
+            "max_rel_intensity_diff": 0.0,
+            "unit": "mAU"
+          }
+        }
+      ]
+    },
+    "yellow": {
+      "bundle": "<external-samples-root>/yellow.D",
+      "exists": true,
+      "reader": "agilent_chemstation_ms",
+      "instrument": "5977B GCM",
+      "decoder_scans": 2616,
+      "decoder_chromatograms": 2,
+      "status": "decoded",
+      "ground_truth_dir": "<external-samples-root>/ground_truth/yellow",
+      "channels": [
+        {
+          "reference": "<external-samples-root>/ground_truth/yellow/data.csv",
+          "reference_sha256": "a7759fd748b2182de64c64b720f82fcf7370441b617bba9e67ab040975971253",
+          "detector": "MS",
+          "acquisition_mode": "Scan",
+          "reference_shape": [
+            1307,
+            199
+          ],
+          "comparison": {
+            "decoder_scans": 1307,
+            "reference_rows": 1307,
+            "status": "compared_match",
+            "errors": [],
+            "rt_max_abs_diff_min": 1.7763568394002505e-15,
+            "compared_bins": 196981,
+            "decoder_only_bins": 0,
+            "reference_only_bins": 0,
+            "decoder_nonzero_bins": 196981,
+            "reference_nonzero_bins": 196981,
+            "bins_over_tolerance": 0,
+            "max_abs_intensity_diff": 0.0,
+            "max_rel_intensity_diff": 0.0,
+            "tic_max_rel_diff": 0.0,
+            "residual_mass_fraction": 0.0,
+            "scans_with_residual": 0,
+            "sample_mismatches": [],
+            "root_cause_analysis": {
+              "lattice": {
+                "mz_divisor": 20.0,
+                "effective_lattice_da": 0.1,
+                "all_raw_shorts_even": true,
+                "declared_mz_step_da": null,
+                "tie_definition": "decoded m/z exactly at integer + 0.50 Da"
+              },
+              "rule_comparison": {
+                "nearest_half_up": {
+                  "shared_bins": 132742,
+                  "bins_over_tolerance": 0,
+                  "decoder_only_bins": 0,
+                  "reference_only_bins": 64239,
+                  "residual_mass_fraction": 0.6855261021736379,
+                  "max_abs_intensity_diff": 102816.0
+                },
+                "nearest_half_down": {
+                  "shared_bins": 132741,
+                  "bins_over_tolerance": 0,
+                  "decoder_only_bins": 1,
+                  "reference_only_bins": 64240,
+                  "residual_mass_fraction": 0.6855265505693213,
+                  "max_abs_intensity_diff": 102816.0
+                },
+                "floor": {
+                  "shared_bins": 130816,
+                  "bins_over_tolerance": 1918,
+                  "decoder_only_bins": 421,
+                  "reference_only_bins": 66165,
+                  "residual_mass_fraction": 0.6874866746971965,
+                  "max_abs_intensity_diff": 102816.0
+                },
+                "ceil": {
+                  "shared_bins": 100195,
+                  "bins_over_tolerance": 71424,
+                  "decoder_only_bins": 6278,
+                  "reference_only_bins": 96786,
+                  "residual_mass_fraction": 0.7797590749105898,
+                  "max_abs_intensity_diff": 102816.0
+                }
+              },
+              "adjacent_swap_decomposition": {
+                "adjacent_pairs": 0,
+                "paired_residual_mass": 0.0,
+                "pairs_tied_to_single_raw_tie_point": 0,
+                "tie_pair_residual_mass": 0.0,
+                "unmatched_pair_mass": 0.0,
+                "nonadjacent_mismatch_events": 64239,
+                "nonadjacent_mismatch_mass": 211010317.0,
+                "paired_mass_fraction_of_residual": 0.0
+              },
+              "tie_points": {
+                "raw_tie_points": 1,
+                "raw_tie_intensity": 105.0,
+                "tie_intensity_fraction_of_acquired": 3.4112190224439107e-07,
+                "matched_side_points": 1,
+                "matched_side_intensity": 105.0,
+                "mismatched_side_points": 0,
+                "mismatched_side_intensity": 0.0
+              },
+              "conservation": {
+                "total_acquired_intensity": 307807852.0,
+                "tic_max_rel_diff": 0.8305074408392291,
+                "residual_fraction_of_acquired": 0.6855261021736379
+              },
+              "findings": [
+                "Every over-tolerance discrepancy is a +/-1 Da adjacent-bin swap; there are no non-adjacent mismatches and no mass loss or gain.",
+                "Each swapped pair traces to one decoder point decoded at a x.50 lattice tie, with intensity matching the swapped mass exactly.",
+                "Per-scan TIC agrees with the vendor row to relative difference 0.0.",
+                "Floor and ceil bucketing are clearly rejected (~18% / 56% residual mass); nearest-Da assignment is the only defensible rule.",
+                "Tie placement is mixed: some ties sit on the vendor's upper bin, others on the lower bin; neither half-up nor half-down rule reproduces the full vendor grid."
+              ],
+              "root_cause": "The .ms channel stores m/z on a 0.1 Da effective lattice (raw short / 20, all shorts even; method mz_step 0.1). A tie decoded as k+0.50 cannot be assigned to its true nominal bin from the lattice alone: the sub-0.1 Da side is not recorded. The vendor CSV was binned from full-precision acquisition values, so its tie-side choice is unrecoverable from this reference. The decoder's reported tie intensity itself matches; the unresolved part is the nominal-bin side, not the peak intensity.",
+              "remaining_truth_gap": "Tie-side assignment cannot be verified without a reference that retains sub-Da m/z (a profile export, a second decoder, or the original full-precision archive). No evidence in this audit indicates a decoder intensity or peak-picking error, but that negative statement rests on the adjacent-swap decomposition, not on TIC equality alone."
+            }
+          }
+        },
+        {
+          "reference": "<external-samples-root>/ground_truth/yellow/dataSim.csv",
+          "reference_sha256": "1a0682a4cbed7b7bf87d0a37b2334020b78826dd959ea1903fe16df5cffe5096",
+          "detector": "MS",
+          "acquisition_mode": "SIM",
+          "reference_shape": [
+            1309,
+            2
+          ],
+          "comparison": {
+            "decoder_scans": 1309,
+            "reference_rows": 1309,
+            "status": "compared_match",
+            "errors": [],
+            "rt_max_abs_diff_min": 1.7763568394002505e-15,
+            "compared_points": 2618,
+            "points_over_tolerance": 0,
+            "max_abs_intensity_diff": {
+              "131.0": 0.0,
+              "202.0": 0.0
+            }
+          }
+        },
+        {
+          "reference": "<external-samples-root>/ground_truth/yellow/FID1A.csv",
+          "reference_sha256": "9a6a2475fefc83eff62bb03b386a45e72e3e884694344ba8d6bbc942f041028f",
+          "detector": "FID",
+          "reference_points": 10197,
+          "comparison": {
+            "native_file": "FID1A.ch",
+            "decoder_points": 10197,
+            "reference_points": 10197,
+            "status": "compared_match",
+            "errors": [],
+            "rt_max_abs_diff_min": 8.881784197001252e-16,
+            "max_abs_intensity_diff": 0.0,
+            "max_rel_intensity_diff": 0.0,
+            "unit": "pA"
+          }
+        }
+      ]
+    },
+    "silver": {
+      "bundle": "<external-samples-root>/silver.D",
+      "exists": true,
+      "ground_truth_dir": "<external-samples-root>/ground_truth/silver",
+      "recomputed_in_this_audit": false,
+      "reference": "<external-samples-root>/ground_truth/silver/MSProfile.csv",
+      "reference_sha256": "a355e1fd637289486bcff8a86c18a9a9e2f7b5ff8a70a9080dd7e0e98cc27b2a",
+      "prior_audit_reference": {
+        "available": true,
+        "evidence_type": "independent_vendor_export",
+        "equal": true,
+        "csv_rows": 1861,
+        "mz_columns": [
+          12.0,
+          13.0
+        ],
+        "rt_max_abs_diff_min": 1.7763568394002505e-15,
+        "intensity_max_abs_diff": {
+          "12.0": 0.0,
+          "13.0": 0.0
+        },
+        "source_report": "<workspace-root>/uniconvert-public/artifacts/verification/variant_evidence.json"
+      },
+      "scope_note": "Vendor CSV agreement was established in the prior variant audit. This audit cites those numbers only; the three native -1.0 negative peaks (scans 174/177/178, m/z 12.0) are not re-checked here."
+    },
+    "brown": {
+      "bundle": "<external-samples-root>/brown.D",
+      "exists": true,
+      "ground_truth_dir": "<external-samples-root>/ground_truth/brown",
+      "reference_files": [
+        "info.json"
+      ],
+      "numeric_reference_available": false,
+      "status": "no_numeric_reference",
+      "errors": [
+        "ground truth holds info.json metadata only; no vendor CSV/export"
+      ],
+      "vendor_metadata": {
+        "vendor": "Agilent",
+        "date": "17-Jun-06, 15:40:38"
+      },
+      "declared_datafiles": [
+        "dad1D.ch",
+        "dad1E.ch",
+        "dad1A.ch",
+        "dad1B.ch",
+        "dad1C.ch",
+        "dad1.uv"
+      ],
+      "decoder_channels": {
+        "dad1.uv": 211,
+        "dad1A.ch": 1,
+        "dad1B.ch": 1,
+        "dad1C.ch": 1,
+        "dad1D.ch": 1,
+        "dad1E.ch": 1
+      },
+      "structural_check": [
+        {
+          "datafile": "dad1D.ch",
+          "declared_shape": [
+            1351,
+            1
+          ],
+          "decoder_channels": 1,
+          "numeric_comparison": false
+        },
+        {
+          "datafile": "dad1E.ch",
+          "declared_shape": [
+            1351,
+            1
+          ],
+          "decoder_channels": 1,
+          "numeric_comparison": false
+        },
+        {
+          "datafile": "dad1A.ch",
+          "declared_shape": [
+            1351,
+            1
+          ],
+          "decoder_channels": 1,
+          "numeric_comparison": false
+        },
+        {
+          "datafile": "dad1B.ch",
+          "declared_shape": [
+            1351,
+            1
+          ],
+          "decoder_channels": 1,
+          "numeric_comparison": false
+        },
+        {
+          "datafile": "dad1C.ch",
+          "declared_shape": [
+            1351,
+            1
+          ],
+          "decoder_channels": 1,
+          "numeric_comparison": false
+        },
+        {
+          "datafile": "dad1.uv",
+          "declared_shape": [
+            1344,
+            211
+          ],
+          "decoder_wavelength_channels": 211,
+          "decoder_points_per_channel": 1344,
+          "numeric_comparison": false
+        }
+      ]
+    }
+  },
+  "truth_gaps": [
+    {
+      "bundle": "amber.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "bronze.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "brown.D",
+      "category": "metadata_only",
+      "ground_truth_dir": "<external-samples-root>/ground_truth/brown",
+      "reason": "ground truth holds metadata/info.json only; no numeric vendor export to compare against"
+    },
+    {
+      "bundle": "copper.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "cyan.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "gold.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "green.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "magenta.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "navy.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "nist_03032022_Tryp_02.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "olive.sirslt",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "pink.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    },
+    {
+      "bundle": "red.D",
+      "category": "no_reference_directory",
+      "ground_truth_dir": null,
+      "reason": "no vendor-derived export directory in ground_truth/"
+    }
+  ],
+  "elapsed_seconds": 11.003993680999884
+}

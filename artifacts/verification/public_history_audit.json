@@ -1,0 +1,341 @@
+{
+  "schema": "agilent-raw.public-history-audit/v1",
+  "generated_at": "2026-12-17T20:31:02+08:00",
+  "scope": {
+    "purpose": "Public release history audit: confirm that the public candidate repository history contains no unresolved raw fixture bundles, derived conversion signals, or embedded real PNG outputs; the local development repository is scanned as a contrast baseline.",
+    "boundaries": [
+      "Both repositories were treated as read-only: no commit, no history rewrite, no rebase/filter-repo/BFG, no force push, and no remote write was performed.",
+      "In the public repository the only files written were docs/PUBLIC_HISTORY_AUDIT.md and artifacts/verification/public_history_audit.json.",
+      "No GitHub login was performed; the gh CLI remained unauthenticated. Existing local working-tree changes owned by other agents were left untouched."
+    ]
+  },
+  "scan_commands": [
+    "git rev-list --all --count",
+    "git rev-list --all --objects",
+    "git cat-file --batch-all-objects --batch-check=%(objecttype) %(objectname)",
+    "git cat-file --batch",
+    "git for-each-ref refs/remotes refs/tags",
+    "git branch -vv",
+    "git config branch.<branch>.remote",
+    "git rev-parse --abbrev-ref @{upstream}",
+    "gh auth status",
+    "git ls-remote origin"
+  ],
+  "forbidden_path_classes": {
+    "fixture_bundle": "path contains a <color>.D acquisition bundle directory",
+    "fixture_payload_suffix": ".bin/.MS/.CH payload under tests/fixtures/",
+    "derived_signal_suffix": ".mzML/.ms1/.ms2/.abf derived conversion output",
+    "redteam_work": "redteam_work working directory with derived signals",
+    "partial_sidecar": ".partial* fetch/staging sidecar"
+  },
+  "repositories": {
+    "public": {
+      "directory": "<workspace-root>/uniconvert-public",
+      "head_sha": "b4f7b385fd055dc50de2bd64d5e29211901da7ea",
+      "branch": "main",
+      "remotes": [
+        "origin\thttps://github.com/Catosine/uniconvert.git (fetch)",
+        "origin\thttps://github.com/Catosine/uniconvert.git (push)"
+      ],
+      "upstream_tracking": null,
+      "branch_remote_config": null,
+      "commit_count_reachable": 62,
+      "object_counts": {
+        "commits": 62,
+        "trees": 213,
+        "blobs": 245,
+        "total": 520
+      },
+      "unique_historical_paths": 156,
+      "blobs_scanned": 245,
+      "bytes_scanned": 4095709,
+      "text_blobs": 245,
+      "binary_blobs": 0,
+      "forbidden_path_hits": {},
+      "forbidden_path_hit_total": 0,
+      "content_marker_summary": {
+        "chem32_path": {
+          "blob_count": 1,
+          "occurrence_count": 1,
+          "description": "raw sidecar string C:\\Chem32"
+        },
+        "embedded_png_key": {
+          "blob_count": 10,
+          "occurrence_count": 10,
+          "description": "literal \"image/png\" JSON key (prose/test reference, not data)"
+        },
+        "lcms_2_305": {
+          "blob_count": 9,
+          "occurrence_count": 19,
+          "description": "raw sidecar instrument string LCMS_2-30"
+        },
+        "mzml_markup": {
+          "blob_count": 2,
+          "occurrence_count": 2,
+          "description": "<mzML> markup tag"
+        },
+        "sample_analyst": {
+          "blob_count": 1,
+          "occurrence_count": 2,
+          "description": "raw sidecar string \"Sample Analyst\""
+        }
+      },
+      "content_hit_blob_count": 20,
+      "notebook_revisions": [
+        {
+          "blob": "87df2b3ec39898c6ec8ce94959cb0f55a5a89b2d",
+          "paths": [
+            "notebooks/quickstart.ipynb"
+          ],
+          "embedded_png_outputs": 0
+        }
+      ],
+      "notebook_revisions_with_png": [],
+      "verdict": "clean",
+      "verdict_note": "No forbidden path, binary payload blob, base64 PNG header, or embedded notebook PNG output in any reachable history revision."
+    },
+    "raw": {
+      "directory": "<repo-root>",
+      "head_sha": "47c1f2e1dd45c9dfbfdf6464f00a423ff4ef6f5b",
+      "branch": "main",
+      "remotes": [
+        "origin\thttps://github.com/Catosine/uniconvert.git (fetch)",
+        "origin\thttps://github.com/Catosine/uniconvert.git (push)"
+      ],
+      "upstream_tracking": null,
+      "branch_remote_config": null,
+      "commit_count_reachable": 61,
+      "object_counts": {
+        "commits": 73,
+        "trees": 260,
+        "blobs": 321,
+        "total": 654
+      },
+      "unique_historical_paths": 230,
+      "blobs_scanned": 321,
+      "bytes_scanned": 37014216,
+      "text_blobs": 286,
+      "binary_blobs": 35,
+      "forbidden_path_hits": {
+        "derived_signal_suffix": {
+          "count": 18,
+          "paths": [
+            "artifacts/verification/amber.mzML",
+            "artifacts/verification/redteam_work/amber/amber.ms1",
+            "artifacts/verification/redteam_work/copper/copper.ms1",
+            "artifacts/verification/redteam_work/copper/copper.mzML",
+            "artifacts/verification/redteam_work/cyan/cyan.abf",
+            "artifacts/verification/redteam_work/cyan/cyan.ms1",
+            "artifacts/verification/redteam_work/cyan/cyan.mzML",
+            "artifacts/verification/redteam_work/gold/gold.abf",
+            "artifacts/verification/redteam_work/gold/gold.ms1",
+            "artifacts/verification/redteam_work/gold/gold.mzML",
+            "artifacts/verification/redteam_work/magenta/magenta.abf",
+            "artifacts/verification/redteam_work/magenta/magenta.ms1",
+            "artifacts/verification/redteam_work/magenta/magenta.mzML",
+            "artifacts/verification/redteam_work/silver/silver.abf",
+            "artifacts/verification/redteam_work/silver/silver.mzML",
+            "artifacts/verification/variant_mzml/copper.mzML",
+            "artifacts/verification/variant_mzml/gold.mzML",
+            "artifacts/verification/variant_mzml/silver.mzML"
+          ]
+        },
+        "fixture_bundle": {
+          "count": 46,
+          "paths": [
+            "tests/fixtures/amber.D",
+            "tests/fixtures/amber.D/AcqData",
+            "tests/fixtures/amber.D/AcqData/DefaultMassCal.xml",
+            "tests/fixtures/amber.D/AcqData/MSMassCal.bin",
+            "tests/fixtures/amber.D/AcqData/MSProfile.bin",
+            "tests/fixtures/amber.D/AcqData/MSScan.bin",
+            "tests/fixtures/amber.D/AcqData/MSScan.xsd",
+            "tests/fixtures/copper.D",
+            "tests/fixtures/copper.D/AcqData",
+            "tests/fixtures/copper.D/AcqData/DefaultMassCal.xml",
+            "tests/fixtures/copper.D/AcqData/MSPeak.bin",
+            "tests/fixtures/copper.D/AcqData/MSProfile.bin",
+            "tests/fixtures/copper.D/AcqData/MSScan.bin",
+            "tests/fixtures/copper.D/AcqData/MSScan.xsd",
+            "tests/fixtures/copper.D/AcqData/MSTS.xml",
+            "tests/fixtures/gold.D",
+            "tests/fixtures/gold.D/AcqData",
+            "tests/fixtures/gold.D/AcqData/MSScan.bin",
+            "tests/fixtures/gold.D/AcqData/MSTS.xml",
+            "tests/fixtures/orange.D",
+            "tests/fixtures/orange.D/ACQ.M",
+            "tests/fixtures/orange.D/ACQ.M/ACQ.MS",
+            "tests/fixtures/orange.D/ACQ.M/ACQ.TXT",
+            "tests/fixtures/orange.D/ACQ.M/ADC1.MTH",
+            "tests/fixtures/orange.D/ACQ.M/DAMETHOD.REG",
+            "tests/fixtures/orange.D/ACQ.M/EZXSMETH.INI",
+            "tests/fixtures/orange.D/ACQ.M/FIA.REG",
+            "tests/fixtures/orange.D/ACQ.M/INFO.MTH",
+            "tests/fixtures/orange.D/ACQ.M/LDAD1.REG",
+            "tests/fixtures/orange.D/ACQ.M/LPMP1.REG",
+            "tests/fixtures/orange.D/ACQ.M/LTHM1.REG",
+            "tests/fixtures/orange.D/ACQ.M/LWLS1.REG",
+            "tests/fixtures/orange.D/ACQ.M/RECALIB.MTH",
+            "tests/fixtures/orange.D/ACQ.M/rpthead.txt",
+            "tests/fixtures/orange.D/ACQ.M/smpl_pur.mth",
+            "tests/fixtures/orange.D/ACQRES.REG",
+            "tests/fixtures/orange.D/ADC1A.CH",
+            "tests/fixtures/orange.D/DA.M",
+            "tests/fixtures/orange.D/LCDIAG.REG",
+            "tests/fixtures/orange.D/MSACQINF.REG",
+            "tests/fixtures/orange.D/MSD1.MS",
+            "tests/fixtures/orange.D/MSDIAG.REG",
+            "tests/fixtures/orange.D/MSPARMS.txt",
+            "tests/fixtures/orange.D/RUN.LOG",
+            "tests/fixtures/orange.D/SAMPLE.MAC",
+            "tests/fixtures/orange.D/tgtmass.ini"
+          ]
+        },
+        "fixture_payload_suffix": {
+          "count": 10,
+          "paths": [
+            "tests/fixtures/amber.D/AcqData/MSMassCal.bin",
+            "tests/fixtures/amber.D/AcqData/MSProfile.bin",
+            "tests/fixtures/amber.D/AcqData/MSScan.bin",
+            "tests/fixtures/copper.D/AcqData/MSPeak.bin",
+            "tests/fixtures/copper.D/AcqData/MSProfile.bin",
+            "tests/fixtures/copper.D/AcqData/MSScan.bin",
+            "tests/fixtures/gold.D/AcqData/MSScan.bin",
+            "tests/fixtures/orange.D/ACQ.M/ACQ.MS",
+            "tests/fixtures/orange.D/ADC1A.CH",
+            "tests/fixtures/orange.D/MSD1.MS"
+          ]
+        },
+        "redteam_work": {
+          "count": 25,
+          "paths": [
+            "artifacts/verification/redteam_work",
+            "artifacts/verification/redteam_work/amber",
+            "artifacts/verification/redteam_work/amber/amber.ms1",
+            "artifacts/verification/redteam_work/copper",
+            "artifacts/verification/redteam_work/copper/copper.ms1",
+            "artifacts/verification/redteam_work/copper/copper.mzML",
+            "artifacts/verification/redteam_work/cyan",
+            "artifacts/verification/redteam_work/cyan/.cyan.abf.48452.partial.json",
+            "artifacts/verification/redteam_work/cyan/cyan.abf",
+            "artifacts/verification/redteam_work/cyan/cyan.ms1",
+            "artifacts/verification/redteam_work/cyan/cyan.mzML",
+            "artifacts/verification/redteam_work/gold",
+            "artifacts/verification/redteam_work/gold/.gold.abf.48452.partial.json",
+            "artifacts/verification/redteam_work/gold/gold.abf",
+            "artifacts/verification/redteam_work/gold/gold.ms1",
+            "artifacts/verification/redteam_work/gold/gold.mzML",
+            "artifacts/verification/redteam_work/magenta",
+            "artifacts/verification/redteam_work/magenta/.magenta.abf.48452.partial.json",
+            "artifacts/verification/redteam_work/magenta/magenta.abf",
+            "artifacts/verification/redteam_work/magenta/magenta.ms1",
+            "artifacts/verification/redteam_work/magenta/magenta.mzML",
+            "artifacts/verification/redteam_work/silver",
+            "artifacts/verification/redteam_work/silver/.silver.abf.48452.partial.json",
+            "artifacts/verification/redteam_work/silver/silver.abf",
+            "artifacts/verification/redteam_work/silver/silver.mzML"
+          ]
+        }
+      },
+      "forbidden_path_hit_total": 99,
+      "content_marker_summary": {
+        "chem32_path": {
+          "blob_count": 1,
+          "occurrence_count": 1,
+          "description": "raw sidecar string C:\\Chem32"
+        },
+        "embedded_png_key": {
+          "blob_count": 14,
+          "occurrence_count": 20,
+          "description": "literal \"image/png\" JSON key (prose/test reference, not data)"
+        },
+        "lcms_2_305": {
+          "blob_count": 11,
+          "occurrence_count": 22,
+          "description": "raw sidecar instrument string LCMS_2-30"
+        },
+        "mzml_markup": {
+          "blob_count": 12,
+          "occurrence_count": 12,
+          "description": "<mzML> markup tag"
+        },
+        "png_base64_header": {
+          "blob_count": 2,
+          "occurrence_count": 8,
+          "description": "base64 PNG header iVBORw0KG (embedded raster payload)"
+        },
+        "sample_analyst": {
+          "blob_count": 1,
+          "occurrence_count": 2,
+          "description": "raw sidecar string \"Sample Analyst\""
+        }
+      },
+      "content_hit_blob_count": 34,
+      "notebook_revisions": [
+        {
+          "blob": "725b7772039ad8f6bc7094f0bba42e0ce489a1ac",
+          "paths": [
+            "notebooks/quickstart.ipynb"
+          ],
+          "embedded_png_outputs": 0
+        },
+        {
+          "blob": "87df2b3ec39898c6ec8ce94959cb0f55a5a89b2d",
+          "paths": [
+            "notebooks/quickstart.ipynb"
+          ],
+          "embedded_png_outputs": 0
+        },
+        {
+          "blob": "ad1364e8990e6eaa0785c8b8e793e5bdb9709c4c",
+          "paths": [
+            "notebooks/quickstart.ipynb"
+          ],
+          "embedded_png_outputs": 4
+        }
+      ],
+      "notebook_revisions_with_png": [
+        "ad1364e8990e6eaa0785c8b8e793e5bdb9709c4c"
+      ],
+      "verdict": "contrast-only",
+      "verdict_note": "Local development repository history still carries unresolved fixture blobs, derived signals, binary payloads and an old notebook revision with embedded PNGs; it must not be published as-is. Not part of the public verdict."
+    }
+  },
+  "remote_and_auth": {
+    "public_origin": [
+      "origin\thttps://github.com/Catosine/uniconvert.git (fetch)",
+      "origin\thttps://github.com/Catosine/uniconvert.git (push)"
+    ],
+    "public_upstream_tracking": null,
+    "public_branch_remote_config": null,
+    "public_remote_tracking_refs": 0,
+    "public_tags": 0,
+    "ls_remote_origin": "git ls-remote origin failed: the server asked for a username and no remote ref could be listed anonymously; no credentials were provided.",
+    "gh_cli": {
+      "installed": true,
+      "logged_in": false,
+      "exit_code": 1,
+      "login_performed": false,
+      "status_output": "You are not logged into any GitHub hosts."
+    },
+    "note": "Because gh is unauthenticated and anonymous remote probes are blocked, the pushed state of origin cannot be verified locally; see artifacts/verification/github_remote_state.json. This audit attests only to the local public clone's history."
+  },
+  "public_observations": [
+    {
+      "id": "OBS-1",
+      "severity": "informational",
+      "detail": "20 public blobs contain marker strings that are prose, guard test source, or writer emission code rather than payloads: the literal \"image/png\" key appears in the rights-review document, archive-guard tests and notebook acceptance docs; \"<mzML\" appears only in the mzML writer source; raw-sidecar strings appear quoted in docs/FIXTURE_DATA_RIGHTS.md and as scalar instrument metadata in evidence JSONs."
+    },
+    {
+      "id": "OBS-2",
+      "severity": "informational",
+      "detail": "Evidence JSONs retain representative scalar mz/intensity points and per-scan peak counts; no mz/intensity value array was found in any public evidence blob. This matches the prior policy that scalars and hashes may be tracked while signal arrays must not."
+    },
+    {
+      "id": "OBS-3",
+      "severity": "informational",
+      "detail": "tests/fixtures/*.D directories exist in the public working tree as gitignored opt-in local copies; they are absent from every historical revision scanned."
+    }
+  ],
+  "conclusion": "Public candidate HEAD b4f7b385fd055dc50de2bd64d5e29211901da7ea: all 62 reachable commits, 213 trees and 245 blobs were scanned (4,095,709 bytes, 0 binary blobs). Forbidden fixture/derived-signal path hits: 0; base64-encoded PNG payload blobs: 0; notebook revisions with embedded PNG outputs: 0. The local development repository retains the unresolved history listed under repositories.raw and remains contrast-only. No rewrite, push or login was performed."
+}

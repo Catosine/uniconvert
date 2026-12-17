@@ -1,0 +1,479 @@
+{
+  "schema_version": 1.0,
+  "environment": "public release tree (uniconvert-public)",
+  "repo_root": "<workspace-root>/uniconvert-public",
+  "platform": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+  "python": "3.12.11",
+  "package_versions": {
+    "pymzml": "2.6.1",
+    "pyteomics": "5.0.2",
+    "numpy": "1.26.4",
+    "psutil": "7.2.2",
+    "rainbow-api": "1.10.0"
+  },
+  "source": {
+    "path": "<external-samples-root>/green.D",
+    "bundle_total_bytes": 38855760,
+    "ms_channel_bytes": 18808776,
+    "auxiliary_bytes": 12977186,
+    "other_bytes": 7069798,
+    "files": {
+      "ms": [
+        {
+          "name": "MSD1.MS",
+          "size_bytes": 4710898
+        },
+        {
+          "name": "MSD2.MS",
+          "size_bytes": 4711698
+        },
+        {
+          "name": "MSD3.MS",
+          "size_bytes": 4712786
+        },
+        {
+          "name": "MSD4.MS",
+          "size_bytes": 4673394
+        }
+      ],
+      "auxiliary": [
+        {
+          "name": "DAD1.UV",
+          "size_bytes": 12977186
+        }
+      ],
+      "other": [
+        {
+          "name": "CSlbk.ini",
+          "size_bytes": 135
+        },
+        {
+          "name": "Limsinf.xml",
+          "size_bytes": 446
+        },
+        {
+          "name": "RUN.LOG",
+          "size_bytes": 1042
+        },
+        {
+          "name": "SAMPLE.XML",
+          "size_bytes": 920
+        },
+        {
+          "name": "SAMPLE.XML.bak",
+          "size_bytes": 742
+        },
+        {
+          "name": "TEMPDIR1",
+          "size_bytes": 1767300
+        },
+        {
+          "name": "TEMPDIR2",
+          "size_bytes": 1767732
+        },
+        {
+          "name": "TEMPDIR3",
+          "size_bytes": 1768284
+        },
+        {
+          "name": "TEMPDIR4",
+          "size_bytes": 1751784
+        },
+        {
+          "name": "WLS1.Sampler.scml",
+          "size_bytes": 11413
+        }
+      ]
+    }
+  },
+  "source_summary": {
+    "reader": "chemstation_ms",
+    "instrument_variant": "LC-MS",
+    "channels": [
+      "MSD1.MS",
+      "MSD2.MS",
+      "MSD3.MS",
+      "MSD4.MS"
+    ],
+    "total_scans": 587680,
+    "total_peaks": 587680,
+    "per_channel": {
+      "MSD1.MS": {
+        "scans": 147192,
+        "peaks": 147192,
+        "monitoring_scans": 147192,
+        "scan_types": {
+          "SIM": 147192
+        },
+        "rt_min_sec": 2.835,
+        "rt_max_sec": 8861.585
+      },
+      "MSD2.MS": {
+        "scans": 147217,
+        "peaks": 147217,
+        "monitoring_scans": 147217,
+        "scan_types": {
+          "SIM": 147217
+        },
+        "rt_min_sec": 2.848,
+        "rt_max_sec": 8863.105
+      },
+      "MSD3.MS": {
+        "scans": 147251,
+        "peaks": 147251,
+        "monitoring_scans": 147251,
+        "scan_types": {
+          "SIM": 147251
+        },
+        "rt_min_sec": 2.86,
+        "rt_max_sec": 8865.168
+      },
+      "MSD4.MS": {
+        "scans": 146020,
+        "peaks": 146020,
+        "monitoring_scans": 146020,
+        "scan_types": {
+          "SIM": 146020
+        },
+        "rt_min_sec": 64.273,
+        "rt_max_sec": 8869.644
+      }
+    }
+  },
+  "reference_manifest": {
+    "manifest_id": "green-chemstation-multi-ms",
+    "reference_total_scans": 587680,
+    "per_channel_reference_scans": {
+      "MSD1.MS": 147192,
+      "MSD2.MS": 147217,
+      "MSD3.MS": 147251,
+      "MSD4.MS": 146020
+    }
+  },
+  "format_selection": {
+    "selected": "ms1",
+    "strategy": "per-channel batched export (one .ms1 per SIM/monitoring channel)",
+    "reason": "Constrained 4 GB session; see full-bundle mzML boundary probe below.",
+    "mzml_full_bundle_probe": {
+      "format": "mzML",
+      "scope": "all four channels in one file",
+      "observed_bytes": 1118127410,
+      "observed_spectra": 587680,
+      "independent_readback": "not_completed_in_session"
+    },
+    "mzml_green_validated": false
+  },
+  "export": {
+    "format": "ms1",
+    "channels": 4,
+    "total_output_bytes": 60440685,
+    "total_export_elapsed_seconds": 110.213,
+    "max_rss_high_water_mb": 206.785,
+    "per_channel": [
+      {
+        "channel": "MSD1.MS",
+        "source_file": "<external-samples-root>/green.D/MSD1.MS",
+        "output_path": "artifacts/verification/green_export_work/MSD1.ms1",
+        "output_bytes": 15129035,
+        "output_sha256": "4a9fcc5e8039176f861498a34222b8c3ab812cae55d73c61133941001d772804",
+        "spectra_written": 147192,
+        "export_elapsed_seconds": 38.289,
+        "rss_before_mb": 41.633,
+        "rss_after_mb": 44.867,
+        "rss_high_water_mb": 206.785,
+        "readback": {
+          "reader": "pyteomics.ms1",
+          "elapsed_seconds": 32.652,
+          "spectra": 147192,
+          "peaks": 147192,
+          "rt_min_sec": 2.835,
+          "rt_max_sec": 8861.585,
+          "mismatch_count": 0,
+          "mismatches": [],
+          "raw_line_crosscheck": {
+            "scan_lines": 147192,
+            "peak_lines": 147192,
+            "scanid_prefixes": {
+              "MSD1.MS": 147192
+            },
+            "single_channel": true
+          }
+        },
+        "source_reference": {
+          "scans": 147192,
+          "peaks": 147192,
+          "monitoring_scans": 147192,
+          "scan_types": {
+            "SIM": 147192
+          },
+          "rt_min_sec": 2.835,
+          "rt_max_sec": 8861.585
+        }
+      },
+      {
+        "channel": "MSD2.MS",
+        "source_file": "<external-samples-root>/green.D/MSD2.MS",
+        "output_path": "artifacts/verification/green_export_work/MSD2.ms1",
+        "output_bytes": 15203068,
+        "output_sha256": "b751f106ddf1fbb043d2323702a75a92ba19ea1a8035679ebb00fb071c9a946e",
+        "spectra_written": 147217,
+        "export_elapsed_seconds": 17.267,
+        "rss_before_mb": 86.367,
+        "rss_after_mb": 88.645,
+        "rss_high_water_mb": 206.785,
+        "readback": {
+          "reader": "pyteomics.ms1",
+          "elapsed_seconds": 52.183,
+          "spectra": 147217,
+          "peaks": 147217,
+          "rt_min_sec": 2.848,
+          "rt_max_sec": 8863.105,
+          "mismatch_count": 0,
+          "mismatches": [],
+          "raw_line_crosscheck": {
+            "scan_lines": 147217,
+            "peak_lines": 147217,
+            "scanid_prefixes": {
+              "MSD2.MS": 147217
+            },
+            "single_channel": true
+          }
+        },
+        "source_reference": {
+          "scans": 147217,
+          "peaks": 147217,
+          "monitoring_scans": 147217,
+          "scan_types": {
+            "SIM": 147217
+          },
+          "rt_min_sec": 2.848,
+          "rt_max_sec": 8863.105
+        }
+      },
+      {
+        "channel": "MSD3.MS",
+        "source_file": "<external-samples-root>/green.D/MSD3.MS",
+        "output_path": "artifacts/verification/green_export_work/MSD3.ms1",
+        "output_bytes": 15165484,
+        "output_sha256": "bcf5b67e88c9c288d99163b535371e7ef5dfb40b956d57994fd6bb04ed5e4143",
+        "spectra_written": 147251,
+        "export_elapsed_seconds": 27.322,
+        "rss_before_mb": 86.523,
+        "rss_after_mb": 88.801,
+        "rss_high_water_mb": 206.785,
+        "readback": {
+          "reader": "pyteomics.ms1",
+          "elapsed_seconds": 47.808,
+          "spectra": 147251,
+          "peaks": 147251,
+          "rt_min_sec": 2.86,
+          "rt_max_sec": 8865.168,
+          "mismatch_count": 0,
+          "mismatches": [],
+          "raw_line_crosscheck": {
+            "scan_lines": 147251,
+            "peak_lines": 147251,
+            "scanid_prefixes": {
+              "MSD3.MS": 147251
+            },
+            "single_channel": true
+          }
+        },
+        "source_reference": {
+          "scans": 147251,
+          "peaks": 147251,
+          "monitoring_scans": 147251,
+          "scan_types": {
+            "SIM": 147251
+          },
+          "rt_min_sec": 2.86,
+          "rt_max_sec": 8865.168
+        }
+      },
+      {
+        "channel": "MSD4.MS",
+        "source_file": "<external-samples-root>/green.D/MSD4.MS",
+        "output_path": "artifacts/verification/green_export_work/MSD4.ms1",
+        "output_bytes": 14943098,
+        "output_sha256": "3045af50589157d3019c140dedace31cf2144bc0857258999ec839232f02c2a5",
+        "spectra_written": 146020,
+        "export_elapsed_seconds": 27.334,
+        "rss_before_mb": 86.594,
+        "rss_after_mb": 88.391,
+        "rss_high_water_mb": 206.785,
+        "readback": {
+          "reader": "pyteomics.ms1",
+          "elapsed_seconds": 54.201,
+          "spectra": 146020,
+          "peaks": 146020,
+          "rt_min_sec": 64.273,
+          "rt_max_sec": 8869.644,
+          "mismatch_count": 0,
+          "mismatches": [],
+          "raw_line_crosscheck": {
+            "scan_lines": 146020,
+            "peak_lines": 146020,
+            "scanid_prefixes": {
+              "MSD4.MS": 146020
+            },
+            "single_channel": true
+          }
+        },
+        "source_reference": {
+          "scans": 146020,
+          "peaks": 146020,
+          "monitoring_scans": 146020,
+          "scan_types": {
+            "SIM": 146020
+          },
+          "rt_min_sec": 64.273,
+          "rt_max_sec": 8869.644
+        }
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "MSD1.MS_scans",
+      "status": "pass",
+      "detail": "147192 vs 147192"
+    },
+    {
+      "check": "MSD1.MS_peaks",
+      "status": "pass",
+      "detail": "147192 vs 147192"
+    },
+    {
+      "check": "MSD1.MS_pointwise",
+      "status": "pass",
+      "detail": "0 mismatches"
+    },
+    {
+      "check": "MSD1.MS_rawline_scans",
+      "status": "pass",
+      "detail": "147192 vs 147192"
+    },
+    {
+      "check": "MSD1.MS_rawline_peaks",
+      "status": "pass",
+      "detail": "147192 vs 147192"
+    },
+    {
+      "check": "MSD1.MS_single_channel_id",
+      "status": "pass",
+      "detail": "{\"MSD1.MS\": 147192}"
+    },
+    {
+      "check": "MSD2.MS_scans",
+      "status": "pass",
+      "detail": "147217 vs 147217"
+    },
+    {
+      "check": "MSD2.MS_peaks",
+      "status": "pass",
+      "detail": "147217 vs 147217"
+    },
+    {
+      "check": "MSD2.MS_pointwise",
+      "status": "pass",
+      "detail": "0 mismatches"
+    },
+    {
+      "check": "MSD2.MS_rawline_scans",
+      "status": "pass",
+      "detail": "147217 vs 147217"
+    },
+    {
+      "check": "MSD2.MS_rawline_peaks",
+      "status": "pass",
+      "detail": "147217 vs 147217"
+    },
+    {
+      "check": "MSD2.MS_single_channel_id",
+      "status": "pass",
+      "detail": "{\"MSD2.MS\": 147217}"
+    },
+    {
+      "check": "MSD3.MS_scans",
+      "status": "pass",
+      "detail": "147251 vs 147251"
+    },
+    {
+      "check": "MSD3.MS_peaks",
+      "status": "pass",
+      "detail": "147251 vs 147251"
+    },
+    {
+      "check": "MSD3.MS_pointwise",
+      "status": "pass",
+      "detail": "0 mismatches"
+    },
+    {
+      "check": "MSD3.MS_rawline_scans",
+      "status": "pass",
+      "detail": "147251 vs 147251"
+    },
+    {
+      "check": "MSD3.MS_rawline_peaks",
+      "status": "pass",
+      "detail": "147251 vs 147251"
+    },
+    {
+      "check": "MSD3.MS_single_channel_id",
+      "status": "pass",
+      "detail": "{\"MSD3.MS\": 147251}"
+    },
+    {
+      "check": "MSD4.MS_scans",
+      "status": "pass",
+      "detail": "146020 vs 146020"
+    },
+    {
+      "check": "MSD4.MS_peaks",
+      "status": "pass",
+      "detail": "146020 vs 146020"
+    },
+    {
+      "check": "MSD4.MS_pointwise",
+      "status": "pass",
+      "detail": "0 mismatches"
+    },
+    {
+      "check": "MSD4.MS_rawline_scans",
+      "status": "pass",
+      "detail": "146020 vs 146020"
+    },
+    {
+      "check": "MSD4.MS_rawline_peaks",
+      "status": "pass",
+      "detail": "146020 vs 146020"
+    },
+    {
+      "check": "MSD4.MS_single_channel_id",
+      "status": "pass",
+      "detail": "{\"MSD4.MS\": 146020}"
+    },
+    {
+      "check": "bundle_total_scans",
+      "status": "pass",
+      "detail": "587680 vs 587680"
+    },
+    {
+      "check": "manifest_per_channel_scans",
+      "status": "pass",
+      "detail": "{\"MSD1.MS\": 147192, \"MSD2.MS\": 147217, \"MSD3.MS\": 147251, \"MSD4.MS\": 146020}"
+    }
+  ],
+  "aggregate": {
+    "checks_total": 26,
+    "checks_passed": 26,
+    "checks_failed": 0,
+    "independent_readback_complete": true,
+    "total_scans_exported": 587680,
+    "total_peaks_exported": 587680
+  },
+  "scope_note": "Per-channel MS1 export of the four pinned SIM/monitoring channels only. This is a writer/reader fidelity and resource-boundary check on this bundle; it does not claim all formats pass, reports no speedup ratio, and does not prove vendor-instrument accuracy. The full-bundle mzML probe is recorded as a boundary observation only and is NOT validated end to end. Derived .ms1 files are gitignored; this report records scalar evidence only.",
+  "elapsed_seconds": 385.063,
+  "git_head": "9a14151e2257ca1e1c17c35ada54c936294737b8",
+  "working_tree_note": "Run against the public checkout working tree; this task did not modify src/, tests/, scripts/, or remote, and made no commit. Pre-existing unrelated working-tree changes were left untouched."
+}

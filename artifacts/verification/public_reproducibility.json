@@ -1,0 +1,451 @@
+{
+  "repos": {
+    "internal": {
+      "path": "<repo-root>",
+      "target_commit": "47c1f2e1dd45c9dfbfdf6464f00a423ff4ef6f5b",
+      "head_commit": "47c1f2e1dd45c9dfbfdf6464f00a423ff4ef6f5b",
+      "head_matches_target": true,
+      "branch": "main",
+      "remote": [
+        "origin\thttps://github.com/Catosine/uniconvert.git (fetch)",
+        "origin\thttps://github.com/Catosine/uniconvert.git (push)"
+      ],
+      "tracked_file_count": 138,
+      "commit_count": 61,
+      "authors": [
+        "61\tagilent-raw maintainers <maintainers@localhost>"
+      ],
+      "working_tree_clean": false,
+      "working_tree_status_lines": [
+        "?? artifacts/verification/notebook_clean_clone.json",
+        "?? artifacts/verification/public_reproducibility.json",
+        "?? docs/NOTEBOOK_CLEAN_CLONE.md",
+        "?? docs/PUBLIC_REPRODUCIBILITY.md"
+      ],
+      "working_tree_note": "Uncommitted working-tree scratch (modified/untracked files from concurrent workers) is NOT part of the fixed HEAD snapshot and is not counted as a snapshot anomaly.",
+      "history_added_paths": 222,
+      "history_forbidden_paths": [
+        "artifacts/verification/amber.mzML",
+        "artifacts/verification/redteam_work/amber/amber.ms1",
+        "artifacts/verification/redteam_work/amber/amber.mzML",
+        "artifacts/verification/redteam_work/copper/copper.ms1",
+        "artifacts/verification/redteam_work/copper/copper.mzML",
+        "artifacts/verification/redteam_work/cyan/.cyan.abf.48452.partial.json",
+        "artifacts/verification/redteam_work/cyan/.cyan.abf.51557.partial.json",
+        "artifacts/verification/redteam_work/cyan/cyan.abf",
+        "artifacts/verification/redteam_work/cyan/cyan.ms1",
+        "artifacts/verification/redteam_work/cyan/cyan.mzML",
+        "artifacts/verification/redteam_work/gold/.gold.abf.48452.partial.json",
+        "artifacts/verification/redteam_work/gold/.gold.abf.51557.partial.json",
+        "artifacts/verification/redteam_work/gold/gold.abf",
+        "artifacts/verification/redteam_work/gold/gold.ms1",
+        "artifacts/verification/redteam_work/gold/gold.mzML",
+        "artifacts/verification/redteam_work/magenta/.magenta.abf.48452.partial.json",
+        "artifacts/verification/redteam_work/magenta/.magenta.abf.51557.partial.json",
+        "artifacts/verification/redteam_work/magenta/magenta.abf",
+        "artifacts/verification/redteam_work/magenta/magenta.ms1",
+        "artifacts/verification/redteam_work/magenta/magenta.mzML",
+        "artifacts/verification/redteam_work/silver/.silver.abf.48452.partial.json",
+        "artifacts/verification/redteam_work/silver/.silver.abf.51557.partial.json",
+        "artifacts/verification/redteam_work/silver/silver.abf",
+        "artifacts/verification/redteam_work/silver/silver.mzML",
+        "artifacts/verification/variant_mzml/copper.mzML",
+        "artifacts/verification/variant_mzml/cyan.mzML",
+        "artifacts/verification/variant_mzml/gold.mzML",
+        "artifacts/verification/variant_mzml/magenta.mzML",
+        "artifacts/verification/variant_mzml/silver.mzML",
+        "tests/fixtures/amber.D/AcqData/DefaultMassCal.xml",
+        "tests/fixtures/amber.D/AcqData/MSMassCal.bin",
+        "tests/fixtures/amber.D/AcqData/MSProfile.bin",
+        "tests/fixtures/amber.D/AcqData/MSScan.bin",
+        "tests/fixtures/amber.D/AcqData/MSScan.xsd",
+        "tests/fixtures/copper.D/AcqData/DefaultMassCal.xml",
+        "tests/fixtures/copper.D/AcqData/MSPeak.bin",
+        "tests/fixtures/copper.D/AcqData/MSProfile.bin",
+        "tests/fixtures/copper.D/AcqData/MSScan.bin",
+        "tests/fixtures/copper.D/AcqData/MSScan.xsd",
+        "tests/fixtures/copper.D/AcqData/MSTS.xml",
+        "tests/fixtures/gold.D/AcqData/DefaultMassCal.xml",
+        "tests/fixtures/gold.D/AcqData/MSPeak.bin",
+        "tests/fixtures/gold.D/AcqData/MSProfile.bin",
+        "tests/fixtures/gold.D/AcqData/MSScan.bin",
+        "tests/fixtures/gold.D/AcqData/MSScan.xsd",
+        "tests/fixtures/gold.D/AcqData/MSTS.xml",
+        "tests/fixtures/orange.D/ACQ.M/ACQ.MS",
+        "tests/fixtures/orange.D/ACQ.M/ACQ.TXT",
+        "tests/fixtures/orange.D/ACQ.M/ADC1.MTH",
+        "tests/fixtures/orange.D/ACQ.M/DAMETHOD.REG",
+        "tests/fixtures/orange.D/ACQ.M/EZXSMETH.INI",
+        "tests/fixtures/orange.D/ACQ.M/FIA.REG",
+        "tests/fixtures/orange.D/ACQ.M/INFO.MTH",
+        "tests/fixtures/orange.D/ACQ.M/LDAD1.REG",
+        "tests/fixtures/orange.D/ACQ.M/LPMP1.REG",
+        "tests/fixtures/orange.D/ACQ.M/LTHM1.REG",
+        "tests/fixtures/orange.D/ACQ.M/LWLS1.REG",
+        "tests/fixtures/orange.D/ACQ.M/RECALIB.MTH",
+        "tests/fixtures/orange.D/ACQ.M/rpthead.txt",
+        "tests/fixtures/orange.D/ACQ.M/smpl_pur.mth",
+        "tests/fixtures/orange.D/ACQRES.REG",
+        "tests/fixtures/orange.D/ADC1A.CH",
+        "tests/fixtures/orange.D/DA.M/ACQ.MS",
+        "tests/fixtures/orange.D/DA.M/ADC1.MTH",
+        "tests/fixtures/orange.D/DA.M/DAMETHOD.REG",
+        "tests/fixtures/orange.D/DA.M/EZXSMETH.INI",
+        "tests/fixtures/orange.D/DA.M/FIA.REG",
+        "tests/fixtures/orange.D/DA.M/INFO.MTH",
+        "tests/fixtures/orange.D/DA.M/LDAD1.REG",
+        "tests/fixtures/orange.D/DA.M/LPMP1.REG",
+        "tests/fixtures/orange.D/DA.M/LTHM1.REG",
+        "tests/fixtures/orange.D/DA.M/LWLS1.REG",
+        "tests/fixtures/orange.D/DA.M/RECALIB.MTH",
+        "tests/fixtures/orange.D/DA.M/rpthead.txt",
+        "tests/fixtures/orange.D/DA.M/smpl_pur.mth",
+        "tests/fixtures/orange.D/LCDIAG.REG",
+        "tests/fixtures/orange.D/MSACQINF.REG",
+        "tests/fixtures/orange.D/MSD1.MS",
+        "tests/fixtures/orange.D/MSDIAG.REG",
+        "tests/fixtures/orange.D/MSPARMS.txt",
+        "tests/fixtures/orange.D/RUN.LOG",
+        "tests/fixtures/orange.D/SAMPLE.MAC",
+        "tests/fixtures/orange.D/SAMPLE.MAC.bak",
+        "tests/fixtures/orange.D/tgtmass.ini"
+      ],
+      "history_forbidden_path_count": 84,
+      "history_forbidden_by_category": {
+        "standalone derived signal file": 1,
+        "redteam_work derived signals/sidecars": 23,
+        "variant_mzml derived signals": 5,
+        "raw fixture bundle": 55
+      },
+      "notebook_history_commit_count": 3,
+      "merge_commit_count": 0,
+      "head_local_path_leak_files": [
+        "INTERFACE_CONTRACT.md",
+        "artifacts/verification/all_real_samples.json",
+        "artifacts/verification/bench_write_latest.json",
+        "artifacts/verification/macos_actions.json",
+        "artifacts/verification/real_output_evidence.json",
+        "artifacts/verification/redteam_variant_evidence.json",
+        "artifacts/verification/variant_evidence.json",
+        "docs/ALL_REAL_SAMPLES.md",
+        "docs/CEO_ACCEPTANCE.md",
+        "docs/CLI_TESTING.md",
+        "docs/LINUX.md",
+        "docs/MACOS_EXECUTION.md",
+        "docs/OKR.md",
+        "docs/OKR_EVIDENCE.md",
+        "docs/PERFORMANCE_AUDIT.md",
+        "docs/PORTABILITY_AUDIT.md",
+        "docs/RED_TEAM_AUXILIARY.md",
+        "docs/RED_TEAM_BINARY.md",
+        "docs/TEST_ISOLATION.md",
+        "docs/VALIDATION.md",
+        "docs/VARIANT_EVIDENCE.md",
+        "docs/evidence/redteam_auxiliary_probe_20261217.log",
+        "docs/evidence/redteam_auxiliary_suite_20261217.log",
+        "docs/evidence/redteam_resample_scientific_suite_20261217.log",
+        "docs/evidence/redteam_text_suite_20261217.log",
+        "docs/evidence/redteam_writers_suite_20261217.log",
+        "docs/evidence/validation_real_samples_20261217.log",
+        "logs/acceptance_full_suite_20261217.log",
+        "logs/linux_compat_20261217_174510.log",
+        "notebooks/quickstart.ipynb",
+        "scripts/verify_variant_evidence.py",
+        "scripts/write_progress_report.py",
+        "tests/golden_manifest.json",
+        "tests/test_auxiliary_empty_ylabel.py",
+        "tests/test_chemstation_scientific.py",
+        "tests/test_performance_fairness.py",
+        "tests/test_redteam_auxiliary.py",
+        "tests/test_standalone_channels.py"
+      ],
+      "head_local_path_leak_file_count": 38,
+      "head_private_key_pattern_files": []
+    },
+    "public": {
+      "path": "<workspace-root>/uniconvert-public",
+      "target_commit": "9a14151e2257ca1e1c17c35ada54c936294737b8",
+      "head_commit": "9a14151e2257ca1e1c17c35ada54c936294737b8",
+      "head_matches_target": true,
+      "branch": "main",
+      "remote": [
+        "origin\thttps://github.com/Catosine/uniconvert.git (fetch)",
+        "origin\thttps://github.com/Catosine/uniconvert.git (push)"
+      ],
+      "tracked_file_count": 143,
+      "commit_count": 63,
+      "authors": [
+        "63\tagilent-raw maintainers <maintainers@localhost>"
+      ],
+      "working_tree_clean": false,
+      "working_tree_status_lines": [
+        " M docs/MACOS_EXECUTION.md",
+        " M docs/OKR.md",
+        " M docs/OKR_EVIDENCE.md",
+        " M pyproject.toml",
+        " M src/agilent_raw/readers/masshunter_openaraw.py",
+        " M src/agilent_raw/readers/masshunter_rainbow.py",
+        "?? artifacts/verification/auxiliary_case_audit.json",
+        "?? artifacts/verification/clean_clone_writer.json",
+        "?? artifacts/verification/core_optional_dep_audit.json",
+        "?? artifacts/verification/github_remote_state.json",
+        "?? artifacts/verification/green_streaming_performance.json",
+        "?? artifacts/verification/independent_truth_audit.json",
+        "?? artifacts/verification/moonshot_evidence.json",
+        "?? artifacts/verification/mzml_portability_audit.json",
+        "?? artifacts/verification/performance_redteam_hourly.json",
+        "?? artifacts/verification/public_history_audit.json",
+        "?? artifacts/verification/release_claims_audit.json",
+        "?? artifacts/verification/wheel_real_output.json",
+        "?? docs/AUXILIARY_CASE_AUDIT.md",
+        "?? docs/CLEAN_CLONE_WRITER.md",
+        "?? docs/CORE_OPTIONAL_DEP_AUDIT.md",
+        "?? docs/DARWIN_BINARY_AUDIT.md",
+        "?? docs/GITHUB_RELEASE_RUNBOOK.md",
+        "?? docs/GREEN_STREAMING_PERFORMANCE.md",
+        "?? docs/MOONSHOT.md",
+        "?? docs/PERFORMANCE_REDTEAM_HOURLY.md",
+        "?? docs/PUBLIC_HISTORY_AUDIT.md",
+        "?? docs/RELEASE_CLAIMS_AUDIT.md",
+        "?? docs/WHEEL_REAL_OUTPUT.md",
+        "?? scripts/verify_independent_truth_audit.py",
+        "?? scripts/verify_mzml_portability.py",
+        "?? tests/test_darwin_static_portability.py"
+      ],
+      "working_tree_note": "Uncommitted working-tree scratch (modified/untracked files from concurrent workers) is NOT part of the fixed HEAD snapshot and is not counted as a snapshot anomaly.",
+      "history_added_paths": 143,
+      "history_forbidden_paths": [],
+      "history_forbidden_path_count": 0,
+      "history_forbidden_by_category": {},
+      "notebook_history_commit_count": 1,
+      "merge_commit_count": 0,
+      "head_local_path_leak_files": [
+        "INTERFACE_CONTRACT.md",
+        "artifacts/verification/all_real_samples.json",
+        "artifacts/verification/bench_write_latest.json",
+        "artifacts/verification/macos_actions.json",
+        "artifacts/verification/real_output_evidence.json",
+        "artifacts/verification/redteam_variant_evidence.json",
+        "artifacts/verification/variant_evidence.json",
+        "docs/ALL_REAL_SAMPLES.md",
+        "docs/CEO_ACCEPTANCE.md",
+        "docs/CLI_TESTING.md",
+        "docs/LINUX.md",
+        "docs/MACOS_EXECUTION.md",
+        "docs/OKR.md",
+        "docs/OKR_EVIDENCE.md",
+        "docs/PERFORMANCE_AUDIT.md",
+        "docs/PORTABILITY_AUDIT.md",
+        "docs/RED_TEAM_AUXILIARY.md",
+        "docs/RED_TEAM_BINARY.md",
+        "docs/TEST_ISOLATION.md",
+        "docs/VALIDATION.md",
+        "docs/VARIANT_EVIDENCE.md",
+        "docs/evidence/redteam_auxiliary_probe_20261217.log",
+        "docs/evidence/redteam_auxiliary_suite_20261217.log",
+        "docs/evidence/redteam_resample_scientific_suite_20261217.log",
+        "docs/evidence/redteam_text_suite_20261217.log",
+        "docs/evidence/redteam_writers_suite_20261217.log",
+        "docs/evidence/validation_real_samples_20261217.log",
+        "logs/acceptance_full_suite_20261217.log",
+        "logs/linux_compat_20261217_174510.log",
+        "logs/public_clean_clone_suite.log",
+        "logs/real_fixture_ci_rehearsal.log",
+        "notebooks/quickstart.ipynb",
+        "scripts/verify_variant_evidence.py",
+        "scripts/write_progress_report.py",
+        "tests/golden_manifest.json",
+        "tests/test_auxiliary_empty_ylabel.py",
+        "tests/test_chemstation_scientific.py",
+        "tests/test_performance_fairness.py",
+        "tests/test_redteam_auxiliary.py",
+        "tests/test_standalone_channels.py"
+      ],
+      "head_local_path_leak_file_count": 40,
+      "head_private_key_pattern_files": []
+    }
+  },
+  "comparison": {
+    "common_files": 138,
+    "identical_common_files": 134,
+    "changed_common_files": [
+      {
+        "path": "README.md",
+        "internal_blob": "b9c0d6099ac0e211c7a3c474bf0a499fdbfbaa73",
+        "public_blob": "d223d0cc77135eb68814750c99158bebe337ab5c",
+        "touched_by_main_commit": true,
+        "classification": "Expected Main-commit documentation/status update"
+      },
+      {
+        "path": "docs/BLOCKERS.md",
+        "internal_blob": "911857405f058260f93a70e3483ad77ce1eb2eba",
+        "public_blob": "862f6f0c07761c607a129d394ec760fd22e4d4b2",
+        "touched_by_main_commit": false,
+        "classification": "Expected status/evidence drift accompanying public-history rewrite; product source/tests unchanged"
+      },
+      {
+        "path": "docs/CEO_ACCEPTANCE.md",
+        "internal_blob": "0821dae83115e74347f3240d1c3624eb7a3373a3",
+        "public_blob": "430d031c30b7247e7d0b8bdff3ec44de5c24229d",
+        "touched_by_main_commit": true,
+        "classification": "Expected Main-commit documentation/status update"
+      },
+      {
+        "path": "docs/CI.md",
+        "internal_blob": "f9739dbb09ab39c8472f5656ce9a5b193db850ee",
+        "public_blob": "9469913e8aafa187e81a14a3be7e933736304db8",
+        "touched_by_main_commit": true,
+        "classification": "Expected Main-commit documentation/status update"
+      }
+    ],
+    "only_internal_files": [],
+    "only_public_files": [
+      {
+        "path": ".github/workflows/real-fixtures.yml",
+        "blob": "c9e1e21ee69d453f304182b5dbf733650e4126c1",
+        "touched_by_main_commit": true,
+        "classification": "Expected Main-commit addition (real-fixtures workflow/test/log)"
+      },
+      {
+        "path": "artifacts/verification/public_history_scan.json",
+        "blob": "a2fdae2c5456010f17151571408ce638f1ae626c",
+        "touched_by_main_commit": false,
+        "classification": "Public-gate evidence expected in public repo only"
+      },
+      {
+        "path": "logs/public_clean_clone_suite.log",
+        "blob": "c5507903894023a2b35c928c8d3be56c1e7d68af",
+        "touched_by_main_commit": false,
+        "classification": "Public-gate evidence expected in public repo only"
+      },
+      {
+        "path": "logs/real_fixture_ci_rehearsal.log",
+        "blob": "a5771568d7dc84f08fcaf662effaaa253034ca1b",
+        "touched_by_main_commit": true,
+        "classification": "Expected Main-commit addition (real-fixtures workflow/test/log)"
+      },
+      {
+        "path": "tests/test_real_fixture_workflow.py",
+        "blob": "ffae74307ea29eef4291f8ccde19bf07cf44de4e",
+        "touched_by_main_commit": true,
+        "classification": "Expected Main-commit addition (real-fixtures workflow/test/log)"
+      }
+    ],
+    "commit_subjects_only_internal": [
+      "chore(b34): untrack fixture bundles and derived signal outputs from branch tip",
+      "docs(notebook): align ABF strict mode with c14d0df int16 lossy/non-raw contract"
+    ],
+    "commit_subjects_only_public": [
+      "ci(macos): add verified real-fixture decoding and readback job",
+      "docs(notebook): align ABF strict mode with 7555c2b int16 lossy/non-raw contract",
+      "docs(notebook): restore sanitized executable quickstart",
+      "docs(release): close public-history and clean-clone gate"
+    ],
+    "directory_equality": {
+      ".github": {
+        "identical": 1,
+        "changed": []
+      },
+      ".gitignore": {
+        "identical": 1,
+        "changed": []
+      },
+      "CHANGELOG.md": {
+        "identical": 1,
+        "changed": []
+      },
+      "INTERFACE_CONTRACT.md": {
+        "identical": 1,
+        "changed": []
+      },
+      "LICENSE": {
+        "identical": 1,
+        "changed": []
+      },
+      "MANIFEST.in": {
+        "identical": 1,
+        "changed": []
+      },
+      "NOTICE.md": {
+        "identical": 1,
+        "changed": []
+      },
+      "README.md": {
+        "identical": 0,
+        "changed": [
+          "README.md"
+        ]
+      },
+      "artifacts": {
+        "identical": 10,
+        "changed": []
+      },
+      "benchmarks": {
+        "identical": 4,
+        "changed": []
+      },
+      "docs": {
+        "identical": 36,
+        "changed": [
+          "docs/BLOCKERS.md",
+          "docs/CEO_ACCEPTANCE.md",
+          "docs/CI.md"
+        ]
+      },
+      "logs": {
+        "identical": 2,
+        "changed": []
+      },
+      "notebooks": {
+        "identical": 1,
+        "changed": []
+      },
+      "pyproject.toml": {
+        "identical": 1,
+        "changed": []
+      },
+      "pytest.ini": {
+        "identical": 1,
+        "changed": []
+      },
+      "scripts": {
+        "identical": 9,
+        "changed": []
+      },
+      "src": {
+        "identical": 17,
+        "changed": []
+      },
+      "tests": {
+        "identical": 46,
+        "changed": []
+      }
+    },
+    "hash_rewrite_examples": [
+      {
+        "role": "ABF int16 lossy/non-raw fix",
+        "internal_commit": "c14d0df3c87ae3832e2ec4471dc4097fe3bbdcab",
+        "public_commit": "7555c2bddbec3fb52e3e84f552673df8b2fc0066"
+      },
+      {
+        "role": "notebook aligns ABF strict-mode contract",
+        "internal_commit": "83720644c737833b26775057db06677ec35fee69",
+        "public_commit": "9415b472062a822fc61d62abb42ecd13f0f9a11f"
+      }
+    ]
+  },
+  "audit_scope": "Net content of tracked HEAD snapshots: internal agilent-raw @ 47c1f2e1dd, public uniconvert-public @ 9a14151e22. Concurrent uncommitted working-tree scratch (modified/untracked files from other workers) is recorded in working_tree_status_lines but is NOT part of the fixed HEAD snapshot and is not treated as an anomaly. Main commit 9a14151 (ci(macos): add verified real-fixture decoding and readback job) is retained as expected public-side evolution. No commit, push, or tracked-file edit was made.",
+  "main_commit": {
+    "commit": "9a14151e2257ca1e1c17c35ada54c936294737b8",
+    "subject": "ci(macos): add verified real-fixture decoding and readback job",
+    "files": [
+      ".github/workflows/real-fixtures.yml",
+      "README.md",
+      "docs/CEO_ACCEPTANCE.md",
+      "docs/CI.md",
+      "logs/real_fixture_ci_rehearsal.log",
+      "tests/test_real_fixture_workflow.py"
+    ],
+    "classification": "Expected public-side evolution: Main added an independent real-fixtures workflow (CI job, workflow test, rehearsal log, docs). These are not treated as snapshot anomalies or internal-vs-public source divergences."
+  }
+}

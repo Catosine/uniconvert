@@ -1,0 +1,233 @@
+{
+  "schema_version": 1.0,
+  "audit": "core-optional-dependency isolation red-team",
+  "audited_at": "2026-12-17",
+  "repo_root": "<workspace-root>/uniconvert-public",
+  "environment": {
+    "python": "3.12.11 (main, Jul 23 2025, 00:34:44) [Clang 20.1.4 ]",
+    "platform": "Linux-6.6.95.bck.4-rc5-amd64-x86_64-with-glibc2.35",
+    "venv": "<scratch>/audit_venv",
+    "pip_freeze": [
+      "numpy==1.26.4",
+      "pip==25.0.1"
+    ],
+    "numpy": "1.26.4",
+    "source_layout": "agilent_raw provided on PYTHONPATH=src; not installed into the venv",
+    "optional_modules_present": {
+      "openaraw": false,
+      "rainbow": false,
+      "lzf": false,
+      "pymzml": false,
+      "pyteomics": false,
+      "pyabf": false,
+      "matplotlib": false
+    }
+  },
+  "dependency_declaration": {
+    "core": [
+      "numpy>=1.26,<3"
+    ],
+    "extras": {
+      "masshunter": [
+        "openaraw>=2.0",
+        "rainbow-api>=1.10; python_version >= '3.11'"
+      ],
+      "rainbow": [
+        "rainbow-api>=1.10; python_version >= '3.11'"
+      ],
+      "lzf": [
+        "python-lzf"
+      ],
+      "validation": [
+        "pymzml>=2.6",
+        "pyteomics>=5.0",
+        "pyabf>=2.3"
+      ],
+      "notebook": [
+        "agilent-raw[validation]",
+        "jupyter>=1.0",
+        "nbconvert>=7.0",
+        "matplotlib>=3.6"
+      ],
+      "all": [
+        "agilent-raw[masshunter,rainbow,lzf,validation,notebook]"
+      ]
+    },
+    "declared_in": "pyproject.toml [project.dependencies] / [project.optional-dependencies]"
+  },
+  "commands": [
+    "python3 -m venv <scratch>/audit_venv",
+    "<scratch>/audit_venv/bin/pip install --no-deps numpy==1.26.4",
+    "PYTHONPATH=src <scratch>/audit_venv/bin/python <scratch>/audit_probe.py <out.json>"
+  ],
+  "summary": {
+    "checks_total": 13,
+    "checks_passed": 13,
+    "checks_failed": 0
+  },
+  "checks": [
+    {
+      "name": "package_imports_without_optional_backends",
+      "ok": true,
+      "imports_ms": 323.62,
+      "exports": [
+        "AgilentRawError",
+        "Chromatogram",
+        "ConversionResult",
+        "DependencyError",
+        "FormatError",
+        "RawReader",
+        "RunMetadata",
+        "Spectrum",
+        "UnsupportedFormatError",
+        "convert",
+        "open_raw"
+      ]
+    },
+    {
+      "name": "chemstation_opens_legacy_fixture",
+      "ok": true,
+      "scan_count": 469,
+      "chromatogram_count": 1,
+      "first_scan": {
+        "index": 0,
+        "rt_sec": 1.42,
+        "mz_len": 768,
+        "intensity_len": 768,
+        "first_mz": 150.2,
+        "first_intensity": 3083.0
+      },
+      "metadata_format": "agilent_chemstation_ms",
+      "iter_ms": 26.28
+    },
+    {
+      "name": "registry_load_reader_class_masshunter_openaraw",
+      "ok": true,
+      "class_name": "MassHunterReader"
+    },
+    {
+      "name": "registry_load_reader_class_chemstation_ms",
+      "ok": true,
+      "class_name": "ChemStationMSReader"
+    },
+    {
+      "name": "registry_load_reader_class_auxiliary",
+      "ok": true,
+      "class_name": "AgilentChromatographyReader"
+    },
+    {
+      "name": "masshunter_backend_auto_missing_backend",
+      "ok": true,
+      "type": "agilent_raw.exceptions.AgilentRawError",
+      "is_dependency_error": false,
+      "is_agilent_raw_error": true,
+      "is_import_error": false,
+      "bare_import_error": false,
+      "message": "All MassHunter backends failed for <workspace-root>/uniconvert-public/tests/fixtures/copper.D: openaraw: The MassHunter AcqData reader requires the optional 'openaraw' backend wheel. Install it with: pip install agilent-raw[masshunter]; rainbow: The MassHunter rainbow backend requires the optional 'rainbow-api' package. Install it with pip install agilent-raw[masshunter] (or pip install rainbow-api).",
+      "cause": "agilent_raw.exceptions.DependencyError",
+      "cause_message": "The MassHunter rainbow backend requires the optional 'rainbow-api' package. Install it with pip install agilent-raw[masshunter] (or pip install rainbow-api)."
+    },
+    {
+      "name": "masshunter_backend_openaraw_missing_backend",
+      "ok": true,
+      "type": "agilent_raw.exceptions.DependencyError",
+      "is_dependency_error": true,
+      "is_agilent_raw_error": true,
+      "is_import_error": true,
+      "bare_import_error": false,
+      "message": "The MassHunter AcqData reader requires the optional 'openaraw' backend wheel. Install it with: pip install agilent-raw[masshunter]",
+      "cause": "builtins.ModuleNotFoundError",
+      "cause_message": "No module named 'openaraw'"
+    },
+    {
+      "name": "masshunter_backend_rainbow_missing_backend",
+      "ok": true,
+      "type": "agilent_raw.exceptions.DependencyError",
+      "is_dependency_error": true,
+      "is_agilent_raw_error": true,
+      "is_import_error": true,
+      "bare_import_error": false,
+      "message": "The MassHunter rainbow backend requires the optional 'rainbow-api' package. Install it with pip install agilent-raw[masshunter] (or pip install rainbow-api).",
+      "cause": "builtins.ModuleNotFoundError",
+      "cause_message": "No module named 'rainbow'"
+    },
+    {
+      "name": "auxiliary_channel_missing_rainbow",
+      "ok": true,
+      "type": "agilent_raw.exceptions.DependencyError",
+      "is_dependency_error": true,
+      "is_agilent_raw_error": true,
+      "is_import_error": true,
+      "bare_import_error": false,
+      "message": "rainbow-api is required to read Agilent auxiliary chromatogram channels (.ch/.uv, FLD/FID/CAD/ELSD). Install it with `pip install rainbow-api` (https://pypi.org/project/rainbow-api/).",
+      "cause": "builtins.ModuleNotFoundError",
+      "cause_message": "No module named 'rainbow'"
+    },
+    {
+      "name": "cli_formats_subprocess",
+      "ok": true,
+      "argv": [
+        "formats"
+      ],
+      "exit_code": 0,
+      "stdout": "Supported output formats:\n  abf     [chromatogram  ] Chromatographic channel export (TIC/BPC/UV/FLD/FID/XIC); spectra are not convertible to ABF\n  csv     [spectra       ] CSV peak table\n  mgf     [spectra       ] Mascot Generic Format peak list\n  ms1     [spectra       ] Plain-text MS1 peak table\n  ms2     [spectra       ] Plain-text MS2 peak table\n  msp     [spectra       ] NIST MSP spectrum library\n  mzml    [spectra       ] MzML spectrum archive with PSI-MS CV terms",
+      "stderr": ""
+    },
+    {
+      "name": "cli_info_chemstation_subprocess",
+      "ok": true,
+      "argv": [
+        "info",
+        "<workspace-root>/uniconvert-public/tests/fixtures/orange.D"
+      ],
+      "exit_code": 0,
+      "stdout": "source: <workspace-root>/uniconvert-public/tests/fixtures/orange.D/MSD1.MS\nformat: agilent_chemstation_ms\ninstrument: LCMS_2-30\nacquisition time: 14 Nov 19   3:08 pm -0500\nscan count: 469\nchromatogram channels: 1 (TIC)\n  acquisition_mode: Scan\n  channels: ['MSD1.MS']\n  index_source: footer\n  instrument_variant: LC-MS\n  is_partial: False\n  main_only: False\n  method: PURITY_HPLC.M\n  monitoring_filter: None\n  scan_types_filter: None",
+      "stderr": ""
+    },
+    {
+      "name": "cli_convert_chemstation_csv_subprocess",
+      "ok": true,
+      "output_exists": true,
+      "output_bytes": 15122580,
+      "argv": [
+        "convert",
+        "<workspace-root>/uniconvert-public/tests/fixtures/orange.D",
+        "<scratch>/audit_orange.csv",
+        "-f",
+        "csv"
+      ],
+      "exit_code": 0,
+      "stdout": "wrote 469 spectrum(s), 0 chromatogram(s) to <scratch>/audit_orange.csv\nelapsed: 0.744s",
+      "stderr": ""
+    },
+    {
+      "name": "cli_convert_chemstation_mzml_subprocess",
+      "ok": true,
+      "output_exists": true,
+      "output_bytes": 2796761,
+      "argv": [
+        "convert",
+        "<workspace-root>/uniconvert-public/tests/fixtures/orange.D",
+        "<scratch>/audit_orange.mzML",
+        "-f",
+        "mzml"
+      ],
+      "exit_code": 0,
+      "stdout": "wrote 469 spectrum(s), 0 chromatogram(s) to <scratch>/audit_orange.mzML\nelapsed: 0.558s",
+      "stderr": ""
+    }
+  ],
+  "observations": [
+    "Forced backend='openaraw' and backend='rainbow' raise DependencyError directly; DependencyError inherits ImportError but the raised concrete type is never a bare ModuleNotFoundError/ImportError.",
+    "backend='auto' aggregates both backend failures into AgilentRawError; the classified DependencyError is retained on __cause__ and both backend reasons appear in the message. The auto aggregate itself does NOT subclass ImportError; callers should catch the AgilentRawError family, not plain ImportError.",
+    "Reader registry resolves reader classes without importing an optional backend; backend wheel import is deferred to the reader constructor.",
+    "Core-only install (numpy + stdlib) supports package import, legacy ChemStation decode, CLI formats/info, and CSV/mzML conversion; no optional backend or validation parser is required on this path.",
+    "Auxiliary .ch/.uv channels map a missing rainbow-api to DependencyError as well."
+  ],
+  "limitations": [
+    "Verified on Linux x86_64, Python 3.12.11; the 3.10 install floor was not exercised in this audit.",
+    "MassHunter failure path was tested with neither backend installed; the mixed state (openaraw present, rainbow absent) is covered by in-process suites, not this clean-venv run.",
+    "Validation reference parsers (pymzml/pyteomics/pyabf) and notebook extras were not exercised; this audit does not repeat the core74/default full pytest suite.",
+    "Core-only mzML write uses the stdlib zlib path; compressed-profile LZF decoding is a rainbow/lzf extra and is out of scope here."
+  ]
+}

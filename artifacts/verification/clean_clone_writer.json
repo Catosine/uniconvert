@@ -1,0 +1,500 @@
+{
+  "schema_version": 1.0,
+  "environment": "clean-clone public release tree (uniconvert-public)",
+  "repo_root": "<workspace-root>/uniconvert-public",
+  "platform": "Linux-6.6.95.bck.4-rc5-amd64-x86_64-with-glibc2.35",
+  "python": "3.12.11",
+  "package_versions": {
+    "pymzml": "2.6.1",
+    "pyteomics": "5.0.2",
+    "pyabf": "2.3.8",
+    "numpy": "1.26.4",
+    "rainbow-api": "1.10.0",
+    "lxml": "6.1.3"
+  },
+  "reader_options": {},
+  "writer_options": {
+    "overwrite": true
+  },
+  "fixture_manifest": {
+    "script": "scripts/fetch_rainbow_fixtures.py",
+    "upstream_repo": "evanyeyeye/rainbow",
+    "pinned_commit": "64d45b034f74b3f004f6419ca54057178a37a2f2",
+    "method": "per-file SHA-256 against embedded manifest"
+  },
+  "aggregate": {
+    "fixtures": 2,
+    "checks_total": 42,
+    "checks_passed": 42,
+    "checks_failed": 0
+  },
+  "variants": [
+    {
+      "fixture": "amber",
+      "path": "tests/fixtures/amber.D",
+      "file_count": 5,
+      "fixture_verification": {
+        "manifest_files": 5,
+        "verified_files": 5,
+        "missing": [],
+        "mismatch": [],
+        "status": "verified"
+      },
+      "key_hashes": {
+        "AcqData/MSScan.bin": "f60c1647469b64fb5f241fa4ae69002f8d9476f8b2751a803054e542df100859"
+      },
+      "source": {
+        "scan_count": 500,
+        "peak_count": 103000,
+        "ms_levels": [
+          1
+        ],
+        "polarities": [
+          "negative"
+        ],
+        "representations": [
+          "profile"
+        ],
+        "rt_min_sec": 2.452,
+        "rt_max_sec": 252.154,
+        "precursor_count": 0,
+        "payload_sha256": "ee55fe7682dcf30e52a1f0028614223c6eebe2178d823a1903e84ed5b52d941f"
+      },
+      "mzml": {
+        "path": "artifacts/verification/clean_clone_work/amber.mzML",
+        "bytes": 2184384,
+        "sha256": "5aed44a1e8599b6d7ecaa90b8f75d8423e729a92a98df84ccf96dd170f3230ab",
+        "spectra_written": 500,
+        "readback": [
+          {
+            "reader": "pyteomics",
+            "spectra_read_back": 500,
+            "peaks_read_back": 103000
+          },
+          {
+            "reader": "pymzML",
+            "spectra_read_back": 500,
+            "peaks_read_back": 103000
+          }
+        ]
+      },
+      "ms1": {
+        "path": "artifacts/verification/clean_clone_work/amber.ms1",
+        "bytes": 1567477,
+        "sha256": "386cb09351c089aa49aab36b27e116154b05704fa428489bcf867d6992559ede",
+        "spectra_written": 500,
+        "readback": [
+          {
+            "reader": "pyteomics.ms1",
+            "spectra_read_back": 500,
+            "peaks_read_back": 103000
+          }
+        ]
+      }
+    },
+    {
+      "fixture": "orange",
+      "path": "tests/fixtures/orange.D",
+      "file_count": 38,
+      "fixture_verification": {
+        "manifest_files": 38,
+        "verified_files": 38,
+        "missing": [],
+        "mismatch": [],
+        "status": "verified"
+      },
+      "key_hashes": {
+        "ACQ.M/ACQ.MS": "62a2fe50154d22c9a976af28a76144795354d87fe5c14ad038f800adf66f7e32",
+        "DA.M/ACQ.MS": "62a2fe50154d22c9a976af28a76144795354d87fe5c14ad038f800adf66f7e32"
+      },
+      "source": {
+        "scan_count": 469,
+        "peak_count": 282512,
+        "ms_levels": [
+          1
+        ],
+        "polarities": [
+          "unknown"
+        ],
+        "representations": [
+          "centroid"
+        ],
+        "rt_min_sec": 1.42,
+        "rt_max_sec": 178.604,
+        "precursor_count": 0,
+        "payload_sha256": "313da1186c4a03d83986e0d838e146bd81bed284f70eb86124ba10a28cbe90db"
+      },
+      "mzml": {
+        "path": "artifacts/verification/clean_clone_work/orange.mzML",
+        "bytes": 2796761,
+        "sha256": "159ebf9544d64cb018d31f8170547e30b77f3cdb55ccc08b2cc111a340ac36ac",
+        "spectra_written": 469,
+        "readback": [
+          {
+            "reader": "pyteomics",
+            "spectra_read_back": 469,
+            "peaks_read_back": 282512
+          },
+          {
+            "reader": "pymzML",
+            "spectra_read_back": 469,
+            "peaks_read_back": 282512
+          }
+        ]
+      },
+      "ms1": {
+        "path": "artifacts/verification/clean_clone_work/orange.ms1",
+        "bytes": 4389587,
+        "sha256": "f7be9d737e8b0f66247f43e73fd79c9da18b63bb35f2dbe2499e6df1cfb5b534",
+        "spectra_written": 469,
+        "readback": [
+          {
+            "reader": "pyteomics.ms1",
+            "spectra_read_back": 469,
+            "peaks_read_back": 282512
+          }
+        ]
+      }
+    }
+  ],
+  "checks": [
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "scan_count",
+      "status": "pass",
+      "detail": "500 vs 500"
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "peak_count",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "mz_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "intensity_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "rt_seconds",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "ms_level",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "polarity",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "representation",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "scan_count",
+      "status": "pass",
+      "detail": "500 vs 500"
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "peak_count",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "mz_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "intensity_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "rt_seconds",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "ms_level",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "scan_count",
+      "status": "pass",
+      "detail": "500 vs 500"
+    },
+    {
+      "fixture": "amber",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "peak_count",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "mz_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "intensity_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "rt_seconds",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "representation",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "amber",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "polarity",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "scan_count",
+      "status": "pass",
+      "detail": "469 vs 469"
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "peak_count",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "mz_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "intensity_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "rt_seconds",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "ms_level",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "polarity",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pyteomics",
+      "check": "representation",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "scan_count",
+      "status": "pass",
+      "detail": "469 vs 469"
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "peak_count",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "mz_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "intensity_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "rt_seconds",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "mzML",
+      "reader": "pymzML",
+      "check": "ms_level",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "scan_count",
+      "status": "pass",
+      "detail": "469 vs 469"
+    },
+    {
+      "fixture": "orange",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "peak_count",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "mz_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "intensity_pointwise",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "rt_seconds",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "representation",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "fixture": "orange",
+      "format": "MS1",
+      "reader": "pyteomics.ms1",
+      "check": "polarity",
+      "status": "pass",
+      "detail": ""
+    }
+  ],
+  "scope_note": "Independent reader round-trip validates writer/reader fidelity on these two pinned fixtures only; it does not prove vendor-instrument accuracy. Derived signal payloads are gitignored local artifacts; this report records scalar evidence only.",
+  "elapsed_seconds": 10.07287584900007
+}

@@ -1,0 +1,448 @@
+{
+  "schema": "agilent-raw-moonshot-evidence/1",
+  "generated_at": "2026-12-17T20:31:00+08:00",
+  "companion_doc": "docs/MOONSHOT.md",
+  "scope": {
+    "repo_root": ".",
+    "note": "Local working-tree planning and evidence registry only. Every conclusion points to a repo-relative artifact or source file; historical snapshot counts from older OKR ledgers are not restated here.",
+    "tracks": [
+      "independent-truth",
+      "openaraw-stride-lzf",
+      "real-macos",
+      "green-export-reproducible-performance"
+    ]
+  },
+  "boundary_rules": [
+    "skip, blocked, and missing-sample cases are never counted as passing.",
+    "Same-backend adapter transparency is not cross-decoder scientific validation.",
+    "CI YAML matrix declarations are static configuration, not execution evidence.",
+    "No write throughput is published before an independent read-back round-trip matches.",
+    "Synthetic and provisional entries must not be quoted as vendor-file throughput.",
+    "Reduced slice fixtures do not imply coverage of all instrument/firmware variants.",
+    "Missing benchmark metrics stay null; they are never imputed or extrapolated."
+  ],
+  "tracks": [
+    {
+      "id": "independent-truth",
+      "title": "独立厂商真值覆盖",
+      "current_state": "partial-evidence",
+      "summary": "Reference values are pinned from the independent rainbow oracle in the manifest; independent-parser read-back covers a subset of exported formats. Centroid bundles lack an independent numeric reference, and vendor-derived export reference exists for only one sample.",
+      "evidence": [
+        {
+          "path": "tests/golden_manifest.json",
+          "role": "Reference oracle manifest",
+          "recorded_fields": [
+            "provenance.reference_backend",
+            "provenance.commit",
+            "provenance.caveats",
+            "samples[].backend_status",
+            "samples[].roundtrip",
+            "samples[].ms_recordings"
+          ]
+        },
+        {
+          "path": "artifacts/verification/all_real_samples.json",
+          "role": "Per-sample oracle comparison and read-back policy",
+          "recorded_fields": [
+            "status_counts",
+            "samples",
+            "policy.skip_is_not_pass",
+            "policy.no_mock",
+            "policy.readback"
+          ]
+        },
+        {
+          "path": "artifacts/verification/real_output_evidence.json",
+          "role": "Independent parser round-trip on five samples",
+          "recorded_fields": ["scope", "formats", "policy", "samples"]
+        },
+        {
+          "path": "artifacts/verification/redteam_variant_evidence.json",
+          "role": "Seven-variant dual-reader read-back",
+          "recorded_fields": ["aggregate", "variants"]
+        },
+        {
+          "path": "artifacts/verification/variant_evidence.json",
+          "role": "Evidence-level taxonomy and vendor-export reference coverage",
+          "recorded_fields": [
+            "method.evidence_levels",
+            "aggregate.independent_evidence_variants",
+            "variants"
+          ]
+        },
+        {
+          "path": "artifacts/verification/auxiliary_case_audit.json",
+          "role": "Auxiliary channel routing and loose-extension cross-check",
+          "recorded_fields": ["status_counts", "findings", "results"]
+        },
+        {
+          "path": "docs/VALIDATION.md",
+          "role": "Coverage table marking centroid bundles without independent vendor truth",
+          "recorded_fields": ["coverage rows for copper/gold", "macOS row"]
+        }
+      ],
+      "gaps": [
+        "Centroid bundles have no independent MS numeric reference; adapter-vs-rainbow comparison is same-backend transparency only.",
+        "Vendor-derived CSV numeric reference covers a single sample; no second independent decoder oracle is available (blocked by openaraw track).",
+        "Auxiliary-channel reference comparison is incomplete; one loose-extension routing defect is recorded as a defect.",
+        "Exported-format independent read-back assertions are not yet all inside the gated suite."
+      ],
+      "next_hour": [
+        {
+          "id": "T1-N1",
+          "action": "Build an evidence-level matrix per manifest entry: pinned rainbow snapshot / independent vendor export / independent XML read-back / none; record it in this registry only.",
+          "verification": "Every manifest sample maps to a recorded evidence level; no code or test file is modified.",
+          "external_dependency": false
+        },
+        {
+          "id": "T1-N2",
+          "action": "Cross-check all_real_samples.json per-sample status against manifest reference availability; list reader-ok entries without an MS reference.",
+          "verification": "Listed entries match manifest ms_recordings and backend_status fields.",
+          "external_dependency": false
+        },
+        {
+          "id": "T1-N3",
+          "action": "Reconcile auxiliary audit defect and boundary entries; confirm they are not counted as read passes.",
+          "verification": "auxiliary_case_audit.json status_counts are cited verbatim from the artifact.",
+          "external_dependency": false
+        }
+      ],
+      "this_week": [
+        {
+          "id": "T1-W1",
+          "action": "Add a second-source reference for centroid bundles, or mark the reference N/A explicitly in the manifest; same-backend comparison must not substitute.",
+          "verification": "Manifest entry records reference source, version, tolerance, and evidence level.",
+          "external_dependency": true
+        },
+        {
+          "id": "T1-W2",
+          "action": "Pin channel-level reference comparison for UV/CAD auxiliary bundles; close or register the loose .cg/.sp/.cd/.sd routing defect.",
+          "verification": "Defect is either closed by a reproducible passing test or listed in the blocker registry.",
+          "external_dependency": false
+        },
+        {
+          "id": "T1-W3",
+          "action": "Move independent-parser read-back assertions for exported formats into the gated suite; default/external split preserved.",
+          "verification": "Read-back parser is distinct from the in-repo writer; skips remain separate from passes.",
+          "external_dependency": false
+        }
+      ],
+      "acceptance_criteria": [
+        "Every MS sample records reference source, backend version, tolerance, and evidence level.",
+        "Read-back parsers are independent of the in-repo writer; covered samples and formats are listed in artifact scope.",
+        "Coverage gaps are listed explicitly; no slice fixture is extrapolated to full format coverage."
+      ],
+      "external_dependencies": ["second-source reference corpus or vendor-derived export for centroid/auxiliary samples"]
+    },
+    {
+      "id": "openaraw-stride-lzf",
+      "title": "OpenARaw stride / LZF 可解码性",
+      "current_state": "gap",
+      "summary": "No AcqData bundle in the current corpus decodes through openaraw. Failure reasons are recorded per sample with null metrics; failure modes are not yet triaged and there is no positive-control sample.",
+      "evidence": [
+        {
+          "path": "tests/golden_manifest.json",
+          "role": "Per-sample openaraw backend status and failure detail",
+          "recorded_fields": [
+            "samples[].backend_status.openaraw.status",
+            "samples[].backend_status.openaraw.detail",
+            "provenance.secondary_backend"
+          ]
+        },
+        {
+          "path": "artifacts/verification/variant_evidence.json",
+          "role": "Forced-backend openaraw probe on five AcqData variants",
+          "recorded_fields": ["variants[].backends.openaraw.exception", "variants[].backends.openaraw.scan_count", "aggregate"]
+        },
+        {
+          "path": "src/agilent_raw/readers/masshunter_openaraw.py",
+          "role": "Adapter boundary: lazy load, auto fallback, served backend, fallback errors",
+          "recorded_fields": [
+            "MassHunterReader.backend_name",
+            "MassHunterReader._fallback_errors",
+            "iter_spectra partial-yield refusal to restart"
+          ]
+        },
+        {
+          "path": "src/agilent_raw/readers/masshunter_rainbow.py",
+          "role": "Optional python-lzf dependency for LZF-compressed profile segments",
+          "recorded_fields": ["_is_lzf_missing", "install hint / extra"]
+        },
+        {
+          "path": "docs/PERFORMANCE_AUDIT.md",
+          "role": "Fairness audit: openaraw blocked samples carry null metrics and reasons",
+          "recorded_fields": ["section 2 backend matrix", "FF-03 blocked-sample accounting"]
+        }
+      ],
+      "gaps": [
+        "No openaraw-decoded AcqData positive control exists in the corpus; cross-backend scientific comparison is impossible.",
+        "Failures are not yet split into stride inference, LZF segment, I/O, and unsupported-variant classes; root cause (wheel limitation vs adapter vs special variant) is undetermined.",
+        "Manifest dependency/backend status may have drifted against the locally installed optional dependencies; refresh needs a live probe.",
+        "Fallback decision and served-backend observability must hold on every opened bundle."
+      ],
+      "next_hour": [
+        {
+          "id": "T2-N1",
+          "action": "Run a read-only forced-backend openaraw probe on mounted AcqData bundles; record exception type, message, payload length, and null scan counts; compare against manifest entries.",
+          "verification": "Probe results are appended to this registry/manifest-facing notes only; src and tests are untouched.",
+          "external_dependency": false
+        },
+        {
+          "id": "T2-N2",
+          "action": "Compare installed openaraw and python-lzf versions against manifest statuses; flag drift as pending refresh without editing the manifest.",
+          "verification": "Installed versions are captured from the environment and matched to manifest backend_status entries.",
+          "external_dependency": false
+        },
+        {
+          "id": "T2-N3",
+          "action": "Triage recorded failures into stride / LZF / I/O / unsupported classes as an input to this-week work.",
+          "verification": "Each failure message is assigned to one class with the source artifact cited.",
+          "external_dependency": false
+        }
+      ],
+      "this_week": [
+        {
+          "id": "T2-W1",
+          "action": "Obtain at least one AcqData sample decodable by openaraw as a positive control; otherwise document the wheel's supported variant set from upstream documentation.",
+          "verification": "Positive control decodes on the forced openaraw backend, or the variant boundary is cited to an upstream doc URL.",
+          "external_dependency": true
+        },
+        {
+          "id": "T2-W2",
+          "action": "Triage stride versus LZF failures; file an upstream issue only for a reproducible problem; keep the local probe and reason records.",
+          "verification": "Reproducibility is demonstrated on a pinned corpus sample before any upstream report.",
+          "external_dependency": true
+        },
+        {
+          "id": "T2-W3",
+          "action": "Verify fallback decision and served backend are observable on every opened bundle; forced backend is never silently switched.",
+          "verification": "Registry/reader exposes backend identity and per-backend errors for auto and forced modes.",
+          "external_dependency": false
+        }
+      ],
+      "acceptance_criteria": [
+        "Every attempted sample carries a status (ok / blocked / error / unsupported) with a human-readable reason.",
+        "Metrics for blocked/error backends are null; no value is imputed.",
+        "A positive-control sample exists, or the wheel variant boundary has an upstream basis; a failed backend is never recorded as this project's pass."
+      ],
+      "external_dependencies": ["openaraw-positive-control corpus sample", "upstream openaraw variant documentation or issue tracker"]
+    },
+    {
+      "id": "real-macos",
+      "title": "真实 macOS 执行",
+      "current_state": "blocked-external",
+      "summary": "No darwin execution record exists. Evidence is limited to local Linux results and static YAML/metadata checks; the remote repository is anonymously unreachable and no workflow-scoped credential is available.",
+      "evidence": [
+        {
+          "path": "artifacts/verification/macos_actions.json",
+          "role": "Anonymous Actions/web/ls-remote probe record",
+          "recorded_fields": [
+            "macos_runs.observed",
+            "macos_runs.run_count",
+            "macos_runs.python_version_architecture",
+            "macos_runs.test_counts",
+            "remote_probes",
+            "dispatch"
+          ]
+        },
+        {
+          "path": "docs/MACOS_EXECUTION.md",
+          "role": "Probe channels, permission ambiguity, and owner-required actions",
+          "recorded_fields": ["section 2 probes", "section 5 dispatch", "section 6 boundaries"]
+        },
+        {
+          "path": "docs/DARWIN_BINARY_AUDIT.md",
+          "role": "Static/synthetic Darwin portability review; explicitly not a macOS execution record",
+          "recorded_fields": ["execution boundary statement", "per-category static findings"]
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "role": "Local-copy workflow matrix declaration (not a run record)",
+          "recorded_fields": ["matrix.os", "matrix.python-version", "routine test command"]
+        },
+        {
+          "path": "tests/test_ci_workflow.py",
+          "role": "Static YAML parse assertion",
+          "recorded_fields": ["matrix containment assertions"]
+        },
+        {
+          "path": "tests/test_platform_static.py",
+          "role": "Static platform metadata assertion",
+          "recorded_fields": ["static platform checks"]
+        },
+        {
+          "path": "docs/BLOCKERS.md",
+          "role": "Open macOS execution blocker",
+          "recorded_fields": ["B36 row"]
+        }
+      ],
+      "gaps": [
+        "No darwin log, artifact, runner identity, Python version/architecture, or test totals exist in the repository.",
+        "Remote is unreachable anonymously; no scoped token for workflow dispatch; the manual large-corpus job is ubuntu-only and secrets-gated.",
+        "Remote workflow file could not be fetched, so remote YAML state cannot be compared with the local copy."
+      ],
+      "next_hour": [
+        {
+          "id": "T3-N1",
+          "action": "Inventory all platform-related artifacts in the repo; confirm none is mislabeled as a macOS execution result.",
+          "verification": "Listed static-only checks are recorded with their evidence level.",
+          "external_dependency": false
+        },
+        {
+          "id": "T3-N2",
+          "action": "Prepare the backfill field schema for a future real run: run URL, commit SHA, runner OS/architecture, Python version, passed/failed/skipped totals, failure cases, log link.",
+          "verification": "Schema fields are present in this registry; no numbers are filled before a real run.",
+          "external_dependency": false
+        }
+      ],
+      "this_week": [
+        {
+          "id": "T3-W1",
+          "action": "Repository owner makes the repo public or supplies a workflow-scoped token.",
+          "verification": "Credential scope and visibility are recorded before any trigger attempt.",
+          "external_dependency": true
+        },
+        {
+          "id": "T3-W2",
+          "action": "Trigger the routine matrix via workflow_dispatch, push to main, or pull request.",
+          "verification": "Trigger event and commit SHA are recorded; no anonymous dispatch is attempted.",
+          "external_dependency": true
+        },
+        {
+          "id": "T3-W3",
+          "action": "Re-run the macOS verification and backfill macos_actions.json with the real job record; compare remote and local workflow YAML.",
+          "verification": "Backfilled fields come from a fetched Actions run or log; declarations alone are not copied into the run record.",
+          "external_dependency": true
+        }
+      ],
+      "acceptance_criteria": [
+        "A real runner artifact exists: run URL, commit SHA, OS/architecture, Python version, test totals, and failure details are traceable.",
+        "YAML matrix entries remain declarations; platform status stays not-executed until a real run is collected."
+      ],
+      "external_dependencies": ["repo public visibility or scoped GitHub token", "workflow trigger permission", "reachable Actions run logs"]
+    },
+    {
+      "id": "green-export-reproducible-performance",
+      "title": "green 大样本导出与可复现性能",
+      "current_state": "partial-evidence",
+      "summary": "Read-side scan parity and streaming/retention probes are recorded for the large bundle; full export and export read-back are deferred by manifest policy. Decode timings are single warm-cache interval readings; write metrics remain behind the read-back gate.",
+      "evidence": [
+        {
+          "path": "artifacts/verification/green_streaming_performance.json",
+          "role": "Large-bundle scan parity and streaming vs retention probe",
+          "recorded_fields": [
+            "reference_parity.total_scan_count_match",
+            "reference_parity.channels",
+            "streaming_single_pass",
+            "retention_pass",
+            "rss_provenance",
+            "comparison.memory_caveats",
+            "scope_limitations",
+            "cross_backend_ratio_reported",
+            "headline_speedup_claim"
+          ]
+        },
+        {
+          "path": "docs/GREEN_STREAMING_PERFORMANCE.md",
+          "role": "Narrative companion to the green streaming performance artifact",
+          "recorded_fields": ["scope limitations", "memory caveats", "no-ratio statement"]
+        },
+        {
+          "path": "artifacts/verification/all_real_samples.json",
+          "role": "Large bundle on-disk state, pinned recordings, deferred export policy",
+          "recorded_fields": ["large_sample_green.present_on_disk", "large_sample_green.recordings", "large_sample_green.status", "policy.readback"]
+        },
+        {
+          "path": "tests/test_performance_fairness.py",
+          "role": "FF-12 slow/external scan-set parity test",
+          "recorded_fields": ["test_large_bundle_scan_count_parity", "pytest marks slow/external", "include-all gate"]
+        },
+        {
+          "path": "artifacts/verification/bench_write_latest.json",
+          "role": "Suspended write bench with provisional opt-in results and read-back gate",
+          "recorded_fields": ["writer_status", "suspend_reason", "fairness_notes", "readback status", "cache", "options"]
+        },
+        {
+          "path": "benchmarks/README.md",
+          "role": "Benchmark hard rules and metric definitions",
+          "recorded_fields": ["section 1 hard rules", "section 2 metrics", "cache policy"]
+        },
+        {
+          "path": "benchmarks/WRITE_RESULTS.md",
+          "role": "Conditions for lifting the writer suspension",
+          "recorded_fields": ["validation gate", "blocked/not measured", "suspension checklist"]
+        }
+      ],
+      "gaps": [
+        "Full green mzML/CSV export has not been executed; no independent read-back of a green export exists.",
+        "Green decode readings are single-pass warm-cache interval values; no repeated median; RSS is whole-process and not attributable per channel/backend; cold-cache measurement is unavailable locally.",
+        "Write metrics stay suspended until the independent read-back gate closes in CI; opt-in provisional figures must not enter published summaries."
+      ],
+      "next_hour": [
+        {
+          "id": "T4-N1",
+          "action": "Confirm the green.D corpus path is mounted; if present, re-run the read-only parity probe and write a new dated artifact without overwriting existing JSON.",
+          "verification": "New artifact path is listed in this registry; prior evidence JSONs are untouched.",
+          "external_dependency": false
+        },
+        {
+          "id": "T4-N2",
+          "action": "Verify the export remains deferred; do not generate a full green export file this hour and do not cite any write throughput figure.",
+          "verification": "Manifest roundtrip flag and all_real_samples policy are cited; no output file is left behind.",
+          "external_dependency": false
+        },
+        {
+          "id": "T4-N3",
+          "action": "Check performance artifacts record machine, CPU, backend version, sample, cache state, and runs; missing fields stay null.",
+          "verification": "Field checklist matches benchmarks/README.md metric definitions.",
+          "external_dependency": false
+        }
+      ],
+      "this_week": [
+        {
+          "id": "T4-W1",
+          "action": "In the gated slow path, run a full green export to temporary mzML/CSV and re-parse with independent parsers; record scan/peak counts and pointwise array match.",
+          "verification": "Read-back match is recorded in a new artifact; unmatched entries are downgraded to error.",
+          "external_dependency": false
+        },
+        {
+          "id": "T4-W2",
+          "action": "Add repeated-run medians for green decode; separate open/decode/write/close stages; keep decode and write e2e distinct.",
+          "verification": "Report records runs count, cache state, and per-stage timings; synthetic entries remain provisional.",
+          "external_dependency": false
+        },
+        {
+          "id": "T4-W3",
+          "action": "Lift the writer suspension only after CI read-back matches on every fixture; hold compression/precision identical across compared backends.",
+          "verification": "readback.status == match precedes any published write metric; otherwise entries remain blocked with a reason.",
+          "external_dependency": true
+        }
+      ],
+      "acceptance_criteria": [
+        "A green export read-back match is recorded in an artifact; parity test runs when the corpus is mounted.",
+        "Performance reports record machine, backend and version, sample, cache state, and runs; unavailable cold-cache runs are marked unsupported without a cold label.",
+        "Same-delegate pairs and cross-peak-basis pairs report no ratio; missing metrics are null."
+      ],
+      "external_dependencies": ["CI independent read-back gate for the writer path", "mounted large corpus for slow-path export"]
+    }
+  ],
+  "forbidden_claims": [
+    "No speedup-multiplier headline; no ratio from same-delegate or cross-basis pairs.",
+    "No claim of format-agnostic conversion; covered variants follow the manifest and artifact scope.",
+    "No stable-release, production-ready, or suite-complete wording; open blockers remain listed in BLOCKERS.md.",
+    "No write throughput before independent read-back match.",
+    "No cold-cache figure without a successful cache-drop step.",
+    "No synthetic/provisional figure quoted as vendor-file throughput."
+  ],
+  "action_boundary": {
+    "remote_modified": false,
+    "remote_fetched_or_pushed": false,
+    "commit_created": false,
+    "branch_or_ref_changed": false,
+    "files_added": [
+      "docs/MOONSHOT.md",
+      "artifacts/verification/moonshot_evidence.json"
+    ],
+    "files_modified": []
+  }
+}

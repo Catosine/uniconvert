@@ -1,0 +1,243 @@
+{
+  "schema": "openaraw-compatibility/1",
+  "generated_at": "2026-12-17T20:36:06+08:00",
+  "scope": {
+    "repository_local_path": "<workspace-root>/uniconvert-public",
+    "origin": "https://github.com/Catosine/uniconvert.git",
+    "subject": "OpenARaw 2.0.0 adapter behavior on public MassHunter/ChemStation fixtures: record existing stride/LZF failures, map them to upstream source and issues, and propose a minimal repro + verifiable compatibility route.",
+    "vendor_dll_installed": false,
+    "note": "OpenARaw is the Apache-2.0 Rust wheel, not a vendor Agilent DLL. No vendor SDK/software was installed in this audit."
+  },
+  "local_environment": {
+    "python": "3.12.11",
+    "openaraw_version_installed": "2.0.0",
+    "openaraw_import_file": "<site-packages>/openaraw/__init__.py",
+    "local_wheel_tag": "cp310-abi3-manylinux2014_x86_64 (Linux x86_64 only; macOS wheel tags are PyPI metadata, not executed locally)",
+    "adapter_source": "src/agilent_raw/readers/masshunter_openaraw.py",
+    "python_api_surface_check": {
+      "upstream_exports": ["RawReader", "Spectrum", "SpectrumIter", "iter_spectra"],
+      "raw_reader_methods": ["device_info", "read_chromatograms", "read_spectrum", "run_info", "scan_count", "scan_index"],
+      "adapter_uses": ["RawReader", "scan_count", "read_spectrum", "run_info", "device_info", "read_chromatograms"],
+      "api_drift_detected": false
+    },
+    "platform_execution_boundary": "Local evidence is a Linux x86_64 wheel import/adapter observation. No macOS runner execution of openaraw was observed; B36 remains open."
+  },
+  "upstream": {
+    "source_repo": "https://github.com/Sigilweaver/OpenARaw",
+    "issues": "https://github.com/Sigilweaver/OpenARaw/issues",
+    "pypi": "https://pypi.org/project/openaraw/2.0.0/",
+    "release": {
+      "version": "2.0.0",
+      "upload_time": "2026-11-27T10:56:35Z",
+      "requires_python": ">=3.10",
+      "license": "Apache-2.0",
+      "artifacts": [
+        "openaraw-2.0.0-cp310-abi3-macosx_10_12_x86_64.whl",
+        "openaraw-2.0.0-cp310-abi3-macosx_11_0_arm64.whl",
+        "openaraw-2.0.0-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "openaraw-2.0.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "openaraw-2.0.0-cp310-abi3-win_amd64.whl",
+        "openaraw-2.0.0.tar.gz"
+      ],
+      "latest_pypi_release": "2.0.0"
+    },
+    "source_sdist_inspected": {
+      "url": "https://pypi.org/packages/source/o/openaraw/openaraw-2.0.0.tar.gz",
+      "key_files": [
+        "crates/openaraw/src/raw/msscan.rs",
+        "crates/openaraw/src/raw/msprofile.rs",
+        "crates/openaraw/src/raw/lzf.rs",
+        "crates/openaraw/src/reader.rs"
+      ]
+    },
+    "coverage_claims_from_upstream_readme": {
+      "tested_instruments": ["G6410A triple quadrupole", "G6530", "G6540", "G6550 Q-TOF"],
+      "explicitly_not_covered": ["ion mobility / Agilent 6560", "GC-MS ChemStation .D folders (DATA.MS)", "unseen models 6545, 6546, 6470, 6495"],
+      "corpus_stats": "338 corpus uploads; 6 cannot open (no AcqData or no MSScan.bin); 332 readable per upstream README"
+    }
+  },
+  "failure_classes": [
+    {
+      "id": "stride_detection",
+      "upstream_location": "crates/openaraw/src/raw/msscan.rs:105-150",
+      "rule": "Global header size is the little-endian u32 at MSScan.bin offset 0x58 (88). payload_len = file size - header_size. Record stride must be one of [284, 220, 216, 196, 186], divide payload_len evenly, and pass the ScanID probe: next scan_id > first scan_id, next scan_id < first + 100000, ms_level at record offset 20 is 1 or 2. If no candidate passes, parsing fails.",
+      "error_message_prefix": "Cannot determine record stride for payload len ",
+      "observed_on": ["yellow-chemstation-gc-ms", "amber-masshunter-profile", "cyan-masshunter-profile", "silver-masshunter-icpms", "copper-masshunter-centroid", "gold-masshunter-centroid"],
+      "local_arithmetic_verified": true
+    },
+    {
+      "id": "profile_encoding_misdetect_then_lzf",
+      "upstream_location": "crates/openaraw/src/raw/msprofile.rs:33,51-60; lzf.rs:46,65",
+      "rule": "ProfileEncoding::detect marks a block RunLength only when bytes [16..20] equal RUN_LENGTH_MARKER [0x00, 0xff, 0x02, 0x90] and the axis header x0 > 0. Otherwise the block is treated as Lzf. A non-run-length/mismatched marker therefore reaches the LZF decoder, whose back-reference bounds check fails with 'LZF: invalid back reference'.",
+      "error_message_example": "scanId=195402: profile block: parse error: LZF: invalid back reference",
+      "observed_on": ["magenta-masshunter-profile"],
+      "linked_upstream_issue": 57
+    },
+    {
+      "id": "unsupported_format_no_acqdata",
+      "upstream_location": "reader targets modern MassHunter AcqData layout only",
+      "rule": "ChemStation legacy .ms/.MSD1.MS bundles and UV/DAD channel folders carry no AcqData directory; OpenARaw does not target these formats.",
+      "error_message_prefix": "OpenARaw targets MassHunter AcqData only; no AcqData directory",
+      "observed_on": ["orange-chemstation-ms", "green-chemstation-multi-ms", "brown-chemstation-uv", "pink-chemstation-uv", "red-chemstation-uv-cad"]
+    },
+    {
+      "id": "missing_payload_io",
+      "upstream_location": "backend open/scan read raises on missing AcqData MS files",
+      "rule": "Bundle folder present but expected AcqData MS payload files absent (partial/DAD-only bundle); backend reports I/O error.",
+      "error_message_example": "I/O error: No such file or directory (expected AcqData MS files absent)",
+      "observed_on": ["bronze-masshunter-dad"]
+    }
+  ],
+  "samples": [
+    {
+      "id": "orange-chemstation-ms", "directory": "orange.D", "family": "chemstation",
+      "openaraw_status": "unsupported_format", "error_class": "unsupported_format_no_acqdata",
+      "detail": "OpenARaw targets MassHunter AcqData only; no AcqData directory",
+      "rainbow_status": "parsed", "evidence": "tests/golden_manifest.json"
+    },
+    {
+      "id": "yellow-chemstation-gc-ms", "directory": "yellow.D", "family": "chemstation",
+      "openaraw_status": "fails", "error_class": "stride_detection",
+      "detail": "Cannot determine record stride for payload len 481344",
+      "msscan": {"size": 481504, "header_size": 160, "payload_len": 481344, "divisible_by_candidate_strides": []},
+      "rainbow_status": "parsed", "evidence": "tests/golden_manifest.json"
+    },
+    {
+      "id": "green-chemstation-multi-ms", "directory": "green.D", "family": "chemstation",
+      "openaraw_status": "unsupported_format", "error_class": "unsupported_format_no_acqdata",
+      "detail": "OpenARaw targets MassHunter AcqData only; no AcqData directory",
+      "rainbow_status": "parsed", "evidence": "tests/golden_manifest.json"
+    },
+    {
+      "id": "amber-masshunter-profile", "directory": "amber.D", "family": "masshunter_acqdata",
+      "openaraw_status": "fails", "error_class": "stride_detection",
+      "detail": "Cannot determine record stride for payload len 96000",
+      "msscan": {"size": 96228, "header_size": 228, "payload_len": 96000, "divisible_by_candidate_strides": []},
+      "rainbow_status": "parsed", "evidence": "tests/golden_manifest.json; artifacts/verification/variant_evidence.json"
+    },
+    {
+      "id": "cyan-masshunter-profile", "directory": "cyan.D", "family": "masshunter_acqdata",
+      "openaraw_status": "fails", "error_class": "stride_detection",
+      "detail": "Cannot determine record stride for payload len 576",
+      "msscan": {"size": 804, "header_size": 228, "payload_len": 576, "divisible_by_candidate_strides": []},
+      "rainbow_status": "parsed", "evidence": "tests/golden_manifest.json; artifacts/verification/variant_evidence.json"
+    },
+    {
+      "id": "magenta-masshunter-profile", "directory": "magenta.D", "family": "masshunter_acqdata",
+      "openaraw_status": "fails", "error_class": "profile_encoding_misdetect_then_lzf",
+      "detail": "scanId=195402: profile block: parse error: LZF: invalid back reference",
+      "msscan": {"size": 888, "header_size": 228, "payload_len": 660, "divisible_by_candidate_strides": [220], "note": "stride 220 divides; bundle opens far enough to reach profile decoding, where it fails."},
+      "profile_block0": {"x0": 35920.0, "dx": 0.5, "marker_bytes_16_19": "80 f2 01 90", "expected_run_length_marker": "00 ff 02 90", "issue57_observed_marker": "00 5f 02 90"},
+      "rainbow_status": "parsed", "evidence": "tests/golden_manifest.json; artifacts/verification/variant_evidence.json"
+    },
+    {
+      "id": "silver-masshunter-icpms", "directory": "silver.D", "family": "masshunter_acqdata",
+      "openaraw_status": "fails", "error_class": "stride_detection",
+      "detail": "Cannot determine record stride for payload len 253096",
+      "msscan": {"size": 253304, "header_size": 208, "payload_len": 253096, "divisible_by_candidate_strides": []},
+      "rainbow_status": "parsed",
+      "coverage_note": "Agilent 8900 ICP-MS; instrument family outside the upstream tested Q-TOF/QQQ corpus.",
+      "evidence": "tests/golden_manifest.json; artifacts/verification/variant_evidence.json"
+    },
+    {
+      "id": "copper-masshunter-centroid", "directory": "copper.D", "family": "masshunter_acqdata",
+      "openaraw_status": "fails", "error_class": "stride_detection",
+      "detail": "Cannot determine record stride for payload len 1024",
+      "msscan": {"size": 1252, "header_size": 228, "payload_len": 1024, "divisible_by_candidate_strides": []},
+      "rainbow_status": "blocked_dependency", "evidence": "tests/golden_manifest.json; artifacts/verification/variant_evidence.json"
+    },
+    {
+      "id": "gold-masshunter-centroid", "directory": "gold.D", "family": "masshunter_acqdata",
+      "openaraw_status": "fails", "error_class": "stride_detection",
+      "detail": "Cannot determine record stride for payload len 768",
+      "msscan": {"size": 996, "header_size": 228, "payload_len": 768, "divisible_by_candidate_strides": []},
+      "rainbow_status": "blocked_dependency", "evidence": "tests/golden_manifest.json; artifacts/verification/variant_evidence.json"
+    },
+    {
+      "id": "bronze-masshunter-dad", "directory": "bronze.D", "family": "masshunter_acqdata",
+      "openaraw_status": "fails", "error_class": "missing_payload_io",
+      "detail": "I/O error: No such file or directory (expected AcqData MS files absent)",
+      "local_folder": ["DAD1.cd", "DAD1.cg", "DAD1.sd", "DAD1.sp"],
+      "rainbow_status": "parsed", "evidence": "tests/golden_manifest.json"
+    },
+    {
+      "id": "brown-chemstation-uv", "directory": "brown.D", "family": "chemstation",
+      "openaraw_status": "unsupported_format", "error_class": "unsupported_format_no_acqdata",
+      "detail": "OpenARaw targets MassHunter AcqData only; no AcqData directory",
+      "rainbow_status": "parsed", "evidence": "tests/golden_manifest.json"
+    },
+    {
+      "id": "pink-chemstation-uv", "directory": "pink.D", "family": "chemstation",
+      "openaraw_status": "unsupported_format", "error_class": "unsupported_format_no_acqdata",
+      "detail": "OpenARaw targets MassHunter AcqData only; no AcqData directory",
+      "rainbow_status": "parsed", "evidence": "tests/golden_manifest.json"
+    },
+    {
+      "id": "red-chemstation-uv-cad", "directory": "red.D", "family": "chemstation",
+      "openaraw_status": "unsupported_format", "error_class": "unsupported_format_no_acqdata",
+      "detail": "OpenARaw targets MassHunter AcqData only; no AcqData directory",
+      "rainbow_status": "parsed", "evidence": "tests/golden_manifest.json"
+    }
+  ],
+  "candidate_strides": [284, 220, 216, 196, 186],
+  "upstream_issues": [
+    {"number": 57, "state": "open", "title": "MSProfile.bin: Run-length blocks on Agilent G6530C (MassHunter 10.1) use marker 00 5f 02 90 instead of 00 ff 02 90", "relevance": "Same failure class as magenta: non-0xff marker makes ProfileEncoding::detect fall through to LZF, which then reports LZF: invalid back reference. Root cause located in msprofile.rs ProfileEncoding::detect / decode_run_length."},
+    {"number": 19, "state": "open", "title": "MSScan.bin offsets 36/44 (documented TIC/intensity fields) never parsed for stride=284", "relevance": "Stride-284 field mapping gap, not the stride-detection failure itself; related to the MSScan record layout heuristics."},
+    {"number": 21, "state": "open", "title": "No ion mobility / CCS support (Agilent 6560 IM-QTOF)", "relevance": "Instrument-family coverage gap; context only."},
+    {"number": 55, "state": "open", "title": "Python: empty spectrum reports base peak 0.0 instead of None", "relevance": "Metadata semantics gap; not a stride/LZF decode failure."},
+    {"number": 25, "state": "closed", "title": "Derive analyzer type from Devices.xml instead of a stride heuristic", "relevance": "Prior heuristic-based record interpretation; context for stride-related assumptions."},
+    {"number": 34, "state": "closed", "title": "Q-TOF m/z calibration and profile decoding", "relevance": "Prior profile decode fix; 2.0.0 still misses the variants recorded here."},
+    {"number": 52, "state": "closed", "title": "feat!: adopt openmassspec-core 4 (openaraw 2.0.0)", "relevance": "Release line corresponding to the 2.0.0 wheel under audit."}
+  ],
+  "no_matching_upstream_issue_for": [
+    "Small-slice/trimmed bundles whose MSScan payload does not divide any candidate stride (amber, cyan, copper, gold, yellow, silver).",
+    "Agilent 8900 ICP-MS profile/centroid layout (silver).",
+    "Bronze DAD-only partial bundle missing AcqData MS payload files."
+  ],
+  "minimal_repro": {
+    "principle": "Read-only header/byte inspection plus a forced-backend open that must raise; no vendor DLL, no new variant reader tests, failures are recorded as failures (never converted to skip).",
+    "steps": [
+      "1. Pin fixture bytes through scripts/fetch_rainbow_fixtures.py SHA-256 manifest before repro; record bundle directory and file list.",
+      "2. Stride class: read MSScan.bin size, u32 header at offset 88, compute payload_len, test even division against [284, 220, 216, 196, 186], and read the first u32 ScanID. Record non-divisibility and the openaraw RuntimeError/FormatError message verbatim.",
+      "3. Profile/LZF class: dump first MSProfile.bin block bytes 0..19; read x0/dx as little-endian f64 at 0..15 and the marker at 16..19; compare with 00 ff 02 90 and issue #57's 00 5f 02 90. Capture the scanId and 'profile block: parse error: LZF: invalid back reference' message.",
+      "4. Force the backend: agilent_raw.open_raw(path, backend='openaraw') must raise; the existing forced-openaraw guards in tests/test_redteam_binary.py already assert this. backend='auto' must delegate to rainbow only when openaraw fails before yielding spectra; a post-yield openaraw failure must not restart on rainbow.",
+      "5. Record the rainbow fallback decode count against the manifest reference; do not count an openaraw failure as an openaraw pass."
+    ],
+    "existing_guards_reused": [
+      "tests/test_redteam_binary.py::test_forced_openaraw_rejects_unsupported_stride_fixtures",
+      "tests/test_redteam_binary.py::test_forced_openaraw_does_not_silently_fallback",
+      "tests/test_redteam_binary.py::test_real_copper_auto_path_falls_back_to_rainbow_backend",
+      "tests/test_redteam_binary.py::test_both_backends_failing_raises_aggregated_error"
+    ]
+  },
+  "compatibility_route": {
+    "phase0_preserve": [
+      "Keep manifest openaraw entries as fails/unsupported_format with their verbatim detail; do not mark them skipped.",
+      "Keep the auto openaraw->rainbow fallback and the forced-backend raise contract unchanged.",
+      "Routine CI installs no backend extra; backend-dependent tests rely on the DependencyError/skip-by-absence guard already pinned by tests/test_platform_static.py."
+    ],
+    "phase1_repro_and_evidence": [
+      "Extend evidence capture (not variant reader tests) with the header arithmetic and marker bytes listed in minimal_repro, per failing bundle.",
+      "For magenta, attach only minimal header bytes (x0, dx, marker 16..19) to upstream issue #57; do not redistribute the bundle while data rights are unresolved (docs/FIXTURE_DATA_RIGHTS.md).",
+      "For stride-class bundles, prepare a header-only arithmetic repro (payload_len, header_size, candidate strides, first/next ScanID, ms_level) to show which candidate stride fails the divisibility/probe rule."
+    ],
+    "phase2_upstream_alignment": [
+      "Track upstream marker generalization for run-length profile blocks (#57) and any expanded stride list / stride inference in msscan.rs.",
+      "After a new openaraw release, bump the masshunter extra pin and re-run the forced-openaraw cases against the same pinned fixtures.",
+      "Instrument families outside the tested corpus (8900 ICP-MS, GC-MS ChemStation, DAD-only bundles) stay recorded as coverage gaps unless upstream adds support."
+    ],
+    "verification_gates_before_claiming_openaraw_compatibility": [
+      "A real openaraw wheel decodes the bundle on that runner (no injected fake backend).",
+      "Decoded scan count, RT range and peak arrays cross-check against the pinned rainbow reference in tests/golden_manifest.json.",
+      "The forced backend='openaraw' case stops raising for that bundle; only then move its manifest entry from fails to parsed.",
+      "macOS execution of the openaraw wheel must be observed on a macOS runner before any macOS compatibility claim; PyPI wheel tags alone are not execution evidence."
+    ]
+  },
+  "boundaries": [
+    "This audit did not install any vendor Agilent DLL/SDK; only the Apache-2.0 openaraw wheel and public upstream source/issue pages were used.",
+    "No duplicate variant reader tests were added; existing redteam/registry tests are the guards referenced above.",
+    "Failures are preserved as failures/unsupported boundaries; none were converted to skips to make the suite look greener.",
+    "Local run evidence is Linux x86_64; macOS openaraw execution is not observed (see docs/MACOS_EXECUTION.md, B36).",
+    "src/, git remote and repository history were not modified; no commit was made."
+  ]
+}
