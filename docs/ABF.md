@@ -34,8 +34,11 @@ FLD/FID/XIC traces.
 ### Strict mode (default, `resample=False`)
 
 Every channel must already share the same strictly increasing, uniformly
-spaced time grid; intensities are written as-is (`raw_intensities: true`).
-Any grid mismatch raises `FormatError`; data is never silently altered.
+spaced time grid; intensities are kept on their source grid with no
+interpolation. Any grid mismatch raises `FormatError`; data is never
+silently altered. Strict means **no resampling**, not lossless: traces are
+still quantized to signed int16, so the report marks `lossy: true`,
+`raw_intensities: false` in this mode too.
 
 ### Resample mode (`resample=True`)
 
@@ -45,17 +48,23 @@ interpolated (`np.interp`) onto it. The target is defined by
 `num_points` (linspace) and/or `sampling_rate` (step); if both are given
 they must agree on the span.
 
-This mode is **lossy**: `raw_intensities: false`, `lossy: true`,
-`interpolation: "linear"`. A sidecar JSON (default `<output>.json`,
-overridable via `sidecar`) records:
+Both modes are **lossy**: `raw_intensities: false`, `lossy: true`.
+Resample mode additionally records `interpolation: "linear"`. A sidecar
+JSON (default `<output>.json`, overridable via `sidecar`) records:
 
 - `sidecar`: sidecar file name carried back into the report.
+- `quantization`: `format` (`signed 16-bit integer (int16)`) and a
+  description of the scale → round → clip step. Per-channel metrics are
+  reported under `channels[]`.
 - `target_grid`: `t_start`, `t_end`, `num_points`, `delta_t`,
   `sample_rate_hz`.
 - Per `channels[]`: `source_points`, `source_start`, `source_end`,
   `source_dt_median`, `target_points`, `edge_hold` (samples outside the
   source span are endpoint-held and flagged), `oversampled` (target step
-  smaller than source median step), `id`, `kind`, `unit`.
+  smaller than source median step), `id`, `kind`, `unit`,
+  `max_abs_quantization_error` (largest |physical − reconstructed| in
+  channel units), `near_zero_rounding_count` (samples that round to integer
+  zero and collapse), and `clipped_samples`.
 - `scaling`: `adc_range`, `adc_resolution`, per-channel
   `instrument_scale_factor`, and `clipped_samples` per channel.
 
@@ -72,9 +81,10 @@ sidecar. A caller-owned binary stream has no rename stage, so its sidecar
 The ABF header comment fields (legacy 56-byte at offset 310, extended
 128-byte at offset 5154) carry the mode marker and the sidecar file name:
 
-- Resample: `agilent-raw: resampled linear interpolation; lossy, not raw;
+- Resample: `agilent-raw: resampled linear interpolation; int16 quantized;
+  lossy, not raw; sidecar=<name>.json`.
+- Strict: `agilent-raw: int16 quantized; lossy, not raw; no resampling;
   sidecar=<name>.json`.
-- Strict: `agilent-raw: raw intensities; no resampling`.
 
 A standalone ABF therefore cannot be mistaken for a raw-intensity export,
 even if the sidecar is separated from it.
@@ -153,11 +163,12 @@ targets ABF1 only.
 
 ## Verification status
 
-- `tests/test_abf_writer.py`: 28 focused tests covering magic bytes, file
+- `tests/test_abf_writer.py`: 29 focused tests covering magic bytes, file
   length, aggregate point count, channel count, sample-rate encoding,
   name/unit mapping, explicit little-endian header bytes, stream
   passthrough (no close), strict-mode rejection, resample alignment /
-  sidecar metadata / edge-hold / oversampling / clipping, paired commit
+  sidecar metadata / edge-hold / oversampling / clipping, per-channel
+  quantization error and near-zero collapse reporting, paired commit
   and main-commit failure rollback (no orphan main or sidecar, no temp
   leftovers), and every rejection path above.
 - Roundtrip: when `pyabf` 2.3.8 is installed, the strict and resample
@@ -170,11 +181,13 @@ targets ABF1 only.
   parser; no vendor reference ABF1 chromatogram file is in the test
   corpus. Units are advisory labels carried in the header, not
   instrument-calibrated physical quantities.
-- Known loss: int16 quantization. Large-count TIC traces are fit to range
-  per channel, so relative resolution depends on the per-channel peak; a
-  peak still outside the signed 16-bit range after scaling is clipped to
-  ±32767. For lossless intensity preservation use mzML/CSV instead of
-  ABF.
+- Known loss: int16 quantization, in **both** modes. Each channel is fit
+  to range per channel, so relative resolution depends on the per-channel
+  peak; a peak still outside the signed 16-bit range after scaling is
+  clipped to ±32767, and sub-LSB signals may round to zero. The sidecar
+  reports `max_abs_quantization_error` and `near_zero_rounding_count` per
+  channel alongside `clipped_samples`. For lossless intensity preservation
+  use mzML/CSV instead of ABF.
 
 ## Evidence references
 

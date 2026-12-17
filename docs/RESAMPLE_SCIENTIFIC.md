@@ -97,14 +97,18 @@ plain (`python -m pytest tests/test_resample_scientific.py -q` → 43 passed).
 
 ## Scientific boundaries preserved
 
-- Resampling is **lossy** by contract: `lossy: true`, `raw_intensities:
-  false`, `interpolation: "linear"`; strict exports are `raw_intensities:
-  true`. Nothing is silently interpolated unless `resample=True` is explicit.
+- Every ABF export is **lossy** by contract: `lossy: true`,
+  `raw_intensities: false`, because traces are quantized to signed int16.
+  Resampling additionally sets `interpolation: "linear"`; strict exports set
+  `interpolation: null` and keep the source grid. Nothing is silently
+  interpolated unless `resample=True` is explicit.
 - Outside the source span, `numpy.interp` endpoint-holds; each such channel
   is flagged `edge_hold: true` with its source span recorded.
 - A target step below the source median step is flagged `oversampled: true`.
 - int16 clipping is counted per channel (`scaling.clipped_samples`); it is
   not hidden. All-zero peaks take the neutral scale factor and clip nothing.
+  Per-channel `max_abs_quantization_error` and `near_zero_rounding_count`
+  report the quantization collapse alongside the clipped count.
 - Non-monotonic, duplicated, empty, single-point, non-finite or shape-mismatched
   traces are rejected in both modes; resampling does not repair bad source
   grids.

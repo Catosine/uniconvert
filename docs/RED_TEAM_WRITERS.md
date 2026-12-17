@@ -168,8 +168,10 @@ lossy opt-in. Verified:
 - Direct-path sidecar (`<output>.json`) records `resampled`,
   `interpolation="linear"`, `lossy`, `raw_intensities`, target grid, and
   per-channel `source_points`, `source_start/end`, `source_dt_median`,
-  `target_points`, `edge_hold`, `oversampled`. Strict mode marks
-  `lossy=false`, `raw_intensities=true`, `interpolation=null`.
+  `target_points`, `edge_hold`, `oversampled`,
+  `max_abs_quantization_error`, `near_zero_rounding_count`. Both modes mark
+  `lossy=true`, `raw_intensities=false` (signed-int16 quantization); strict
+  mode sets `interpolation=null` and keeps the source grid.
 - Edge-hold (target extends beyond a channel's source span) and oversampling
   (target step smaller than source median dt) are flagged in the channel
   metadata rather than hidden.

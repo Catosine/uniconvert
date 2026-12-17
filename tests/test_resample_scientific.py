@@ -11,8 +11,10 @@ Attack surface:
   union of source spans; ``sampling_rate`` and ``num_points`` must agree when
   both are given; per-channel coverage (``edge_hold``) and oversampling are
   flagged in the sidecar; clipped int16 samples are recorded.
-* **Sidecar provenance** — strict exports are marked raw; resampled exports
-  are marked lossy/non-raw; the ABF1 header comment carries the mode marker.
+* **Sidecar provenance** — both strict and resampled exports are marked
+  lossy/non-raw because of signed-int16 quantization; resampled exports
+  additionally carry the linear interpolation marker. The ABF1 header
+  comment carries the mode marker.
 * **Convert pipeline** — through :func:`agilent_raw.convert` the final ABF and
   its sidecar JSON land as a pair; failures leave neither a staged main file,
   nor a staged sidecar, nor a promoted-but-orphaned report.
@@ -280,7 +282,7 @@ def test_rejects_non_finite_values(
         write_abf([channel], tmp_path / "nonfinite.abf")
 
 
-def test_strict_sidecar_marks_raw_and_header_comment_raw(
+def test_strict_sidecar_marks_quantized_lossy_non_raw_and_header_comment(
     tmp_path: Path,
 ) -> None:
     channel = _chrom("TIC", _times(40, 0.01))
@@ -289,12 +291,21 @@ def test_strict_sidecar_marks_raw_and_header_comment_raw(
 
     report = _report(out)
     assert report["resampled"] is False
-    assert report["lossy"] is False
-    assert report["raw_intensities"] is True
+    # Strict means no resampling; int16 quantization still makes it lossy
+    # and non-raw in this mode too.
+    assert report["lossy"] is True
+    assert report["raw_intensities"] is False
     assert report["interpolation"] is None
+    assert report["quantization"]["format"] == "signed 16-bit integer (int16)"
+    ch = report["channels"][0]
+    assert "max_abs_quantization_error" in ch
+    assert "near_zero_rounding_count" in ch
 
     comment = _comment(out.read_bytes())
-    assert "raw" in comment
+    assert "int16 quantized" in comment
+    assert "lossy" in comment
+    assert "not raw" in comment
+    assert "no resampling" in comment
     assert "resampled" not in comment
 
 
@@ -564,8 +575,9 @@ def test_convert_strict_pairs_final_abf_and_sidecar(
     assert Path(str(destination) + ".json").exists()
     assert _partials(tmp_path) == []
     report = _report(destination)
-    assert report["raw_intensities"] is True
-    assert report["lossy"] is False
+    assert report["raw_intensities"] is False
+    assert report["lossy"] is True
+    assert report["quantization"]["format"] == "signed 16-bit integer (int16)"
 
 
 def test_convert_rejects_non_uniform_without_resample_and_leaves_no_orphans(

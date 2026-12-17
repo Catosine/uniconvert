@@ -11,14 +11,16 @@ Two modes
 ---------
 * ``resample=False`` (default, **strict**): every channel must already share
   the same strictly increasing, uniformly spaced time grid. Anything else
-  raises :class:`~agilent_raw.exceptions.FormatError`; intensities are
-  written as-is.
+  raises :class:`~agilent_raw.exceptions.FormatError`; intensities are kept
+  on their source grid with no interpolation. Strict means *no resampling* —
+  it is not lossless: every trace is still quantized to signed int16.
 * ``resample=True``: channels may sit on different grids. A common equally
   spaced target grid is built from the union of source spans, and each
-  channel is linearly interpolated onto it. This is a **lossy** transform:
-  intensities are no longer raw, and a sidecar JSON records the original
-  and target grids, the interpolation method, and per-channel coverage /
-  clipping. Nothing is silently altered.
+  channel is linearly interpolated onto it. Both the interpolation and the
+  int16 quantization are **lossy** transforms: intensities are no longer
+  raw, and a sidecar JSON records the original and target grids, the
+  interpolation method, per-channel coverage / clipping, and the
+  quantization error. Nothing is silently altered.
 
 What ABF cannot hold
 ---------------------
@@ -345,8 +347,8 @@ def _build_header(
 
     header = bytearray(_HEADER_BLOCKS * _BLOCK_BYTES)
 
-    # Comment fields carry the lossy/raw marker and the sidecar pointer so a
-    # standalone ABF cannot be mistaken for a raw-intensity export.
+    # Comment fields carry the lossy/non-raw marker and the sidecar pointer
+    # so a standalone ABF cannot be mistaken for a raw-intensity export.
     struct.pack_into(
         "<56s", header, _OFF_FILE_COMMENT_OLD, _ascii_fixed(comment, 56)
     )
@@ -405,7 +407,15 @@ def _build_header(
 def _encode_data(
     intensities_list: Sequence[np.ndarray],
     scale_factors: Sequence[float],
-) -> tuple[bytearray, list[int]]:
+) -> tuple[bytearray, list[dict[str, Any]]]:
+    """Quantize traces to signed int16 and collect per-channel stats.
+
+    Returns the packed buffer plus, per channel, the clipped-sample count,
+    the maximum absolute quantization error in physical units, and the count
+    of samples that round to integer zero (near-zero collapse). Both strict
+    and resample paths go through this quantization step, so no ABF written
+    here is a raw-intensity lossless export.
+    """
     channel_count = len(intensities_list)
     point_count = intensities_list[0].shape[0]
     if channel_count < 1 or point_count < 1:
@@ -416,20 +426,35 @@ def _encode_data(
     data_offset = _HEADER_BLOCKS * _BLOCK_BYTES
 
     resolution_over_range = _ADC_RESOLUTION / _ADC_RANGE
-    clipped_counts: list[int] = []
+    channel_stats: list[dict[str, Any]] = []
     for ch in range(channel_count):
         value_scale = resolution_over_range * scale_factors[ch]
         clipped = 0
+        near_zero = 0
+        max_abs_error = 0.0
         for point in range(point_count):
-            scaled = intensities_list[ch][point] * value_scale
+            physical = float(intensities_list[ch][point])
+            scaled = physical * value_scale
             rounded = int(round(scaled))
             if rounded < -32768 or rounded > 32767:
                 clipped += 1
-            rounded = max(-32768, min(32767, rounded))
+            stored = max(-32768, min(32767, rounded))
+            reconstructed = stored / value_scale
+            error = abs(physical - reconstructed)
+            if error > max_abs_error:
+                max_abs_error = float(error)
+            if rounded == 0:
+                near_zero += 1
             position = data_offset + (point * channel_count + ch) * 2
-            struct.pack_into("<h", buffer, position, rounded)
-        clipped_counts.append(clipped)
-    return buffer, clipped_counts
+            struct.pack_into("<h", buffer, position, stored)
+        channel_stats.append(
+            {
+                "clipped_samples": clipped,
+                "max_abs_quantization_error": max_abs_error,
+                "near_zero_rounding_count": near_zero,
+            }
+        )
+    return buffer, channel_stats
 
 
 def _write_sidecar(sidecar_path: Path, report: dict[str, Any]) -> None:
@@ -515,8 +540,9 @@ def write_abf(
     resample:
         ``False`` (default) rejects any channel whose grid differs from
         the shared strict grid. ``True`` linearly interpolates every
-        channel onto a common target grid; this is lossy and recorded in
-        the sidecar metadata.
+        channel onto a common target grid. Both modes are lossy: traces
+        are quantized to signed int16, and resample mode additionally
+        interpolates; the sidecar metadata records which.
     num_points:
         Resample-only: number of samples on the common target grid.
     sidecar:
@@ -665,11 +691,14 @@ def write_abf(
     sidecar_name = sidecar_path.name if sidecar_path is not None else ""
     if resample:
         comment = (
-            "agilent-raw: resampled linear interpolation; lossy, not raw; "
-            f"sidecar={sidecar_name}"
+            "agilent-raw: resampled linear interpolation; int16 quantized; "
+            f"lossy, not raw; sidecar={sidecar_name}"
         )
     else:
-        comment = "agilent-raw: raw intensities; no resampling"
+        comment = (
+            "agilent-raw: int16 quantized; lossy, not raw; no resampling; "
+            f"sidecar={sidecar_name}"
+        )
 
     header = _build_header(
         collected, output_intensities, sample_rate_hz, comment
@@ -679,16 +708,36 @@ def write_abf(
         _instrument_scale(float(np.max(np.abs(intensities))))
         for intensities in output_intensities
     ]
-    buffer, clipped_counts = _encode_data(output_intensities, scale_factors)
+    buffer, channel_stats = _encode_data(output_intensities, scale_factors)
     buffer[: len(header)] = header
+
+    # Per-channel quantization stats attach to the channel report alongside
+    # its provenance fields. ``clipped_samples`` is also mirrored into the
+    # ``scaling`` block for backward compatibility.
+    for report, stats in zip(channel_reports, channel_stats):
+        report.update(stats)
 
     report: dict[str, Any] = {
         "format_name": "ABF1",
         "writer": "agilent_raw.writers.abf",
         "resampled": bool(resample),
         "interpolation": "linear" if resample else None,
-        "lossy": bool(resample),
-        "raw_intensities": not resample,
+        # Signed-int16 quantization applies in both modes: strict means no
+        # resampling, not lossless. No export through this writer preserves
+        # raw intensities.
+        "lossy": True,
+        "raw_intensities": False,
+        "quantization": {
+            "format": "signed 16-bit integer (int16)",
+            "description": (
+                "Each channel is scaled to fit the signed int16 range, "
+                "rounded to the nearest integer, and clipped to ±32767. "
+                "Strict (no-resample) traces are still quantized, so this "
+                "ABF is not a raw-intensity, lossless container. Per-channel "
+                "max absolute quantization error and near-zero collapse are "
+                "reported in channels[]."
+            ),
+        },
         "sidecar": sidecar_name or None,
         "target_grid": target_grid,
         "channels": channel_reports,
@@ -696,7 +745,7 @@ def write_abf(
             "adc_range": _ADC_RANGE,
             "adc_resolution": _ADC_RESOLUTION,
             "instrument_scale_factor": list(scale_factors),
-            "clipped_samples": clipped_counts,
+            "clipped_samples": [s["clipped_samples"] for s in channel_stats],
         },
     }
     sidecar_text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"

@@ -674,15 +674,20 @@ def test_abf_resample_rejects_spectrum_impostor(tmp_path: Path) -> None:
         abf_writer.write_abf([impostor], tmp_path / "rs_spectrum.abf", resample=True)
 
 
-def test_abf_strict_sidecar_marks_raw_and_lossless(tmp_path: Path) -> None:
+def test_abf_strict_sidecar_marks_quantized_lossy_non_raw(tmp_path: Path) -> None:
     channel = _abf_channel("TIC", "TIC")
     out = tmp_path / "strict.abf"
     abf_writer.write_abf([channel], out)
     sidecar = _load_sidecar(out)
     assert sidecar["resampled"] is False
     assert sidecar["interpolation"] is None
-    assert sidecar["lossy"] is False
-    assert sidecar["raw_intensities"] is True
+    # Strict = no resampling; signed-int16 quantization still applies, so the
+    # strict export is also lossy and not raw.
+    assert sidecar["lossy"] is True
+    assert sidecar["raw_intensities"] is False
+    assert sidecar["quantization"]["format"] == "signed 16-bit integer (int16)"
+    assert "max_abs_quantization_error" in sidecar["channels"][0]
+    assert "near_zero_rounding_count" in sidecar["channels"][0]
 
 
 def test_abf_resample_flags_edge_hold_and_oversampling(tmp_path: Path) -> None:

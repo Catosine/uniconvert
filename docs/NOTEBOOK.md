@@ -95,6 +95,9 @@ AGILENT_RAW_NOTEBOOK_SYNTHETIC=1 jupyter nbconvert --to notebook \
 - 把携带 `mz_array` 的谱图对象传给 `write_abf` 抛
   `UnsupportedFormatError`：ABF 没有可变长 m/z–强度谱图的无损表示。谱图
   无损导出应走 mzML。
+- 严格只代表**不重采样**：强度仍按通道缩放到有符号 int16 并舍入，因此旁车
+  同样标记 `lossy=True`、`raw_intensities=False`，并记录每通道量化误差与近零
+  舍入计数；严格模式不是无损导出。
 
 ### 重采样模式（`resample=True`）
 
@@ -106,7 +109,7 @@ AGILENT_RAW_NOTEBOOK_SYNTHETIC=1 jupyter nbconvert --to notebook \
   保存。
 - 旁车 JSON（`<abf>.json`）记录目标网格（起止、点数、步长、采样率）与每
   通道源/目标点数、edge-hold、是否过采样等信息。
-- 数据再经 16-bit 有符号整数量化。pyabf 回读用于核对通道名、单位、采样率
+- 两种模式的数据都再经 16-bit 有符号整数量化。pyabf 回读用于核对通道名、单位、采样率
   与点数；其 `sampleRate` 为整数 Hz 截断值。逐点回读与线性插值参考的偏差
   同时包含插值近似与量化误差，不作为原始强度一致性证据。
 

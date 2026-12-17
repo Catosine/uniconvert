@@ -252,11 +252,15 @@ def test_resample_aligns_different_grids_and_writes_sidecar(tmp_path: Path) -> N
     assert report["interpolation"] == "linear"
     assert report["lossy"] is True
     assert report["raw_intensities"] is False
+    assert report["quantization"]["format"] == "signed 16-bit integer (int16)"
     assert report["target_grid"]["num_points"] == 101
     assert report["target_grid"]["t_start"] == pytest.approx(0.0)
     assert report["target_grid"]["t_end"] == pytest.approx(0.99)
     assert [c["source_points"] for c in report["channels"]] == [50, 100]
     assert [c["target_points"] for c in report["channels"]] == [101, 101]
+    for ch in report["channels"]:
+        assert ch["max_abs_quantization_error"] >= 0.0
+        assert ch["near_zero_rounding_count"] >= 0
 
     raw = out.read_bytes()
     assert _read_header_field(raw, "i", _OFF_ACTUAL_ACQ_LENGTH) == 2 * 101
@@ -352,16 +356,50 @@ def test_resample_edge_hold_is_flagged(tmp_path: Path) -> None:
     assert report["channels"][1]["source_end"] == pytest.approx(0.95)
 
 
-def test_strict_sidecar_marks_raw_intensities(tmp_path: Path) -> None:
+def test_strict_sidecar_marks_quantized_lossy_non_raw(tmp_path: Path) -> None:
     channel = _channel_on_grid("TIC", "TIC", np.arange(40) * 0.01)
     out = tmp_path / "strict.abf"
 
     write_abf([channel], out)
     report = _sidecar_report(out)
+    # Strict = no resampling, but int16 quantization still applies, so the
+    # trace is lossy and not raw in either mode.
     assert report["resampled"] is False
-    assert report["lossy"] is False
-    assert report["raw_intensities"] is True
+    assert report["lossy"] is True
+    assert report["raw_intensities"] is False
     assert report["interpolation"] is None
+    assert report["quantization"]["format"] == "signed 16-bit integer (int16)"
+
+    ch = report["channels"][0]
+    assert "max_abs_quantization_error" in ch
+    assert "near_zero_rounding_count" in ch
+    assert ch["clipped_samples"] == 0
+    # Non-clipped quantization error stays within half an LSB.
+    scale = report["scaling"]["instrument_scale_factor"][0]
+    lsb = 10.0 / (32768.0 * scale)
+    assert ch["max_abs_quantization_error"] <= 0.5 * lsb + 1e-12
+    assert report["scaling"]["clipped_samples"][0] == 0
+
+
+def test_near_zero_collapse_is_reported_per_channel(tmp_path: Path) -> None:
+    times = np.arange(10, dtype=np.float64) * 0.1
+    tiny = Chromatogram(
+        id="TIC",
+        times=times,
+        intensities=np.full(10, 1e-7),
+        kind="TIC",
+    )
+    out = tmp_path / "tiny.abf"
+    write_abf([tiny], out)
+
+    report = _sidecar_report(out)
+    ch = report["channels"][0]
+    # Every sub-LSB sample rounds to integer zero; reconstruction is zero,
+    # so the quantization error equals the original tiny physical value.
+    assert ch["near_zero_rounding_count"] == 10
+    assert ch["max_abs_quantization_error"] == pytest.approx(1e-7, rel=1e-6)
+    assert report["lossy"] is True
+    assert report["raw_intensities"] is False
 
 
 def test_strict_rejects_shifted_same_length_grid(tmp_path: Path) -> None:
@@ -405,6 +443,7 @@ def test_extreme_range_records_clipping(tmp_path: Path) -> None:
 
     report = _sidecar_report(out)
     assert report["scaling"]["clipped_samples"][0] > 0
+    assert report["channels"][0]["clipped_samples"] > 0
 
 
 def test_header_fields_are_little_endian(tmp_path: Path) -> None:
@@ -449,22 +488,28 @@ def test_resample_commits_paired_main_and_sidecar(tmp_path: Path) -> None:
     comment = _read_comment(out.read_bytes(), _OFF_FILE_COMMENT_NEW)
     assert "lossy" in comment
     assert "not raw" in comment
+    assert "int16 quantized" in comment
     assert sidecar.name in comment
 
     leftovers = [p.name for p in tmp_path.iterdir() if ".tmp." in p.name]
     assert leftovers == []
 
 
-def test_strict_header_marks_raw_intensities(tmp_path: Path) -> None:
+def test_strict_header_marks_quantized_lossy_non_raw(tmp_path: Path) -> None:
     channel = _channel_on_grid("TIC", "TIC", np.arange(40) * 0.01)
     out = tmp_path / "strict_comment.abf"
     write_abf([channel], out)
 
     comment = _read_comment(out.read_bytes(), _OFF_FILE_COMMENT_NEW)
-    assert "raw" in comment
+    assert "int16 quantized" in comment
+    assert "lossy" in comment
+    assert "not raw" in comment
+    assert "no resampling" in comment
     report = _sidecar_report(out)
-    assert report["raw_intensities"] is True
+    assert report["raw_intensities"] is False
+    assert report["lossy"] is True
     assert report["sidecar"] is not None
+    assert report["sidecar"] in comment
 
 
 def test_failed_main_commit_rolls_back_sidecar_and_temps(
