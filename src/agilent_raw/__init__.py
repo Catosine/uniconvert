@@ -6,11 +6,12 @@ The public surface is split into:
   :class:`RunMetadata`, :class:`ConversionResult`.
 * :mod:`agilent_raw.base` — :class:`RawReader` reader interface.
 * :mod:`agilent_raw.registry` — :func:`open_raw` container auto-detection.
-* :mod:`agilent_raw.convert` — high-level streaming conversion, imported lazily
-  on first call so the core package does not pull in writers at load time.
+* :mod:`agilent_raw.convert` — high-level streaming conversion; its lightweight
+  dispatcher is loaded with the package, while all writers remain lazy.
 """
 from __future__ import annotations
 
+import sys
 from typing import Any
 
 from .base import RawReader
@@ -22,6 +23,10 @@ from .exceptions import (
 )
 from .models import Chromatogram, ConversionResult, RunMetadata, Spectrum
 from .registry import open_raw
+# Loading this lightweight dispatcher does not import any writer. Define the
+# public wrapper below afterwards, so it wins over the same-named submodule
+# attribute installed by Python's import machinery.
+from .convert import convert as _default_convert
 
 __all__ = [
     # Data model
@@ -45,13 +50,12 @@ __version__ = "0.1.0"
 
 
 def convert(*args: Any, **kwargs: Any) -> ConversionResult:
-    """Delegate to the streaming converter while keeping this attribute callable.
+    """Call the current converter module without exposing it as the public API.
 
-    Importing a submodule normally replaces the same-named package attribute.
-    Restore this wrapper after the import so the second and subsequent calls do
-    not accidentally try to call the module object.
+    Looking up ``sys.modules`` on every call preserves normal monkeypatching and
+    lazy-delegation tests. The module was already loaded above, so later imports
+    cannot replace this function with a module object between calls.
     """
-    from .convert import convert as implementation
-
-    globals()["convert"] = convert
+    module = sys.modules.get(__name__ + ".convert")
+    implementation = getattr(module, "convert", _default_convert)
     return implementation(*args, **kwargs)
