@@ -56,9 +56,15 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
         reference = list(handle)
     assert len(reference) == len(source_ms2)
     raw_by_id = {spectrum.scan_id: spectrum for spectrum in source_ms2}
+    source_by_id = {spectrum.scan_id: spectrum for spectrum in source}
     assert raw_by_id.keys() == {row["params"]["title"] for row in reference}
     for row in reference:
         spectrum = raw_by_id[row["params"]["title"]]
+        assert spectrum.precursor_charge == int(row["params"]["charge"][0])
+        parent = source_by_id[spectrum.parent_scan_id]
+        assert parent.ms_level == 1
+        assert parent.index < spectrum.index
+        assert spectrum.metadata["parent_scan_number"] == parent.metadata["scan_number"]
         np.testing.assert_allclose(
             row["m/z array"], spectrum.mz_array, rtol=0.0, atol=1e-6
         )
@@ -82,7 +88,9 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
         if spectrum.ms_level != 2:
             continue
         precursor = row["precursorList"]["precursor"][0]
-        assert spectrum.precursor_charge is None
+        selected = precursor["selectedIonList"]["selectedIon"][0]
+        assert precursor["spectrumRef"] == spectrum.parent_scan_id
+        assert selected["charge state"] == spectrum.precursor_charge
         assert spectrum.activation_method is None
         assert spectrum.isolation_width is None
         window = precursor["isolationWindow"]

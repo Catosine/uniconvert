@@ -1,9 +1,11 @@
 """MassHunter ``AcqData`` reader adapter built on the Apache-2.0 ``openaraw`` wheel.
 
-This module only consumes the documented public Python API of the ``openaraw``
+This module consumes the documented public Python API of the ``openaraw``
 wheel (``RawReader``, ``Spectrum``, ``run_info``, ``device_info``,
-``read_chromatograms``). It does not vendor or call any vendor DLL, and no
-Rust source is copied here.
+``read_chromatograms``) for run and peak decoding. A narrow standard-library
+supplement validates selected 220-byte Q-TOF ``MSScan.bin`` records to recover
+``ChargeState`` and ``DDScanID`` when the wheel leaves them unset. It does not
+vendor or call any vendor DLL, and no Rust source is copied here.
 
 API evidence
 ------------
@@ -26,8 +28,10 @@ import html
 import logging
 import math
 import re
+import struct
 from pathlib import Path
 from typing import Any, Iterator
+import xml.etree.ElementTree as ET
 
 import numpy as np
 
@@ -223,6 +227,180 @@ def _precursor_semantics(precursor: Any) -> dict[str, Any]:
     }
 
 
+# A narrow, evidence-gated supplement for a Q-TOF MSScan variant whose binary
+# records omit the optional NumOfActualsPerScan field present in their XSD.
+# OpenARaw decodes peaks correctly but currently leaves charge and DDScanID
+# unset.  No offset is applied unless the complete schema signature and the
+# 220-byte geometry match, and every record is cross-checked below.
+_QTOF_SCAN_FIELDS = (
+    ("ScanID", "xs:int"), ("ScanMethodID", "xs:int"),
+    ("TimeSegmentID", "xs:int"), ("ScanTime", "xs:double"),
+    ("MSLevel", "xs:int"), ("ScanType", "xs:int"), ("TIC", "xs:double"),
+    ("BasePeakMZ", "xs:double"), ("BasePeakValue", "xs:double"),
+    ("CalibrationID", "xs:int"), ("CycleNumber", "xs:int"),
+    ("IonMode", "xs:int"), ("IonPolarity", "xs:int"),
+    ("Fragmentor", "xs:double"), ("CollisionEnergy", "xs:double"),
+    ("MzOfInterest", "xs:double"), ("AbundanceLimit", "xs:double"),
+    ("SamplingPeriod", "xs:double"), ("Threshold", "xs:double"),
+    ("ChargeState", "xs:int"), ("ChromScaleFactor", "xs:double"),
+    ("MassCalOffset", "xs:long"), ("ActualsOffset", "xs:long"),
+    ("NumOfActualsPerScan", "xs:int"),
+    ("DataDependentScanParamType", "DataDependentScanParamType"),
+    ("SpectrumParamValues", "SpectrumParamsType"),
+)
+_QTOF_DD_FIELDS = (("DDScanID", "xs:int"), ("DDScanParamMz", "xs:double"))
+_QTOF_SPECTRUM_FIELDS = (
+    ("SpectrumFormatID", "xs:int"), ("SpectrumOffset", "xs:long"),
+    ("ByteCount", "xs:int"), ("PointCount", "xs:int"),
+    ("UncompressedByteCount", "xs:int"), ("MinX", "xs:double"),
+    ("MaxX", "xs:double"), ("MinY", "xs:double"), ("MaxY", "xs:double"),
+    ("MeasuredNoise", "xs:double"),
+)
+_QTOF_FIELD_SIZES = {
+    "xs:int": 4, "xs:long": 8, "xs:double": 8,
+    "DataDependentScanParamType": 12, "SpectrumParamsType": 64,
+}
+
+
+def _xml_local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _xsd_field_signature(root: ET.Element, type_name: str) -> tuple[tuple[str, str], ...] | None:
+    for element in root.iter():
+        if _xml_local(element.tag) != "complexType" or element.get("name") != type_name:
+            continue
+        for child in element:
+            if _xml_local(child.tag) != "sequence":
+                continue
+            fields = []
+            for field in child:
+                if _xml_local(field.tag) == "element":
+                    fields.append((field.get("name", ""), field.get("type", "")))
+            return tuple(fields)
+    return None
+
+
+def _read_msscan_qtof_semantics(
+    acqdata: Path, *, expected_count: int
+) -> list[dict[str, Any]] | None:
+    """Recover charge/parent links only from a fully validated 220-byte layout.
+
+    ``None`` means that the acquisition is outside this narrow supplement.
+    Once the exact schema and geometry are recognized, contradictory binary
+    values raise :class:`FormatError` instead of being silently ignored.
+    """
+    xsd_path = acqdata / "MSScan.xsd"
+    scan_path = acqdata / "MSScan.bin"
+    peak_path = acqdata / "MSPeak.bin"
+    if not xsd_path.is_file() or not scan_path.is_file() or not peak_path.is_file():
+        return None
+    try:
+        root = ET.parse(xsd_path).getroot()
+    except (OSError, ET.ParseError):
+        return None
+    if (
+        _xsd_field_signature(root, "ScanRecordType") != _QTOF_SCAN_FIELDS
+        or _xsd_field_signature(root, "DataDependentScanParamType") != _QTOF_DD_FIELDS
+        or _xsd_field_signature(root, "SpectrumParamsType") != _QTOF_SPECTRUM_FIELDS
+    ):
+        return None
+    schema_record_size = sum(_QTOF_FIELD_SIZES[kind] for _, kind in _QTOF_SCAN_FIELDS)
+    if schema_record_size != 224:
+        return None
+
+    data = scan_path.read_bytes()
+    if len(data) < 0x60 or struct.unpack_from("<H", data, 0)[0] != 0x0101:
+        return None
+    record_start = struct.unpack_from("<I", data, 0x58)[0]
+    if record_start < 0x58 or record_start > len(data):
+        raise FormatError(f"{scan_path}: invalid record start {record_start}")
+    body_size = len(data) - record_start
+    if expected_count <= 0 or body_size % expected_count:
+        return None
+    stride = body_size // expected_count
+    # The XSD describes 224 bytes; omission of NumOfActualsPerScan yields 220.
+    if stride != schema_record_size - 4:
+        return None
+    peak_size = peak_path.stat().st_size
+    with peak_path.open("rb") as peak_handle:
+        peak_magic_bytes = peak_handle.read(4)
+    if (
+        peak_size < 4
+        or len(peak_magic_bytes) < 4
+        or struct.unpack_from("<H", peak_magic_bytes, 0)[0] != 0x0103
+    ):
+        return None
+
+    rows: list[dict[str, Any]] = []
+    by_scan_id: dict[int, int] = {}
+    previous_time = -math.inf
+    for index in range(expected_count):
+        offset = record_start + index * stride
+        record = data[offset : offset + stride]
+        scan_id = struct.unpack_from("<i", record, 0)[0]
+        retention_time = struct.unpack_from("<d", record, 12)[0]
+        ms_level = struct.unpack_from("<i", record, 20)[0]
+        charge = struct.unpack_from("<i", record, 116)[0]
+        parent = struct.unpack_from("<i", record, 144)[0]
+        spectrum_format = struct.unpack_from("<i", record, 156)[0]
+        peak_offset = struct.unpack_from("<q", record, 160)[0]
+        byte_count = struct.unpack_from("<i", record, 168)[0]
+        point_count = struct.unpack_from("<i", record, 172)[0]
+
+        if scan_id <= 0 or scan_id in by_scan_id:
+            raise FormatError(f"{scan_path} scan {index}: invalid or duplicate ScanID {scan_id}")
+        if not math.isfinite(retention_time) or retention_time < previous_time:
+            raise FormatError(f"{scan_path} scan {index}: non-monotonic or invalid ScanTime")
+        previous_time = retention_time
+        if ms_level not in (1, 2):
+            raise FormatError(f"{scan_path} scan {index}: unsupported MSLevel {ms_level}")
+        if charge < 0:
+            raise FormatError(f"{scan_path} scan {index}: negative ChargeState {charge}")
+        if parent < 0:
+            raise FormatError(f"{scan_path} scan {index}: negative DDScanID parent {parent}")
+        if spectrum_format != 2:
+            return None
+        if peak_offset < 0 or byte_count < 0 or point_count < 0:
+            raise FormatError(f"{scan_path} scan {index}: negative MSPeak.bin block geometry")
+        if peak_offset + byte_count > peak_size:
+            raise FormatError(f"{scan_path} scan {index}: MSPeak.bin block exceeds file size")
+        if (byte_count == 0) != (point_count == 0):
+            raise FormatError(f"{scan_path} scan {index}: inconsistent MSPeak.bin empty block")
+        if point_count and (
+            byte_count % point_count or byte_count // point_count not in (8, 12, 16)
+        ):
+            return None
+
+        by_scan_id[scan_id] = index
+        rows.append({
+            "index": index,
+            "scan_number": scan_id,
+            "ms_level": ms_level,
+            "precursor_charge": charge if ms_level >= 2 and charge > 0 else None,
+            "dd_scan_id": parent,
+            "parent_scan_number": None,
+            "parent_index": None,
+            "stride": stride,
+        })
+
+    for row in rows:
+        if row["ms_level"] < 2 or row["dd_scan_id"] == 0:
+            continue
+        parent_index = by_scan_id.get(row["dd_scan_id"])
+        if parent_index is None or parent_index >= row["index"]:
+            raise FormatError(
+                f"{scan_path} scan {row['index']}: DDScanID parent does not reference an earlier scan"
+            )
+        if rows[parent_index]["ms_level"] != 1:
+            raise FormatError(
+                f"{scan_path} scan {row['index']}: DDScanID parent is not MS1"
+            )
+        row["parent_index"] = parent_index
+        row["parent_scan_number"] = rows[parent_index]["scan_number"]
+    return rows
+
+
 _METHOD_SIZE_LIMIT = 4 * 1024 * 1024
 _SECTION_RE = re.compile(r"<SectionInfo>(?P<body>.*?)</SectionInfo>", re.DOTALL)
 _ID_RE = re.compile(r"<ID>(?P<value>.*?)</ID>", re.DOTALL)
@@ -323,7 +501,8 @@ class MassHunterOpenArawReader(RawReader):
                 f"Not a directory: {self._path} (MassHunter acquisitions are "
                 "a .d folder)"
             )
-        if _casefold_unique(self._path, "AcqData", is_dir=True) is None:
+        acqdata = _casefold_unique(self._path, "AcqData", is_dir=True)
+        if acqdata is None:
             raise UnsupportedFormatError(
                 f"{self._path} does not contain an AcqData subdirectory; this "
                 "reader targets the modern MassHunter AcqData layout"
@@ -347,14 +526,18 @@ class MassHunterOpenArawReader(RawReader):
             ) from exc
 
         self._ramped_collision_energy = _method_ramped_collision_energy(
-            self._path / "AcqData" / "AcqMethod.xml"
+            acqdata / "AcqMethod.xml"
         )
         self._metadata = self._build_metadata()
-        if int(self._reader.scan_count) == 0:
+        scan_count = int(self._reader.scan_count)
+        if scan_count == 0:
             raise FormatError(
                 f"No spectra decoded from {self._path}; refusing to return an "
                 "empty acquisition"
             )
+        self._msscan_semantics = _read_msscan_qtof_semantics(
+            acqdata, expected_count=scan_count
+        )
 
     # ------------------------------------------------------------------ meta
 
@@ -459,6 +642,36 @@ class MassHunterOpenArawReader(RawReader):
         scan_number = getattr(record, "scan_number", None)
         scan_id = str(native_id) if native_id is not None else str(index)
 
+        parent_scan_id: str | None = None
+        semantic = None
+        if getattr(self, "_msscan_semantics", None) is not None:
+            semantic = self._msscan_semantics[index]
+            try:
+                backend_scan_number = int(scan_number)
+            except (TypeError, ValueError) as exc:
+                raise FormatError(f"{scan_ref}: missing numeric scan_number") from exc
+            if backend_scan_number != semantic["scan_number"]:
+                raise FormatError(
+                    f"{scan_ref}: OpenARaw scan_number {backend_scan_number} does not "
+                    f"match MSScan.bin ScanID {semantic['scan_number']}"
+                )
+            if ms_level != semantic["ms_level"]:
+                raise FormatError(
+                    f"{scan_ref}: OpenARaw MS level {ms_level} does not match "
+                    f"MSScan.bin MSLevel {semantic['ms_level']}"
+                )
+            raw_charge = semantic["precursor_charge"]
+            if raw_charge is not None:
+                if precursor_charge is not None and precursor_charge != raw_charge:
+                    raise FormatError(
+                        f"{scan_ref}: OpenARaw charge {precursor_charge} conflicts "
+                        f"with MSScan.bin ChargeState {raw_charge}"
+                    )
+                precursor_charge = raw_charge
+            parent_number = semantic["parent_scan_number"]
+            if parent_number is not None and native_id == f"scanId={backend_scan_number}":
+                parent_scan_id = f"scanId={parent_number}"
+
         record_extra = getattr(record, "extra", None)
         metadata: dict[str, Any] = {
             "scan_number": scan_number,
@@ -485,6 +698,22 @@ class MassHunterOpenArawReader(RawReader):
             ),
             "precursor": precursor_meta,
         }
+        if semantic is not None:
+            metadata["msscan_semantics_evidence"] = (
+                "220-byte MSScan.bin; exact XSD signature, record geometry, "
+                "MSPeak.bin bounds and OpenARaw scan_number/MS level validated"
+            )
+            if semantic["precursor_charge"] is not None:
+                metadata["charge_state_evidence"] = "MSScan.bin ChargeState"
+                precursor_meta["charge"] = precursor_charge
+            if semantic["parent_scan_number"] is not None:
+                metadata["parent_scan_number"] = semantic["parent_scan_number"]
+                metadata["parent_index"] = semantic["parent_index"]
+                metadata["parent_link_evidence"] = (
+                    "MSScan.bin DDScanID resolved to an earlier MS1 ScanID"
+                )
+                if parent_scan_id is not None:
+                    precursor_meta["precursor_native_id"] = parent_scan_id
         if unit_evidence is not None:
             metadata["collision_energy_unit_evidence"] = unit_evidence
         if isinstance(record_extra, dict):
@@ -503,6 +732,7 @@ class MassHunterOpenArawReader(RawReader):
             centroid=_normalize_centroid(getattr(record, "scan_mode", None)),
             precursor_mz=precursor_mz,
             precursor_charge=precursor_charge,
+            parent_scan_id=parent_scan_id,
             isolation_target_mz=precursor_semantics["isolation_target_mz"],
             isolation_lower_offset=precursor_semantics["isolation_lower_offset"],
             isolation_upper_offset=precursor_semantics["isolation_upper_offset"],

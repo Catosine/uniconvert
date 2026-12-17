@@ -86,6 +86,7 @@ class Spectrum:
         centroid: ``True`` for centroid data, ``False`` for profile data.
         precursor_mz: Precursor m/z for MS/MS scans, otherwise ``None``.
         precursor_charge: Precursor charge state for MS/MS scans, otherwise ``None``.
+        parent_scan_id: Native identifier of the linked precursor MS1 scan.
         isolation_target_mz: Isolation-window target m/z, when explicitly decoded.
         isolation_lower_offset: Lower isolation offset in m/z units.
         isolation_upper_offset: Upper isolation offset in m/z units.
@@ -106,6 +107,7 @@ class Spectrum:
     centroid: bool = True
     precursor_mz: float | None = None
     precursor_charge: int | None = None
+    parent_scan_id: str | None = None
     isolation_target_mz: float | None = None
     isolation_lower_offset: float | None = None
     isolation_upper_offset: float | None = None
@@ -142,6 +144,12 @@ class Spectrum:
         self.precursor_charge = _check_optional_int(
             self.precursor_charge, "precursor_charge", minimum=1
         )
+        if self.parent_scan_id is not None:
+            if not isinstance(self.parent_scan_id, str) or not self.parent_scan_id.strip():
+                raise FormatError("parent_scan_id must be a non-empty string or None")
+            if self.ms_level < 2:
+                raise FormatError("parent_scan_id is only valid for MS2+ spectra")
+            self.parent_scan_id = self.parent_scan_id.strip()
         for field_name in (
             "isolation_target_mz",
             "isolation_lower_offset",

@@ -327,6 +327,17 @@ def test_ms2_without_charge_omits_charge_term():
     assert "MS:1000041" not in selected_cv
 
 
+def test_ms2_parent_scan_id_becomes_precursor_spectrum_ref():
+    parent = _spec(scan_id="scanId=100", index=0)
+    child = _spec(
+        scan_id="scanId=200", index=1, ms_level=2, precursor_mz=300.1,
+        precursor_charge=3, parent_scan_id="scanId=100",
+    )
+    buf, _ = _write([parent, child])
+    precursor = _parse(buf).find(f".//{NS}precursor")
+    assert precursor.attrib["spectrumRef"] == "scanId=100"
+
+
 def test_ms1_does_not_emit_precursor_list():
     buf, _ = _write([_spec(precursor_mz=150.0)])
     spectrum = _parse(buf).find(f".//{NS}spectrum")

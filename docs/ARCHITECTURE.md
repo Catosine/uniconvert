@@ -65,14 +65,14 @@ CLI (cli.py)  ──►  Python API (__init__.py: open_raw / convert)
 
 | 模型 | 关键字段 | 校验规则 |
 | --- | --- | --- |
-| `Spectrum` | `scan_id`、`index`、`retention_time`、`mz_array`、`intensity_array`、`ms_level`、`polarity`、`centroid`、`precursor_mz`、`precursor_charge`、`metadata` | m/z 与强度等长、一维 float64、数值有限、m/z 非负；极性 ∈ positive / negative / unknown |
+| `Spectrum` | `scan_id`、`index`、`retention_time`、`mz_array`、`intensity_array`、`ms_level`、`polarity`、`centroid`、`precursor_mz`、`precursor_charge`、`parent_scan_id`、isolation/CE/activation 可选字段、`metadata` | m/z 与强度等长、一维 float64、数值有限、m/z 非负；极性 ∈ positive / negative / unknown；parent link 仅允许 MS2+ |
 | `Chromatogram` | `id`、`times`、`intensities`、`kind`、`wavelength`、`metadata` | 时间与强度等长、一维 float64、有限值；kind ∈ TIC / BPC / UV / FLD / FID / XIC / other |
 | `RunMetadata` | `source`、`format_name`、`instrument`、`acquisition_time`、`scan_count`、`extra` | 字段类型与非空检查 |
 | `ConversionResult` | `input_path`、`output_path`、`output_format`、`spectra_written`、`chromatograms_written`、`elapsed_seconds` | 计数非负、耗时有限非负 |
 
 **时间单位统一为秒**（不是分钟）。rainbow 后端给出的分钟值在读取侧换算为秒。
 
-`precursor_mz` / `precursor_charge` 是模型预留字段；隔离窗口、碰撞能、活化方式没有模型一等字段，只能进入 `metadata`。真实语料尚无独立 MS/MS 样本，MS2 前体链路未在真实采集上实测，口径与缺口见 [docs/MS2_PRECURSOR_GAP.md](MS2_PRECURSOR_GAP.md)。
+`precursor_mz` / `precursor_charge` / `parent_scan_id`、隔离窗口、碰撞能及活化方式均为模型一等可选字段；没有原始证据时保持 `None`。真实 PRIDE Q-TOF 已验证峰表、charge、DDScanID→MS1 链接和 CE 源单位，但仅限文档记录的窄变体；完整口径与缺口见 [docs/MS2_PRECURSOR_GAP.md](MS2_PRECURSOR_GAP.md)。
 
 ## 转换与写出
 
@@ -92,7 +92,7 @@ CLI (cli.py)  ──►  Python API (__init__.py: open_raw / convert)
   - `rainbow`：rainbow-api（≥ 3.11）。
   - `lzf`：python-lzf，解压 LZF 压缩的 `MSProfile.bin`。
   - `validation`：pymzML / pyteomics / pyabf，仅用于独立校验导出产物，不是运行依赖。
-- 代码只使用文档化的公开 Python API；不调用下载来的厂商二进制。
+- 后端峰表通过其公开 Python API 访问；Q-TOF `ChargeState` / `DDScanID` 的窄补充由本项目直接校验 MSScan XSD 与二进制记录。代码不调用下载来的厂商二进制。
 
 ## 异常层级
 

@@ -18,7 +18,7 @@
 | 输入 | 典型位置 | 读取后端 | 覆盖内容 | 状态 |
 | --- | --- | --- | --- | --- |
 | ChemStation legacy GC/LC-MSD | `data.ms`、`MSD1.MS`，或 `.d` 包内同名二进制 | 纯 Python + NumPy 自研解码（不依赖厂商 DLL） | 全扫描 / SIM 的 m/z–强度峰表、保留时间、TIC | 已实现；组件测试覆盖；入库 orange.D 切片；与 rainbow 参考值的全量比对仍有未通过项 |
-| MassHunter AcqData | `.d/AcqData/`：`MSScan.bin` 索引 + `MSProfile.bin`（HRMS profile）/ `MSPeak.bin`（centroid / MRM） | OpenARaw wheel 优先，rainbow-api 兜底（`auto` / `openaraw` / `rainbow`） | `ms_level`、极性、profile / centroid 标记、原生元数据；`precursor_mz` / `precursor_charge`、isolation target/lower/upper/width、CE/单位与 activation 为一等可选字段；缺失保持 `None`；唯一 AutoMS2 ramp 且逐谱公式匹配时可标 CE 源单位 V | 已实现；组件测试覆盖；amber.D 有逐点一致与 mzML 往返证据；PRIDE PXD030293 Sample19 真实 Q-TOF 在 Linux 上完成 4,616 谱、500 张 MS2 与 PRIDE MGF 对拍及 mzML 独立回读，500/500 CE 标为经公式验证的 V；charge、完整 isolation、activation、跨样本 CE 单位和 macOS 仍未闭合；Rainbow 的 220-byte 错位解析现被明确拒绝，尚未实现该变体的 Rainbow 兼容读取 |
+| MassHunter AcqData | `.d/AcqData/`：`MSScan.bin` 索引 + `MSProfile.bin`（HRMS profile）/ `MSPeak.bin`（centroid / MRM） | OpenARaw wheel 优先，rainbow-api 兜底（`auto` / `openaraw` / `rainbow`）；窄范围 MSScan 语义补充 | `ms_level`、极性、profile / centroid 标记、原生元数据；`precursor_mz` / `precursor_charge`、`parent_scan_id`、isolation target/lower/upper/width、CE/单位与 activation 为一等可选字段；缺失保持 `None`；唯一 AutoMS2 ramp 且逐谱公式匹配时可标 CE 源单位 V | 已实现；组件测试覆盖；amber.D 有逐点一致与 mzML 往返证据；PRIDE PXD030293 Sample19 真实 Q-TOF 在 Linux 上完成 4,616 谱、500 张 MS2 与 PRIDE MGF 对拍及 mzML 独立回读，500/500 CE 标为经公式验证的 V，500/500 ChargeState 与 PRIDE 一致、500/500 DDScanID 链接到更早 MS1；完整 isolation、activation、跨样本 CE 单位和 macOS 仍未闭合；Rainbow 的 220-byte 错位解析现被明确拒绝，尚未实现该变体的 Rainbow 兼容读取 |
 | 辅助色谱通道 | `.d` 包内 `.ch` / `.uv` 等非 MS 文件 | rainbow-api | UV/DAD、FLD、FID、CAD、ELSD、RID 通道；时间、强度、波长、厂商检测器标签 | 已实现；组件测试覆盖。CAD / ELSD / RID 在共享模型中归为 `other`，厂商原标签保留在 `metadata` |
 
 ### 读取侧已知限制
@@ -30,8 +30,9 @@
 
 ### MS2 / 前体语义口径（发布边界）
 
-- **一等字段与实测范围分开。** 模型已有 `ms_level`、precursor m/z/charge、isolation target/lower/upper/width、CE/单位与 activation 可选字段。PRIDE PXD030293 Sample19 在 Linux 上实测为 4,116 MS1 + 500 MS2；500 个 MS2 的 precursor target 与 CE 数值已读出，峰表和 RT 已与同项目独立 MGF 对拍。
-- **真实 MS/MS 仍有明确缺口。** 该样本 500 个参考 charge 当前后端均未恢复，lower/upper offset 和 activation 也未解出；500 个 CE 已用唯一 ramp 公式逐谱验证为源单位 V，但 V 不冒充标准 eV，公式缺失、歧义或不匹配时保持未知。macOS 未实跑，其他仪器/固件变体不能由单一样本外推。
+- **一等字段与实测范围分开。** 模型已有 `ms_level`、precursor m/z/charge、`parent_scan_id`、isolation target/lower/upper/width、CE/单位与 activation 可选字段。PRIDE PXD030293 Sample19 在 Linux 上实测为 4,116 MS1 + 500 MS2；500 个 MS2 的 precursor target 与 CE 数值已读出，峰表和 RT 已与同项目独立 MGF 对拍。
+- **charge 与父扫描只从原始 MSScan 补充，不从 MGF 反填。** 对精确 XSD 字段签名、224-byte schema 与实际 220-byte 几何相符的记录，校验缺失的 `NumOfActualsPerScan`、ScanID/ScanTime/MSLevel、MSPeak 块边界以及 OpenARaw scan_number/MS level 后，读取 `ChargeState` 与 `DDScanID`。Sample19 的 500/500 charge 与 PRIDE 独立参考一致，500/500 DDScanID 均指向更早的 MS1；mzML 写为标准 charge state 和 precursor `spectrumRef`。不匹配此窄布局的变体保持未知或明确拒绝矛盾记录。
+- **真实 MS/MS 仍有明确缺口。** lower/upper offset 和 activation 未解出；500 个 CE 已用唯一 ramp 公式逐谱验证为源单位 V，但 V 不冒充标准 eV，公式缺失、歧义或不匹配时保持未知。macOS 未实跑，其他仪器/固件变体不能由单一样本外推；Rainbow 220-byte 兼容读取仍未实现。
 - **silver 只是 level=2 标签方言，不是 MS/MS 证据。** `silver-masshunter-icpms` 是 Agilent 8900 ICP-MS 两个监测 m/z 通道；vendor `MSLevel=2` 仅被文本方言按 MS2 回读，样本本身没有前体 m/z、电荷、隔离窗口或碰撞能证据，不计入 MS/MS 覆盖。
 - 完整字段支持矩阵、真实数字与剩余验收条件见 [docs/MS2_PRECURSOR_GAP.md](MS2_PRECURSOR_GAP.md)。
 

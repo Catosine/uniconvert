@@ -79,7 +79,7 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 | MassHunter `.d/AcqData`（OpenARaw 优先，rainbow 兜底） | mzML、MS1、MS2、MGF、MSP、CSV |
 | 目录内或独立 `.ch` / `.uv`；UV / FLD / FID / CAD / ELSD / RID；DAD-only AcqData | ABF1（通道或派生 TIC，signed-int16 量化；严格模式不重采样，显式 `resample=True` 才线性插值） |
 
-> MS2 / MGF / MSP 是已实现的文本方言。除合成谱组件测试外，PRIDE PXD030293 Sample19 已在 Linux 完成 4,616 谱（4,116 MS1 + 500 MS2）、58,753 峰的真实读取、六格式写出与独立回读；500 张 MS2 已与 PRIDE MGF 对拍。该样本 500 个 CE 经唯一 AutoMS2 ramp 公式逐谱验证为源单位 V，但不写成标准 eV；precursor charge、完整 isolation window 和 activation 仍未恢复，macOS 与其他变体也未因此自动通过。详见 [docs/FORMAT_SUPPORT.md](docs/FORMAT_SUPPORT.md) 与 [docs/MS2_PRECURSOR_GAP.md](docs/MS2_PRECURSOR_GAP.md)。
+> MS2 / MGF / MSP 是已实现的文本方言。除合成谱组件测试外，PRIDE PXD030293 Sample19 已在 Linux 完成 4,616 谱（4,116 MS1 + 500 MS2）、58,753 峰的真实读取、六格式写出与独立回读；500 张 MS2 已与 PRIDE MGF 对拍。该样本 500 个 CE 经唯一 AutoMS2 ramp 公式逐谱验证为源单位 V，但不写成标准 eV；500/500 precursor charge（原始 ChargeState）与 PRIDE 一致，500/500 DDScanID 链接到更早的 MS1，并在 mzML 写为 charge state 与 precursor spectrumRef。此补充仅限通过完整 XSD/220-byte 几何和后端对齐校验的变体；完整 isolation window、activation、macOS 与其他变体仍未闭合。详见 [docs/FORMAT_SUPPORT.md](docs/FORMAT_SUPPORT.md) 与 [docs/MS2_PRECURSOR_GAP.md](docs/MS2_PRECURSOR_GAP.md)。
 
 ## 如何验收
 

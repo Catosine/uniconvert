@@ -617,6 +617,13 @@ class _MzmlWriter:
         precursor_charge = _coerce_optional_int(
             getattr(spectrum, "precursor_charge", None), "precursor_charge"
         )
+        parent_scan_id = getattr(spectrum, "parent_scan_id", None)
+        if parent_scan_id is not None:
+            if not isinstance(parent_scan_id, str) or not parent_scan_id.strip():
+                raise FormatError("parent_scan_id must be a non-empty string or None")
+            if ms_level < 2:
+                raise FormatError("parent_scan_id is only valid for MS2+ spectra")
+            parent_scan_id = parent_scan_id.strip()
         if ms_level >= 2 and precursor_mz is None:
             raise FormatError(
                 f"MS{ms_level} spectrum {getattr(spectrum, 'scan_id', '<unknown>')!r} "
@@ -702,9 +709,13 @@ class _MzmlWriter:
             precursor_meta = _spectrum_meta(spectrum, "precursor")
             if not isinstance(precursor_meta, Mapping):
                 precursor_meta = {}
+            precursor_ref = (
+                f' spectrumRef="{_esc(parent_scan_id)}"'
+                if parent_scan_id is not None else ""
+            )
             precursor_block = (
                 "      <precursorList count=\"1\">\n"
-                "        <precursor>\n"
+                f"        <precursor{precursor_ref}>\n"
                 + self._isolation_block(spectrum, precursor_meta)
                 + "          <selectedIonList count=\"1\">\n"
                 "            <selectedIon>\n"

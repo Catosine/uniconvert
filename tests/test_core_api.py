@@ -137,6 +137,8 @@ def test_spectrum_rejects_bad_precursor() -> None:
         make_spectrum(precursor_mz=-5.0)
     with pytest.raises(FormatError, match="precursor_charge"):
         make_spectrum(precursor_charge=0)
+    with pytest.raises(FormatError, match="parent_scan_id"):
+        make_spectrum(parent_scan_id="")
 
 
 # --------------------------------------------------------------------------- #
