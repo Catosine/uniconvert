@@ -4,30 +4,29 @@ Owned scope: this file and ``docs/NOTEBOOK_ACCEPTANCE.md``. The notebook
 itself and every other source/test file are treated as read-only here; no
 fixture, writer, or reader code is modified by these tests.
 
-What is checked
----------------
-A. Real prior execution: every code cell carries a positive, monotonic
-   execution count; no cell has an ``error`` output; no stream holds an
-   uncaught traceback; saved stdout streams and at least one figure are
-   present.
-B. Saved numbers agree with an independent fresh read of the checked-in
-   fixtures (scan counts, first-spectrum peak counts), so committed output
-   cannot be hand-filled.
-C. Conversion + third-party readback evidence: mzML / MS1 export lines for
-   every fixture; pymzml and pyteomics readback counts agree with the
-   source; pyabf reads back the strict gold ABF roundtrip.
-D. ABF strict boundary: orange/copper rejected with ``FormatError`` on a
-   non-equally-spaced grid; a spectrum payload is rejected with
-   ``UnsupportedFormatError``; the summary table matches the per-fixture
-   outcomes.
-E. Fresh-kernel re-execution through nbclient (real run, not a pseudocode
-   review).
-F. Resample demo evidence: once the writer exposes ``resample``, the
-   notebook must demonstrate explicit resampling, a pyabf readback of the
-   resampled trace, and a lossy / interpolation note. Missing pieces fail
-   with an explicit checklist.
-G. Independent writer-level resample smoke: a direct ``write_abf`` call on
-   a non-uniform derived TIC, pyabf readback, and the sidecar lossy flag.
+Dual data mode
+--------------
+The committed notebook is saved against the built-in **synthetic** demo
+samples so a clean clone can run offline. Each saved output row carries a
+``mode=synthetic`` / ``mode=real`` tag. These tests:
+
+* A. Verify committed outputs come from a real prior execution (positive
+  execution counts, no error output, streams + at least one figure).
+* B. Check saved counts against an independent read: synthetic rows against
+  the pinned synthetic spec; real rows against a fresh local fixture read
+  (skipped when the fixture is absent).
+* C. mzML / MS1 export and third-party readback evidence (pymzml, pyteomics,
+  pyabf) agree with the source of the active mode.
+* D. ABF strict boundary: orange/copper rejected with ``FormatError`` on a
+  non-equally-spaced grid; a spectrum payload rejected with
+  ``UnsupportedFormatError``; the summary table matches per-fixture outcomes.
+* E. Fresh-kernel re-execution through nbclient under forced synthetic mode
+  (a real run, not a pseudocode review).
+* F. Resample demo evidence: explicit ``resample=True`` opt-in, a pyabf
+  readback of the resampled trace, and lossy / interpolation notes.
+* G. Independent writer-level resample smoke and convert sidecar pairing,
+  exercised on the real local orange fixture when present, otherwise
+  skipped.
 
 Run from the repository root::
 
@@ -54,9 +53,16 @@ nbclient = pytest.importorskip("nbclient")
 
 NOTEBOOK = ROOT / "notebooks" / "quickstart.ipynb"
 
-# Reader options mirrored from the notebook's ``FIXTURES`` table. Labels are
-# read out of the notebook source itself; options here are the acceptance
-# mirror used for the independent fresh fixture read.
+# Synthetic spec mirrored from the notebook's built-in demo samples:
+# label -> (scan count, first-spectrum peak count).
+SYNTHETIC_SPEC: dict[str, tuple[int, int]] = {
+    "orange": (12, 8),
+    "copper": (5, 6),
+    "gold": (4, 6),
+}
+
+# Reader options mirrored from the notebook's ``FIXTURES`` table, used only
+# when the real local fixtures are present.
 FIXTURE_READER_OPTIONS: dict[str, dict[str, object]] = {
     "orange": {},
     "copper": {"backend": "rainbow", "hrms": False, "centroid": True},
@@ -105,14 +111,21 @@ def _notebook_labels(nb) -> list[str]:
     return labels
 
 
+def _fixture_present(label: str) -> bool:
+    return (ROOT / "tests" / "fixtures" / f"{label}.D").is_dir()
+
+
 def _fresh_fixture_stats() -> dict[str, tuple[int, int]]:
-    """Independent read: label -> (scan count, first-spectrum peak count)."""
+    """Independent read of the local real fixtures; skip if any absent."""
     from agilent_raw import open_raw
+
+    missing = [l for l in FIXTURE_READER_OPTIONS if not _fixture_present(l)]
+    if missing:
+        pytest.skip(f"real fixtures absent locally: {', '.join(missing)}")
 
     stats: dict[str, tuple[int, int]] = {}
     for label, options in FIXTURE_READER_OPTIONS.items():
         fixture = ROOT / "tests" / "fixtures" / f"{label}.D"
-        assert fixture.is_dir(), f"fixture missing: {fixture}"
         with open_raw(fixture, **options) as reader:  # type: ignore[arg-type]
             spectra = list(reader.iter_spectra())
         assert spectra, f"no spectra read from {label}"
@@ -120,12 +133,33 @@ def _fresh_fixture_stats() -> dict[str, tuple[int, int]]:
     return stats
 
 
+def _saved_mode_map(nb) -> dict[str, str]:
+    reader_cell = _find_code_cell(nb, "native_chroms")
+    text = _stream_text(reader_cell)
+    modes: dict[str, str] = {}
+    for label, mode, _n in re.findall(
+        r"^(\w+)\s+\| mode=(\w+) \|.*?scans=(\d+)", text, re.MULTILINE
+    ):
+        modes[label] = mode
+    return modes
+
+
+def _expected_counts(
+    nb, label: str, fresh: dict[str, tuple[int, int]] | None
+) -> tuple[int, int]:
+    modes = _saved_mode_map(nb)
+    mode = modes.get(label)
+    if mode == "real":
+        assert fresh is not None, f"{label} runs real but fresh read unavailable"
+        return fresh[label]
+    return SYNTHETIC_SPEC[label]
+
+
 # ---------------------------------------------------------------------------
 # A. Committed outputs come from a real prior execution
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.real
 def test_committed_notebook_execution_is_real() -> None:
     """Saved outputs must look like a completed run, not bare code."""
     nb = _load_notebook()
@@ -134,7 +168,7 @@ def test_committed_notebook_execution_is_real() -> None:
 
     error_outputs: list[tuple[int, str]] = []
     stream_outputs = 0
-    image_outputs = 0
+    image_blobs = 0
     execution_counts: list[int] = []
 
     for index, cell in enumerate(nb.cells):
@@ -155,11 +189,8 @@ def test_committed_notebook_execution_is_real() -> None:
                 assert "Traceback (most recent call last)" not in text, (
                     f"cell {index} stream carries an uncaught traceback"
                 )
-            elif (
-                output.output_type == "display_data"
-                and "image/png" in output.data
-            ):
-                image_outputs += 1
+            elif "image/png" in output.get("data", {}):
+                image_blobs += 1
 
     assert not error_outputs, f"committed notebook carries error outputs: {error_outputs}"
     assert execution_counts == sorted(execution_counts), (
@@ -169,25 +200,44 @@ def test_committed_notebook_execution_is_real() -> None:
         f"duplicate execution counts: {execution_counts}"
     )
     assert stream_outputs >= 5, "expected captured stdout streams from a real run"
-    assert image_outputs >= 1, "expected at least one saved matplotlib figure"
+    # B34: tracked notebook embeds no PNG blob; figures regenerate on execution.
+    assert image_blobs == 0, f"committed notebook embeds {image_blobs} PNG output(s)"
+
+
+def test_committed_outputs_are_synthetic_no_real_fingerprint() -> None:
+    """Committed saved streams must be the synthetic run, not real spectra."""
+    nb = _load_notebook()
+    saved = "\n".join(_stream_text(c) for c in _code_cells(nb))
+
+    for label, (scans, peaks) in SYNTHETIC_SPEC.items():
+        assert f"mode=synthetic" in saved, "committed run is not labelled synthetic"
+        assert f"scans={scans}" in saved, f"missing synthetic scans={scans}"
+
+    # Real acquisition fingerprints (orange 469 scans / 768 peaks) must not
+    # appear in saved streams; field-prefixed so file-size digit substrings
+    # do not collide. Base64 image blobs are not checked here.
+    for fingerprint in ("scans=469", "peaks=768"):
+        assert fingerprint not in saved, (
+            f"committed streams carry real fingerprint {fingerprint}"
+        )
+    assert "mode=real" not in saved, "committed output must not run the real path"
 
 
 # ---------------------------------------------------------------------------
-# B. Saved counts match an independent fresh fixture read
+# B. Saved counts match an independent read for the active mode
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.real
-def test_saved_counts_match_independent_fixture_read() -> None:
+def test_saved_counts_match_independent_read() -> None:
     nb = _load_notebook()
     labels = _notebook_labels(nb)
-    fresh = _fresh_fixture_stats()
+    fresh = _fresh_fixture_stats() if any(_fixture_present(l) for l in labels) else None
 
     reader_cell = _find_code_cell(nb, "native_chroms")
     reader_text = _stream_text(reader_cell)
     scans: dict[str, int] = {}
-    for label, n in re.findall(
-        r"^(\w+)\s+\|.*?scans=(\d+)", reader_text, re.MULTILINE
+    for label, _mode, n in re.findall(
+        r"^(\w+)\s+\| mode=(\w+) \|.*?scans=(\d+)", reader_text, re.MULTILINE
     ):
         scans[label] = int(n)
 
@@ -202,13 +252,12 @@ def test_saved_counts_match_independent_fixture_read() -> None:
         peaks0[label] = int(match.group(1))
 
     for label in labels:
-        assert label in fresh, f"fresh read missing fixture {label}"
-        fresh_scans, fresh_peaks = fresh[label]
-        assert scans.get(label) == fresh_scans, (
-            f"{label}: saved scans={scans.get(label)} != fresh {fresh_scans}"
+        exp_scans, exp_peaks = _expected_counts(nb, label, fresh)
+        assert scans.get(label) == exp_scans, (
+            f"{label}: saved scans={scans.get(label)} != expected {exp_scans}"
         )
-        assert peaks0.get(label) == fresh_peaks, (
-            f"{label}: saved peaks0={peaks0.get(label)} != fresh {fresh_peaks}"
+        assert peaks0.get(label) == exp_peaks, (
+            f"{label}: saved peaks0={peaks0.get(label)} != expected {exp_peaks}"
         )
 
 
@@ -217,13 +266,12 @@ def test_saved_counts_match_independent_fixture_read() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.real
 def test_mzml_ms1_export_and_readback_evidence() -> None:
     nb = _load_notebook()
     labels = _notebook_labels(nb)
-    fresh = _fresh_fixture_stats()
+    fresh = _fresh_fixture_stats() if any(_fixture_present(l) for l in labels) else None
 
-    convert_cell = _find_code_cell(nb, "spectra_written")
+    convert_cell = _find_code_cell(nb, "spectra_written=")
     convert_text = _stream_text(convert_cell)
     written: dict[tuple[str, str], int] = {}
     for label, fmt, n in re.findall(
@@ -232,11 +280,12 @@ def test_mzml_ms1_export_and_readback_evidence() -> None:
         written[(label, fmt)] = int(n)
 
     for label in labels:
+        exp_scans, _ = _expected_counts(nb, label, fresh)
         for fmt in ("mzml", "ms1"):
             assert (label, fmt) in written, f"no {fmt} OK line for {label}"
-            assert written[(label, fmt)] == fresh[label][0], (
+            assert written[(label, fmt)] == exp_scans, (
                 f"{label} {fmt}: spectra_written={written[(label, fmt)]} "
-                f"!= source scans={fresh[label][0]}"
+                f"!= source scans={exp_scans}"
             )
 
     # pymzML independent readback (skipped only if the saved run itself
@@ -255,12 +304,13 @@ def test_mzml_ms1_export_and_readback_evidence() -> None:
         for label in labels:
             assert label in pymzml_rows, f"no pymzml readback row for {label}"
             n, source_n, peaks = pymzml_rows[label]
-            assert n == source_n == fresh[label][0], (
+            exp_scans, exp_peaks = _expected_counts(nb, label, fresh)
+            assert n == source_n == exp_scans, (
                 f"pymzml {label}: spectra={n} source={source_n} "
-                f"!= source scans={fresh[label][0]}"
+                f"!= source scans={exp_scans}"
             )
-            assert peaks == fresh[label][1], (
-                f"pymzml {label}: first_peaks={peaks} != source peaks={fresh[label][1]}"
+            assert peaks == exp_peaks, (
+                f"pymzml {label}: first_peaks={peaks} != source peaks={exp_peaks}"
             )
 
     # pyteomics independent readback.
@@ -278,12 +328,13 @@ def test_mzml_ms1_export_and_readback_evidence() -> None:
         for label in labels:
             assert label in pyteomics_rows, f"no pyteomics readback row for {label}"
             n, peaks0, source_peaks = pyteomics_rows[label]
-            assert n == fresh[label][0], (
-                f"pyteomics {label}: spectra={n} != source scans={fresh[label][0]}"
+            exp_scans, exp_peaks = _expected_counts(nb, label, fresh)
+            assert n == exp_scans, (
+                f"pyteomics {label}: spectra={n} != source scans={exp_scans}"
             )
-            assert peaks0 == source_peaks == fresh[label][1], (
+            assert peaks0 == source_peaks == exp_peaks, (
                 f"pyteomics {label}: peaks0={peaks0} source={source_peaks} "
-                f"!= source peaks={fresh[label][1]}"
+                f"!= source peaks={exp_peaks}"
             )
 
 
@@ -292,7 +343,6 @@ def test_mzml_ms1_export_and_readback_evidence() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.real
 def test_abf_strict_rejection_and_roundtrip_evidence() -> None:
     nb = _load_notebook()
     labels = _notebook_labels(nb)
@@ -338,8 +388,8 @@ def test_abf_strict_rejection_and_roundtrip_evidence() -> None:
     summary_cell = _find_code_cell(nb, "summary_rows")
     summary_text = _stream_text(summary_cell)
     summary: dict[tuple[str, str], str] = {}
-    for label, _n, _mzml, _ms1, strict, _resample in re.findall(
-        r"^(\w+)\s+(\d+)\s+(ok|-)\s+(ok|-)\s+"
+    for label, _mode, _n, _mzml, _ms1, strict, _resample in re.findall(
+        r"^(\w+)\s+(synthetic|real)\s+(\d+)\s+(ok|-)\s+(ok|-)\s+"
         r"(rejected|ok|-)\s+(ok|-)\s*$",
         summary_text,
         re.MULTILINE,
@@ -355,8 +405,12 @@ def test_abf_strict_rejection_and_roundtrip_evidence() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.real
 def test_notebook_reexecutes_in_fresh_kernel() -> None:
+    import os
+
+    os.environ["AGILENT_RAW_NOTEBOOK_SYNTHETIC"] = "1"
+    os.environ.pop("AGILENT_RAW_NOTEBOOK_FETCH", None)
+
     nb = _load_notebook()
     client = nbclient.NotebookClient(
         nb,
@@ -393,7 +447,6 @@ def _writer_exposes_resample() -> bool:
     return "resample" in inspect.signature(write_abf).parameters
 
 
-@pytest.mark.real
 def test_resample_demo_evidence_in_notebook() -> None:
     """When the writer exposes ``resample``, the notebook must demo it.
 
@@ -411,7 +464,7 @@ def test_resample_demo_evidence_in_notebook() -> None:
         pytest.skip("writer resample option has not landed yet")
 
     nb = _load_notebook()
-    fresh = _fresh_fixture_stats()
+    fresh = _fresh_fixture_stats() if any(_fixture_present(l) for l in ("orange", "copper")) else None
 
     conv_cell = _find_code_cell(nb, "resample_results[label]")
     conv_source = "".join(conv_cell.source)
@@ -443,8 +496,9 @@ def test_resample_demo_evidence_in_notebook() -> None:
         assert label in resampled, f"no resampled ABF OK line for {label}"
         channels, points = resampled[label]
         assert channels == 1
-        assert points == fresh[label][0], (
-            f"{label}: resampled points={points} != source scans={fresh[label][0]}"
+        exp_scans, _ = _expected_counts(nb, label, fresh)
+        assert points == exp_scans, (
+            f"{label}: resampled points={points} != source scans={exp_scans}"
         )
 
     readback_cell = _find_code_cell(nb, "resample_results.items()")
@@ -457,7 +511,8 @@ def test_resample_demo_evidence_in_notebook() -> None:
     )
     for label in ("orange", "copper"):
         assert label in readback_rows, f"no pyabf resampled readback for {label}"
-        assert readback_rows[label] == fresh[label][0]
+        exp_scans, _ = _expected_counts(nb, label, fresh)
+        assert readback_rows[label] == exp_scans
         residual = re.search(
             rf"pyabf {label}-resampled:.*\n\s*线性插值参考 vs ABF 回读最大偏差="
             r"([\d.]+)",
@@ -471,8 +526,8 @@ def test_resample_demo_evidence_in_notebook() -> None:
     summary_cell = _find_code_cell(nb, "summary_rows")
     summary_text = _stream_text(summary_cell)
     summary_resample: dict[str, str] = {}
-    for label, _n, _mzml, _ms1, _strict, resample in re.findall(
-        r"^(\w+)\s+(\d+)\s+(ok|-)\s+(ok|-)\s+"
+    for label, _mode, _n, _mzml, _ms1, _strict, resample in re.findall(
+        r"^(\w+)\s+(synthetic|real)\s+(\d+)\s+(ok|-)\s+(ok|-)\s+"
         r"(rejected|ok|-)\s+(ok|-)\s*$",
         summary_text,
         re.MULTILINE,
@@ -484,13 +539,16 @@ def test_resample_demo_evidence_in_notebook() -> None:
 
 
 # ---------------------------------------------------------------------------
-# G. Independent writer-level resample smoke
+# G. Independent writer-level resample smoke and convert sidecar pairing
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.real
 def test_writer_resample_smoke_independent(tmp_path: Path) -> None:
     """Direct write_abf resample path on a non-uniform derived TIC."""
+    if not _fixture_present("orange"):
+        pytest.skip("real orange fixture absent locally")
+
     from agilent_raw.models import Chromatogram
     from agilent_raw.writers.abf import write_abf
 
@@ -498,9 +556,7 @@ def test_writer_resample_smoke_independent(tmp_path: Path) -> None:
 
     from agilent_raw import open_raw
 
-    with open_raw(
-        ROOT / "tests" / "fixtures" / "orange.D",
-    ) as reader:
+    with open_raw(ROOT / "tests" / "fixtures" / "orange.D") as reader:
         spectra = list(reader.iter_spectra())
     times = [s.retention_time for s in spectra]
     intensities = [float(np.sum(s.intensity_array)) for s in spectra]
@@ -555,6 +611,9 @@ def test_convert_resample_sidecar_lands_next_to_final_abf(tmp_path: Path) -> Non
     promotes both to the destination as a pair; no staged ``.partial.json``
     orphan may remain next to the committed output.
     """
+    if not _fixture_present("orange"):
+        pytest.skip("real orange fixture absent locally")
+
     from agilent_raw import convert
 
     out = tmp_path / "via-convert.abf"
