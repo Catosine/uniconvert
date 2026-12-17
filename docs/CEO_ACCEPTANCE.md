@@ -7,7 +7,7 @@
 - 测试代码 HEAD：`0292c5dff157c6cb2af7ab0c31b166d1acd2f9de`
 - 平台：Linux x86_64，Python 3.12.11
 - 默认全套命令：`PYTHONPATH=src python3 -m pytest tests/ -q`
-- **默认全套：941 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**
+- **默认全套：942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**
 - 稳定完整日志：`logs/acceptance_full_suite_20261217.log`
 - 验收 wrapper：`bash scripts/run_acceptance.sh`
   1. 先把完整默认套件写到本次独立临时日志；
@@ -57,7 +57,9 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 
 ### 2.4 证据边界
 
-- amber：500/500 scans、103,000/103,000 peaks，适配器与 rainbow 逐点一致，mzML 独立回读一致。
+- amber：500/500 scans、103000/103000 peaks，适配器与 rainbow 逐点一致，mzML 独立回读一致；`mzml_spectra_written=500`、`mzml_spectra_read_back=500`、`mzml_peaks_read_back=103000`。
+- amber `MSScan.bin` SHA256：`f60c1647469b64fb5f241fa4ae69002f8d9476f8b2751a803054e542df100859`；scientific payload SHA256：`ee55fe7682dcf30e52a1f0028614223c6eebe2178d823a1903e84ed5b52d941f`。原始证据：`artifacts/verification/amber_evidence.json`。
+- 真实样本选择基准：`tests/golden_manifest.json`。
 - cyan/magenta/gold/copper/silver 的适配器对照是 **same-backend transparency**，不是双解码器科学互证；OpenARaw 2.0.0 对现有变体未成功解码。
 - 只有 silver 有厂商 CSV 独立数值参考；gold/copper 尚缺独立厂商数值真值。任何相同样本回读均不外推为所有 Agilent 变体的仪器科学正确性。
 
@@ -73,15 +75,17 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 ## 4. 性能与未覆盖边界
 
 - benchmark 三组：57 passed、1 个大型组合 skip、0 xfail/xpass。
+- `artifacts/verification/bench_orange_20261217.json` 的 orange warm 单轮记录：agilent 469 scans / 282512 raw-pairs，rainbow 469 scans / 248409 binned-grid-nonzero；OpenARaw 为 blocked，原因含 `AcqData directory not found`。synthetic 数字只验证管线，标记 `provisional`。
+- Linux 兼容性历史组件证据为 **18 passed**，见 `logs/linux_compat_20261217_174510.log`。
 - 同委派后端与跨 peak-basis 组合标为 not comparable；无 cold-cache 权限时记 unsupported，不生成 cold 时间；RSS 区分 peak 与 current whole-process sample。
 - **100× 未测量、未达成；不提供普遍提速结论。冷缓存与 msconvert 对比未测。**
-- macOS 仅有 CI 矩阵声明；本地 Mac 离线，匿名仓库/Actions 核验无可用 job 证据。B36 未关闭。
+- macOS **未执行**；仅有 CI 矩阵声明。本地 Mac 离线，匿名仓库/Actions 核验无可用 job 证据。B36 未关闭。
 - B34 当前仅完成分支侧准备。公开分支及**全部历史**清除权利未决数据、旧 Notebook 真实图，并在干净克隆按文档下载复验后才可关闭；所需路径清单在 `../b34_filter_repo_paths.txt`。origin 从未成功推送，主维护者将在功能冻结后统一重建公开历史。
 
 ## 5. 发布判断与团队实数
 
 - 可以表述：**0.1.0 Alpha 开发快照；Linux 默认工程套件 0 failed，保留上述科学、数据历史与平台边界。**
-- 不可表述：稳定版、生产可用、macOS 已验证、所有 Agilent 变体科学正确、100×、公开历史已清理完成。
+- 不得宣称稳定版、生产可用、全变体科学正确或公开历史清理完成；100× 未测量、未达成，macOS 未执行。
 - 累计创建 **52 个**工作 Agent；平台硬并发上限为 **20**，历史实际同时活跃峰值 20，从未达到 40 个同时活跃。收尾采用提交波次，不虚报 40 人并发。
 
-最终剩余公开阻断与逐条修复 commit 见 `docs/BLOCKERS.md`。
+B01–B33、B35、B37 已由普通通过测试闭合；最终剩余公开阻断与逐条修复 commit 见 `docs/BLOCKERS.md`。

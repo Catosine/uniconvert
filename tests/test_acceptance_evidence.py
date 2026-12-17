@@ -79,8 +79,11 @@ def report_text() -> str:
 
 
 def _count(label: str, text: str) -> str | None:
-    match = re.search(rf"(\d+)\s+{label}", text)
-    return match.group(1) if match else None
+    # Pytest failure details can quote other logs/reports (for example an
+    # embedded "18 passed").  The terminal pytest summary is the last match;
+    # never parse an arbitrary earlier count as the suite result.
+    matches = re.findall(rf"(\d+)\s+{label}", text)
+    return matches[-1] if matches else None
 
 
 def parse_suite_counts(text: str) -> dict[str, str | None]:
@@ -132,6 +135,14 @@ def test_parser_reads_counts_in_either_summary_order() -> None:
     assert alt["passed"] == "578"
     assert alt["failed"] == "26"
     assert alt["skipped"] == "4"
+
+
+def test_parser_uses_terminal_summary_not_quoted_earlier_count() -> None:
+    text = "quoted diagnostic: 18 passed\n7 failed, 934 passed, 5 skipped in 78.5s\n"
+    counts = parse_suite_counts(text)
+    assert counts["passed"] == "934"
+    assert counts["failed"] == "7"
+    assert counts["skipped"] == "5"
 
 
 def test_report_count_line_parses_to_tuple() -> None:

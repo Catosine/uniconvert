@@ -3,7 +3,7 @@
 ## [Unreleased] — 0.1.0 Alpha development snapshot (2026-12-17)
 
 **Status:** Alpha development snapshot, not a stable release. Tested code HEAD:
-`0292c5dff157c6cb2af7ab0c31b166d1acd2f9de`. The final Linux default suite is **941 passed / 0 failed /
+`0292c5dff157c6cb2af7ab0c31b166d1acd2f9de`. The final Linux default suite is **942 passed / 0 failed /
 5 skipped / 0 xfailed / 0 xpassed**; canonical evidence is
 `logs/acceptance_full_suite_20261217.log` and `docs/CEO_ACCEPTANCE.md`.
 
@@ -50,7 +50,7 @@
 
 ### Verification
 
-- Default suite: **941 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**.
+- Default suite: **942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**.
 - Full real-sample extension with `AGILENT_RAW_SAMPLE_INCLUDE_ALL=1`:
   **15 passed / 0 failed / 0 skipped**, including green's four SIM/monitoring
   channels and 587,680 total records.
