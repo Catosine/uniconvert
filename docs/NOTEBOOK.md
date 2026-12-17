@@ -107,16 +107,19 @@ AGILENT_RAW_NOTEBOOK_SYNTHETIC=1 jupyter nbconvert --to notebook \
   `interpolation="linear"`、`lossy=True`、`raw_intensities=False`。ABF 轨迹
   是插值后的近似值，**不是原始采集强度**；原始谱图仍应以 mzML/MS1 无损
   保存。
-- 旁车 JSON（`<abf>.json`）记录目标网格（起止、点数、步长、采样率）与每
-  通道源/目标点数、edge-hold、是否过采样等信息。
+- 旁车 JSON（`<abf>.json`）记录目标网格（起止、点数、步长、采样率）、每
+  通道源/目标点数、edge-hold、是否过采样，以及 int16 量化统计
+  （最大绝对量化误差、近零舍入计数、裁剪样本数）。两种模式旁车均标记
+  `lossy=True`、`raw_intensities=False`。
 - 两种模式的数据都再经 16-bit 有符号整数量化。pyabf 回读用于核对通道名、单位、采样率
   与点数；其 `sampleRate` 为整数 Hz 截断值。逐点回读与线性插值参考的偏差
   同时包含插值近似与量化误差，不作为原始强度一致性证据。
 
 ### 旁车报告读取
 
-重采样单元直接调用 `write_abf`，旁车 JSON 落在目标 ABF 旁边，便于读取
-`lossy`/`interpolation`/`target_grid` 等报告字段。`convert()` 路径同样把
+严格与重采样单元直接调用 `write_abf`，旁车 JSON 落在目标 ABF 旁边，便于读取
+`lossy`/`raw_intensities`/`interpolation`/`target_grid`/量化统计等报告字段。
+`convert()` 路径同样把
 `resample`/`num_points`/`sampling_rate` 透传给 writer，旁车随最终 ABF 成对落地
 （`<out>.abf.json` 与 `<out>.abf` 同目录，无 `.partial*` 孤儿残留）。
 
