@@ -15,8 +15,12 @@ modify):
   must be rejected by the MS1 writer; that rejection is recorded, not treated
   as a round-trip pass.
 * ABF is read back through pyabf; native chromatograms are used when present,
-  otherwise the writer derives a TIC. The derived TIC is compared to the
-  per-scan source sum.
+  otherwise the writer derives a TIC. ABF1 traces are signed-int16 quantized,
+  never raw/exact: the sidecar's quantization step, max absolute quantization
+  error and near-zero collapse count are checked point by point. A trace
+  within 0.5 LSB (plus float tolerance), with no clipping and disclosed
+  near-zero rounding, is marked ``ok_quantized``; out-of-bound traces remain
+  ``error``.
 
 Honesty rules
 -------------
@@ -368,6 +372,8 @@ def check_ms1(
         # digits ({:.6g}); allow for that declared formatting precision.
         pointwise = True
         metadata_ok = True
+        unknown_pol_total = 0
+        unknown_pol_omitted = 0
         for index, (source, record) in enumerate(zip(spectra, records, strict=True)):
             mz = np.asarray(record.get("m/z array", []), dtype=float)
             inten = np.asarray(record.get("intensity array", []), dtype=float)
@@ -378,7 +384,21 @@ def check_ms1(
                 pointwise = False
                 report["errors"].append(f"intensity mismatch scan {index}")
             params = record["params"]
-            if params.get("Polarity") != str(source.polarity):
+            source_pol = str(source.polarity)
+            written_pol = params.get("Polarity")
+            if source_pol == "unknown":
+                # Source polarity is unknown: omitting the Polarity field is an
+                # honest representation, not a mismatch. Writing one back
+                # anyway would fabricate a polarity and is flagged.
+                unknown_pol_total += 1
+                if written_pol is not None:
+                    metadata_ok = False
+                    report["errors"].append(
+                        f"polarity fabricated for unknown source scan {index}"
+                    )
+                else:
+                    unknown_pol_omitted += 1
+            elif written_pol != source_pol:
                 metadata_ok = False
                 report["errors"].append(f"polarity mismatch scan {index}")
             expected_rep = "centroid" if bool(source.centroid) else "profile"
@@ -387,6 +407,8 @@ def check_ms1(
                 report["errors"].append(f"representation mismatch scan {index}")
         report["pointwise"] = "match" if pointwise else "mismatch"
         report["metadata"] = "match" if metadata_ok else "mismatch"
+        if unknown_pol_total and unknown_pol_omitted == unknown_pol_total:
+            report["metadata_note"] = "source_unknown_not_written"
         report["status"] = "ok" if pointwise and metadata_ok else "error"
     except Exception as exc:  # noqa: BLE001
         report["errors"].append(_exc(exc))
@@ -397,6 +419,90 @@ def check_ms1(
 # ---------------------------------------------------------------------------
 # ABF: pyabf reader (native chromatograms, else derived TIC)
 # ---------------------------------------------------------------------------
+
+
+def _verify_abf_quantization(
+    report: dict[str, Any],
+    sidecar: dict[str, Any],
+    source_tic: np.ndarray,
+    diff: np.ndarray,
+) -> None:
+    """Verify an int16-quantized ABF against its sidecar quantization disclosure.
+
+    A pass requires: no clipping, every point within 0.5 LSB plus a small
+    float tolerance, the near-zero collapse count disclosed and matching, and
+    the disclosed encode-side bound itself inside one half LSB. A pass is
+    recorded as ``ok_quantized`` only — an ABF1 trace is never a raw, exact
+    copy.
+    """
+    channels = sidecar.get("channels") or []
+    if not channels:
+        report["status"] = "error"
+        report["errors"].append("sidecar has no channel report")
+        return
+    ch = channels[0]
+    scaling = sidecar.get("scaling") or {}
+    missing = [
+        k
+        for k in ("max_abs_quantization_error", "near_zero_rounding_count")
+        if k not in ch
+    ]
+    if missing:
+        report["status"] = "error"
+        report["errors"].append(
+            "sidecar lacks quantization disclosure: " + ", ".join(missing)
+        )
+        return
+    adc_range = float(scaling["adc_range"])
+    adc_resolution = float(scaling["adc_resolution"])
+    scale_factor = float(scaling["instrument_scale_factor"][0])
+    lsb = adc_range / adc_resolution / scale_factor
+    report["quantization_step"] = lsb
+    report["clipped_samples"] = ch.get("clipped_samples")
+    report["near_zero_rounding_count"] = int(ch["near_zero_rounding_count"])
+    report["sidecar_max_abs_quantization_error"] = float(
+        ch["max_abs_quantization_error"]
+    )
+    report["lossy"] = bool(sidecar.get("lossy"))
+
+    tol = 0.5 * lsb + 1e-9 * np.maximum(1.0, np.abs(source_tic))
+    within = diff <= tol
+    near_zero = int(np.sum(np.abs(source_tic) <= 0.5 * lsb))
+    report["near_zero_rounds_to_zero"] = near_zero
+    report["disclosed_vs_measured_gap"] = float(
+        ch["max_abs_quantization_error"] - report["max_abs_diff"]
+    )
+
+    reasons = []
+    clipped = int(ch.get("clipped_samples", 0))
+    if clipped != 0:
+        reasons.append(f"clipped_samples={clipped}")
+    if not within.all():
+        worst = int(np.argmax(diff))
+        reasons.append(
+            f"point {worst} diff {diff[worst]:.6g} exceeds 0.5 LSB "
+            f"({lsb:.6g} counts)"
+        )
+    if near_zero != report["near_zero_rounding_count"]:
+        reasons.append(
+            f"near-zero collapse {near_zero} != disclosed "
+            f"{report['near_zero_rounding_count']}"
+        )
+    # The disclosed encode-side bound must itself stay inside one half LSB; the
+    # reader-side reconstruction can differ from the writer's own decode by a
+    # small float rounding, so disclosed-vs-measured is recorded, not enforced
+    # as equality.
+    if ch["max_abs_quantization_error"] > 0.5 * lsb + 1e-9 * lsb:
+        reasons.append(
+            "disclosed max quantization error exceeds 0.5 LSB"
+        )
+    if reasons:
+        report["status"] = "error"
+        report["tic_match"] = False
+        report["errors"].extend(reasons)
+    else:
+        report["status"] = "ok_quantized"
+        report["tic_match"] = True
 
 
 def check_abf(
@@ -433,11 +539,17 @@ def check_abf(
         )
         abf.setSweep(0, 0)
         report["points"] = int(abf.sweepY.size)
-        report["sidecar_written"] = Path(str(out) + ".json").exists()
+        sidecar_path = Path(str(out) + ".json")
+        report["sidecar_written"] = sidecar_path.exists()
+        # Every ABF1 trace here is signed-int16 quantized: it is never a raw,
+        # lossless copy, so no status below may claim exact/raw round-trip.
+        report["exact"] = False
+        report["round_trip"] = "quantized_int16"
         if abf.sweepY.shape != source_tic.shape:
             report["errors"].append(
                 f"TIC shape {abf.sweepY.shape} != source {source_tic.shape}"
             )
+            report["status"] = "error"
         else:
             diff = np.abs(abf.sweepY - source_tic)
             report["max_abs_diff"] = float(diff.max())
@@ -447,19 +559,16 @@ def check_abf(
                 if visible.any()
                 else None
             )
-            near_zero = int(np.sum((np.abs(source_tic) <= 1.0) & (abf.sweepY == 0)))
-            report["near_zero_rounds_to_zero"] = near_zero
-            # ABF1 stores int16 traces; large TIC counts are lossily quantized.
-            # Accept the trace when visible samples stay within ~5% relative;
-            # near-zero/negative samples rounding to zero is recorded, not hidden.
-            report["tic_match"] = bool(
-                report["max_rel_diff"] is not None and report["max_rel_diff"] <= 0.05
+            sidecar = (
+                json.loads(sidecar_path.read_text()) if sidecar_path.exists() else None
             )
-            if not report["tic_match"]:
+            if sidecar is None:
+                report["status"] = "error"
                 report["errors"].append(
-                    "derived TIC exceeds int16 quantization tolerance"
+                    "missing sidecar; int16 quantization cannot be verified"
                 )
-        report["status"] = "ok" if not report["errors"] else "error"
+            else:
+                _verify_abf_quantization(report, sidecar, source_tic, diff)
     except FormatError as exc:
         msg = str(exc)
         if "not equally spaced" in msg:
@@ -564,6 +673,11 @@ def main() -> None:
         ),
         "abf_match": sum(
             v["abf"] is not None and v["abf"]["status"] == "ok" for v in variants
+        ),
+        "abf_ok_quantized": sum(
+            v["abf"] is not None
+            and v["abf"]["status"] == "ok_quantized"
+            for v in variants
         ),
         "abf_rejected_non_uniform": sum(
             v["abf"] is not None and v["abf"]["status"] == "rejected_non_uniform"
