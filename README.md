@@ -19,6 +19,7 @@
 - 不读取或执行任何 Agilent 厂商 DLL、SDK、可执行程序；仓库内不含厂商二进制。
 - 不把质谱谱图转成 ABF（ABF 没有 m/z 谱图容器，这类请求会被明确拒绝）。
 - 不覆盖清单之外的仪器固件变体；现有真实样本均为缩减切片或质量窗口，不是完整原始运行。
+- 不把级别标签为 2 的监测通道（如 ICP-MS MRM）当作已验证的 MS/MS 碎裂解析；无前体身份证据时不宣称前体定性或 MS/MS 链路支持。
 
 ## 30 秒快速上手
 
@@ -77,6 +78,8 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 | ChemStation `.ms` / `MSD1.MS` | mzML、MS1、MS2、MGF、MSP、CSV |
 | MassHunter `.d/AcqData`（OpenARaw 优先，rainbow 兜底） | mzML、MS1、MS2、MGF、MSP、CSV |
 | 目录内或独立 `.ch` / `.uv`；UV / FLD / FID / CAD / ELSD / RID；DAD-only AcqData | ABF1（通道或派生 TIC，signed-int16 量化；严格模式不重采样，显式 `resample=True` 才线性插值） |
+
+> MS2 / MGF / MSP 是已实现并经合成谱组件测试的文本方言；**真实语料中尚无独立 MS/MS 样本**，前体 m/z、电荷、隔离窗口、碰撞能未在真实采集上完成字段级实测。字段预留不等于实测支持，口径见 [docs/FORMAT_SUPPORT.md](docs/FORMAT_SUPPORT.md) 与 [docs/MS2_PRECURSOR_GAP.md](docs/MS2_PRECURSOR_GAP.md)。
 
 ## 如何验收
 

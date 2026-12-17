@@ -28,7 +28,7 @@
 | 安装 extras | `pip install -e ".[rainbow,lzf,validation]"`（:48） | 满足所列三个 extra；**刻意不含 `masshunter`/openaraw**（见 F-03） |
 | 固定 fixture 下载 | `fetch_rainbow_fixtures.py --fixtures amber orange copper gold`（:52）；脚本固定上游 commit `64d45b03…37a2f2`（fetch:33-36），逐文件内嵌 SHA-256（fetch:45-121），staging + `os.replace` 原子落位（fetch:191-196），hash 不符退出码 2/3 且拒绝覆盖（fetch:213-226, 251-256），tar 成员路径穿越拒绝（fetch:162-169） | 满足 |
 | 真实样本解码 | 五个测试文件（:59-63）；四样本覆盖见 §4 | 满足，附 F-01/F-04 降级风险 |
-| 独立回读 | `validation` extra 提供 pymzml / pyteomics / pyabf；审计回读 mzML 走 pyteomics 主读 + pymzml 次读，MS2 走 pyteomics.ms2（verify_real_outputs.py:310-379, 626-632） | 满足；pyabf 未被本 workflow 使用（F-07） |
+| 独立回读 | `validation` extra 提供 pymzml / pyteomics / pyabf；审计回读 mzML 走 pyteomics 主读 + pymzml 次读，level=2 标签谱走 pyteomics.ms2 方言（verify_real_outputs.py:310-379, 626-632）。该回读不含真实 MS/MS 前体验证：语料无前体 m/z / 电荷 / 隔离窗口 / 碰撞能记录 | 满足；pyabf 未被本 workflow 使用（F-07） |
 | artifact 日志 | `actions/upload-artifact@v4`，`if: always()`，`if-no-files-found: error`（:66-72） | 满足，但仅日志（F-06） |
 | 无 secrets | job 内无 `secrets.` 引用；`permissions: contents: read`（:18-19）；下载走 Python urllib，无 curl/wget | 满足 |
 

@@ -3,7 +3,7 @@
 - 生成时间：2026-12-17 18:52 (+08:00)
 - 数据来源：`artifacts/verification/all_real_samples.json`（逐样本原始记录、回读比对、provenance、资源实测均在该 JSON 内）
 - 样本清单：`tests/golden_manifest.json`（13 个 bundle，引用值由独立 rainbow 读取器于 2026-12-17 标定）
-- 样本根目录：`/tmp/agilent-rainbow-verify/tests/inputs`
+- 样本根目录：`<rainbow-corpus-root>`
 - 代码快照：含主维护者提交 `06c7e2e`（按 source 文件 + SIM 模式修正多通道 ChemStation 谱筛选，green 4/4、yellow 2/2）。该提交保留未覆盖；未改 src/tests，未触碰 remote。
 
 ## 1. 结论（先读）
@@ -42,7 +42,7 @@
 | commit | `64d45b034f74b3f004f6419ca54057178a37a2f2` |
 | 包地址 | `https://codeload.github.com/evanyeyeye/rainbow/tar.gz/64d45b034f74b3f004f6419ca54057178a37a2f2` |
 | 仓内路径 | `tests/inputs/<bundle>.D` |
-| 本地根目录 | `/tmp/agilent-rainbow-verify/tests/inputs` |
+| 本地根目录 | `<rainbow-corpus-root>` |
 
 | bundle | 本地路径 | 文件数 | 校验结果 |
 |---|---|---:|---|
@@ -75,7 +75,7 @@ RT 单位为秒（项目契约）；参考值原始单位为分钟。“排序�
 | 4 | amber-masshunter-profile | MassHunter profile | 是 | verified | 无 | 500 / 103 000 | 2.452 → 252.154 | 单调；m/z 有序 | 0 | 500/500 一致；pymzml 500 | 500/500 一致 | 扫描数 500、RT 一致 |
 | 5 | cyan-masshunter-profile | MassHunter profile | 是 | verified | 无 | 3 / 315 456 | 174.739 → 175.737 | 单调；m/z 有序 | 0 | 3/3 一致 | 3/3 一致 | 扫描数 3、RT 一致 |
 | 6 | magenta-masshunter-profile | MassHunter profile | 是 | verified | 无 | 3 / 382 848 | 195.394 → 197.328 | 单调；m/z 有序 | 0 | 3/3 一致 | 3/3 一致 | 扫描数 3、RT 一致 |
-| 7 | silver-masshunter-icpms | MassHunter ICP-MS | 是 | verified | 无 | 1861 / 3722 | 0.423 → 750.014 | 单调；m/z 有序 | **3 点 -1.0**（m/z 12.0，扫描 174/177/178）逐点保留，标定负峰核对通过 | 1861/1861 一致 | 1861/1861 一致 | 扫描数 1861、RT 一致 |
+| 7 | silver-masshunter-icpms | MassHunter ICP-MS（level=2 监测标签，非 MS/MS） | 是 | verified（峰值保真，非 MS/MS 前体验证） | 无 | 1861 / 3722 | 0.423 → 750.014 | 单调；m/z 有序 | **3 点 -1.0**（m/z 12.0，扫描 174/177/178）逐点保留，标定负峰核对通过 | 1861/1861 一致 | 1861/1861 一致 | 扫描数 1861、RT 一致；无前体 m/z / 电荷 / 隔离窗口 / 碰撞能 |
 | 8 | copper-masshunter-centroid | MassHunter centroid | 否 | reader_ok_no_ms_reference | 无 | 4 / 112（峰 40/35/37/0，含 1 空扫描） | 2.068 → 2.370 | 单调；m/z 有序 | 0 | 4/4 一致 | 4/4 一致（空扫描保留） | rainbow `blocked_dependency`（python-lzf）；openaraw `fails`（manifest 记录，未当通过） |
 | 9 | gold-masshunter-centroid | MassHunter centroid | 否 | reader_ok_no_ms_reference | 无 | 3 / 112（40/35/37） | 2.068 → 2.270 | 单调；m/z 有序 | 0 | 3/3 一致 | 3/3 一致 | 同 copper |
 | 10 | bronze-masshunter-dad | MassHunter DAD | 否 | reader_ok_no_ms_reference | 186 条 UV：5 `.cg` + `.sp` 181 波长（各 4 点），RT 0.175→1.375 s | 0 MS 谱 | — | 通道时间单调 | 0 | 阻塞：无 MS 谱 | 未导出 | rainbow：5 `.cg` + 1 `.sp`(181 波长) 可读 |
@@ -106,7 +106,7 @@ m/z 偏差 0.3 Da 为 binning 差异（容差 0.5 Da 内）；强度逐值一致
 - **orange**：ChemStation LC/MSD 全扫 `.MS`；极性 unknown，MS1，centroid。
 - **yellow**：GC-MS，Scan 与 SIM 交织；选择器按 `source_file` + `scan_type` / `monitoring` 拆分，两流均未丢弃或重复。
 - **amber / cyan / magenta**：profile，极性 negative，无独立色谱通道。
-- **silver**：ICP-MS，profile，极性 positive；3 个 -1.0 为原始基线残差，读取器未截断/置零/丢弃。
+- **silver**：ICP-MS，profile，极性 positive；vendor `MSLevel=2` 是双通道监测通道的级别标签，不是碎裂 MS/MS——记录内没有前体 m/z、电荷、隔离窗口或碰撞能，不计入 MS/MS 覆盖。3 个 -1.0 为原始基线残差，读取器未截断/置零/丢弃。
 - **copper / gold**：centroid；manifest 未标定 MS 参考值。rainbow 缺 python-lzf 阻塞、openaraw 解析失败，均按现状记录。
 - **bronze / brown / pink / red**：纯辅助通道 bundle，无 MS 谱；辅助通道读取与时间单调性已核对，MS 导出不适用。
 
@@ -121,29 +121,29 @@ m/z 偏差 0.3 Da 为 binning 差异（容差 0.5 Da 内）；强度逐值一致
 
 ## 6. 可复跑命令
 
-样本根目录固定为 `/tmp/agilent-rainbow-verify/tests/inputs`：
+样本根目录固定为 `<rainbow-corpus-root>`：
 
 ```bash
-cd /home/user/Doubao/chats/38461044007572994/agilent-raw
+cd <repo-root>
 
 # 默认模式（仅 default:true；green 等非默认样本守卫跳过）
-PYTHONPATH=src AGILENT_RAW_SAMPLE_ROOT=/tmp/agilent-rainbow-verify/tests/inputs \
+PYTHONPATH=src AGILENT_RAW_SAMPLE_ROOT=<rainbow-corpus-root> \
   python3 -m pytest tests/test_real_samples.py -v -ra
 
 # 全样本模式（含 default:false；本轮 15/15 通过）
-PYTHONPATH=src AGILENT_RAW_SAMPLE_ROOT=/tmp/agilent-rainbow-verify/tests/inputs \
+PYTHONPATH=src AGILENT_RAW_SAMPLE_ROOT=<rainbow-corpus-root> \
   AGILENT_RAW_SAMPLE_INCLUDE_ALL=1 python3 -m pytest tests/test_real_samples.py -v -ra
 ```
 
 独立回读审计（本报告 JSON 的生成脚本；独立解析器复用 `scripts/verify_real_outputs.py` 的 pyteomics / pymzml / CSV 解析逻辑）：
 
 ```bash
-PYTHONPATH=src:scripts AGILENT_RAW_SAMPLE_ROOT=/tmp/agilent-rainbow-verify/tests/inputs \
-  AGILENT_RAW_SAMPLE_INCLUDE_ALL=1 python3 /tmp/audit_all_real.py
+PYTHONPATH=src:scripts AGILENT_RAW_SAMPLE_ROOT=<rainbow-corpus-root> \
+  AGILENT_RAW_SAMPLE_INCLUDE_ALL=1 python3 <scratch>/audit_all_real.py
 # 输出：artifacts/verification/all_real_samples.json
 ```
 
-> `/tmp/audit_all_real.py` 为会话临时 runner，不在仓库内；落库可复跑入口是上面两条 pytest 命令。`scripts/verify_real_outputs.py`（写 `real_output_evidence.json`）本轮未执行，避免覆盖其他 agent 在途产物。
+> `<scratch>/audit_all_real.py` 为会话临时 runner，不在仓库内；落库可复跑入口是上面两条 pytest 命令。`scripts/verify_real_outputs.py`（写 `real_output_evidence.json`）本轮未执行，避免覆盖其他 agent 在途产物。
 
 ## 7. 边界与限制
 

@@ -27,7 +27,7 @@
 
 ```bash
 PYTHONPATH=src \
-AGILENT_RAW_SAMPLE_ROOT=/tmp/agilent-rainbow-verify/tests/inputs \
+AGILENT_RAW_SAMPLE_ROOT=<rainbow-corpus-root> \
 AGILENT_RAW_SAMPLE_INCLUDE_ALL=1 \
 python3 -m pytest tests/test_real_samples.py -q -ra
 ```
@@ -43,7 +43,7 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 
 `artifacts/verification/real_output_evidence.json`：`all_roundtrips_match=true`、`findings=0`、25 个导出 ok、5 个预期格式边界、0 个意外 blocked。`tests/test_real_output_readback.py` 为 12 passed。
 
-- orange/copper/gold/amber/silver 的 mzML/MS1/MGF/MSP/CSV 按输入 MS level 回读；silver 的 MS2 由 pyteomics.ms2 独立读回 1,861 谱、3,722 峰。
+- orange/copper/gold/amber/silver 的 mzML/MS1/MGF/MSP/CSV 按输入 MS level 回读；silver 的 1,861 张 level=2 标签谱由 pyteomics.ms2 文本方言独立读回（3,722 峰）。**silver 是 Agilent 8900 ICP-MS 双通道监测，样本内没有前体 m/z、电荷、隔离窗口或碰撞能证据；这次回读只是级别标签的方言适配，不构成 MS/MS 前体链路验证。**
 - copper 的第 4 张真实空扫描由 CSV metadata-only sentinel 保留，独立 parser 回读 4/4，峰数仍为 0。
 - silver 的 scan 174/177/178、m/z=12、intensity=-1 原样保留，并与厂商导出 CSV 一致；没有 clip 或普遍非负校验。
 - orange 的可恢复 `InstrumentType=LCMS_2-30` 已传入 MS1/MGF/MSP 头部；不可获得的仪器或极性保持未知/省略，不猜测。
@@ -53,7 +53,7 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 `artifacts/verification/redteam_variant_evidence.json`：
 
 - reader：7/7 ok；mzML：7/7 经 pyteomics 与 pymzML 双读者一致。
-- MS1：6 个 match，silver 的 MS2 输入被 MS1 writer 正确拒绝，0 error。
+- MS1：6 个 match，silver 的 level=2 标签输入被 MS1 writer 正确拒绝，0 error。
 - ABF：4 个 `ok_quantized`，3 个非等间隔输入被严格模式正确拒绝，0 error。
 - ABF1 的 signed-int16 量化是 lossy；严格模式只表示不重采样，不再声称 raw/lossless。sidecar 披露量化方法、每通道最大量化误差、近零舍入与 clipping。显式 `resample=True` 另做线性插值，也同样标为 lossy/non-raw。
 
@@ -64,6 +64,7 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 - 真实样本选择基准：`tests/golden_manifest.json`。
 - cyan/magenta/gold/copper/silver 的适配器对照是 **same-backend transparency**，不是双解码器科学互证；OpenARaw 2.0.0 对现有变体未成功解码。
 - 只有 silver 有厂商 CSV 独立数值参考；gold/copper 尚缺独立厂商数值真值。任何相同样本回读均不外推为所有 Agilent 变体的仪器科学正确性。
+- **真实语料无独立 MS/MS。** 登记的 13 个 bundle 中没有带前体身份（前体 m/z + 电荷 + 隔离窗口 + 碰撞能）的碎裂样本；MS2 前体 / 电荷 / 碰撞能的往返证据仅来自仓库内合成谱。模型与写出路径的字段预留不等于真实采集实测支持，口径与缺口清单见 `docs/MS2_PRECURSOR_GAP.md`。
 
 ## 3. CEO Notebook、打包与公开树
 

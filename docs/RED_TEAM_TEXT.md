@@ -58,8 +58,9 @@ Checked invariants:
 - **Empty spectra** keep a header/block with zero-length arrays in MS1, MS2,
   MGF and MSP; the MSP `Num Peaks: 0` count matches the empty peak section;
   the CSV empty spectrum contributes no peak row.
-- **Precursor round-trip.** MGF `pepmass[0]` and MS2 `precursor m/z` match
-  the source; charge parses as `[2]` positive and `[-1]`/`[-3]` negative.
+- **Precursor round-trip (synthetic fixtures only).** MGF `pepmass[0]` and
+  MS2 `precursor m/z` match the source; charge parses as `[2]` positive and
+  `[-1]`/`[-3]` negative. No real MS/MS bundle was available for this check.
 - **Loud failure matrix.** All five writers reject NaN, ±Inf in either array,
   negative m/z, m/z–intensity length mismatch, and 2-D arrays with a
   `FormatError` (subclass of `AgilentRawError`); a non-path non-stream output

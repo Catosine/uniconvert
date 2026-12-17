@@ -38,7 +38,7 @@ sides are compared record-by-record and point-by-point. Checked invariants:
 - m/z and intensity arrays point-by-point;
 - MS level, polarity (`MS:1000130`/`MS:1000129`), profile/centroid
   (`MS:1000128`/`MS:1000127`);
-- precursor m/z and charge for MS2;
+- precursor m/z and charge for MS2 (synthetic round-trip fixtures; no real-variant scan in the corpus carries a precursor);
 - 32/64-bit float precision, zlib/none compression, little-endian layout;
 - count backfill on `BytesIO` and path output; caller-owned stream lifecycle;
 - loud rejection of NaN/Inf, negative m/z, length mismatch, non-1-D arrays;
@@ -72,7 +72,9 @@ regression tests:
   reach the writer-level guard.
 - **Combination term:** `scanList` carries `MS:1000795` (no combination).
 - **MS2 precursor:** precursor m/z (`MS:1000744`) and charge
-  (`MS:1000041`) survive both readers' read-back.
+  (`MS:1000041`) survive both readers' read-back. This round-trip is
+  exercised on synthetic fixtures only; the real-variant bundle contains no
+  precursor-bearing MS/MS scan.
 
 ### Resolved red-team findings (kept as ordinary passing tests)
 
@@ -220,7 +222,7 @@ and reader/decoder agreement is not claimed as vendor-instrument accuracy.
 | orange | `tests/fixtures/orange.D` | — | — | reader error | reader error | reader error | reader error |
 | cyan | `artifacts/samples/cyan.D` | 3 / 315 456 | MS1 / negative / profile | match | match | match | match (derived TIC) |
 | magenta | `artifacts/samples/magenta.D` | 3 / 382 848 | MS1 / negative / profile | match | match | match | match (derived TIC) |
-| silver | `artifacts/samples/silver.D` | 1 861 / 3 722 | MS2 / positive / profile | match | match | rejected_ms2 (expected) | error: int16 quantization / `-1` background |
+| silver | `artifacts/samples/silver.D` | 1 861 / 3 722 | level=2 (ICP-MS monitoring label) / positive / profile | match | match | rejected_ms2 (expected) | error: int16 quantization / `-1` background |
 
 Aggregate: 7 variants, 6 source reads OK, 1 reader error; mzML dual-reader
 match 6/6 readable variants; MS1 match 5, MS2 rejection 1; ABF match 3,
@@ -231,10 +233,14 @@ non-uniform strict rejection 2, quantization error 1.
   argument 'backend'`. This is a reader/option integration defect, not a
   writer result; it is recorded as blocked and excluded from the MS
   read-back conclusions.
-- **silver.D** is the only MS2 variant. Its adapter mapping currently
-  reports `precursor_mz=None` for all 1 861 scans, so no precursor fidelity
+- **silver.D** is the only variant carrying a vendor `MSLevel=2` label, but
+  it is an Agilent 8900 ICP-MS two-channel monitoring acquisition, not a
+  fragmentation MS/MS run. Its adapter mapping reports `precursor_mz=None`
+  and `precursor_charge=None` for all 1 861 scans, with no isolation window
+  or collision-energy record, so no precursor fidelity or MS/MS support
   claim is made for silver. The mzML precursor round-trip check only runs
-  where a source precursor is present.
+  where a source precursor is present; existing precursor round-trip evidence
+  is synthetic-fixture based.
 - **copper.D** scan 3 is a 0-peak scan; see B32.
 
 ## Amber evidence audit

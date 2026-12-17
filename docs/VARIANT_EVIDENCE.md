@@ -23,7 +23,7 @@
 
 脚本对每个样本依次执行：
 
-1. **来源与上游哈希**：在候选根目录（`AGILENT_RAW_SAMPLE_ROOT` → `/tmp/agilent-rainbow-verify/tests/inputs` → 仓库 `tests/fixtures/` → `artifacts/samples/`）定位副本；逐文件记录大小与 sha256，并与 `tests/golden_manifest.json` 钉死的上游哈希/尺寸比对。
+1. **来源与上游哈希**：在候选根目录（`AGILENT_RAW_SAMPLE_ROOT` → `<rainbow-corpus-root>` → 仓库 `tests/fixtures/` → `artifacts/samples/`）定位副本；逐文件记录大小与 sha256，并与 `tests/golden_manifest.json` 钉死的上游哈希/尺寸比对。
 2. **后端探测**：分别直连 rainbow、直连 openaraw、经项目适配器（`open_raw(..., backend="rainbow")`）读取；记录扫描数、峰数、RT 范围、通道类型（Scan / SIM(MRM)、profile / centroid、共享轴 / 逐扫描轴）、MS 级、极性。
 3. **逐点 hash 比较**：按证据等级分开记录，不混为一谈。
 
@@ -56,11 +56,11 @@
 | magenta.D | MSProfile.bin，profile，Scan，MS1，负极性 | 3 | 382,848 | 195.394 – 197.328 | parsed | error | 一致（3 扫描 / 382,848 点） | 通过 | 无 | 3/3 一致 |
 | gold.D | MSPeak.bin centroid 3 扫描；MSProfile.bin profile 3 扫描，Scan，MS1，正极性 | 3（centroid） | 112 | 2.068 – 2.270 | parsed | error | 一致（3 扫描 / 112 点） | 无参考数值 | 无 | 3/3 一致 |
 | copper.D | MSPeak.bin centroid 4 扫描（第 4 扫描为空）；MSProfile.bin profile 3 扫描，Scan，MS1，正极性 | 4（centroid） | 112 | 2.068 – 2.370 | parsed | error | 一致（4 扫描 / 112 点） | 无参考数值 | 无 | 4/4 一致（空扫描 3 无二进制数组） |
-| silver.D | MSProfile.bin，共享 m/z 轴 grid，MRM（monitoring），MS2，正极性，m/z 12.0 / 13.0 | 1,861 | 3,722 | 0.42297 – 750.01413 | parsed | error | 一致（1,861 扫描 / 3,722 点） | 通过 | **CSV 逐点一致** | 1,861/1,861 一致 |
+| silver.D | MSProfile.bin，共享 m/z 轴 grid，MRM（monitoring），vendor MSLevel=2 标签（ICP-MS 监测，非碎裂 MS/MS），正极性，m/z 12.0 / 13.0 | 1,861 | 3,722 | 0.42297 – 750.01413 | parsed | error | 一致（1,861 扫描 / 3,722 点） | 通过 | **CSV 逐点一致** | 1,861/1,861 一致 |
 
 ### 4.1 cyan.D（`cyan-masshunter-profile`）
 
-- 来源：`artifacts/samples/cyan.D`（5 文件，642,733 字节；逐文件 sha256 与清单全部 `match`）。运行时 `/tmp/agilent-rainbow-verify/tests/inputs` 副本已不存在，脚本回退到其余候选根。
+- 来源：`artifacts/samples/cyan.D`（5 文件，642,733 字节；逐文件 sha256 与清单全部 `match`）。运行时 `<rainbow-corpus-root>` 副本已不存在，脚本回退到其余候选根。
 - 直连 rainbow：`ProfileDataFile`，3 扫描，`acquisition_mode=Scan`，ms_level 1，极性 `-`，逐扫描 m/z 轴；RT 2.9123 – 2.9290 min。
 - openaraw 失败：`RuntimeError: parse error: Cannot determine record stride for payload len 576`。
 - 适配器透传：3 扫描 / 315,456 点，m/z、强度、RT 与直连 rainbow 逐点相等；载荷 sha256 `5ecfda33…69e4b900`。
@@ -97,7 +97,7 @@
 ### 4.5 silver.D（`silver-masshunter-icpms`，Agilent 8900 ICP-MS）
 
 - 来源：`artifacts/samples/silver.D`（9 文件，415,478 字节；哈希全部 `match`）。
-- 直连 rainbow：共享 m/z 轴 `DataFile`（grid），1,861 扫描，`scan_type=MRM`、`monitoring=True`，ms_level 2，极性 `+`，两个监测通道 m/z 12.0 与 13.0；RT 0.00705 – 12.50024 min。
+- 直连 rainbow：共享 m/z 轴 `DataFile`（grid），1,861 扫描，`scan_type=MRM`、`monitoring=True`，ms_level 2，极性 `+`，两个监测通道 m/z 12.0 与 13.0；RT 0.00705 – 12.50024 min。这里的 ms_level 2 是 ICP-MS 监测通道的级别标签，**不是碎裂 MS/MS**：记录内没有前体 m/z、电荷状态、隔离窗口或碰撞能，不据此宣称 MS/MS 前体支持。
 - 适配器：1,861 扫描 / 3,722 点，RT 0.42297 – 750.01413 s；适配器↔直连逐点一致，载荷 sha256 `5cb6352a…f56f9f217278727f6be2b388fc7e1f33`。
 - 清单快照全部通过：TIC 最大值 174,875,621.76（索引 176）、TIC 总和 1,359,818,249.459、首非零峰 m/z 12.0 / 强度 204,242.6875。
 - **独立厂商导出对照**（`artifacts/samples/ground_truth/silver/MSProfile.csv`，1,861 行，列 `RT (min),12.0,13.0`）：RT 最大绝对差 1.78e-15 min；12.0 与 13.0 两通道强度最大绝对差均为 **0.0**。这是本批唯一一条独立于解码器的一致证据。

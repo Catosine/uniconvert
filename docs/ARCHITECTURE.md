@@ -72,6 +72,8 @@ CLI (cli.py)  ──►  Python API (__init__.py: open_raw / convert)
 
 **时间单位统一为秒**（不是分钟）。rainbow 后端给出的分钟值在读取侧换算为秒。
 
+`precursor_mz` / `precursor_charge` 是模型预留字段；隔离窗口、碰撞能、活化方式没有模型一等字段，只能进入 `metadata`。真实语料尚无独立 MS/MS 样本，MS2 前体链路未在真实采集上实测，口径与缺口见 [docs/MS2_PRECURSOR_GAP.md](MS2_PRECURSOR_GAP.md)。
+
 ## 转换与写出
 
 `convert()` 编排一次转换：
