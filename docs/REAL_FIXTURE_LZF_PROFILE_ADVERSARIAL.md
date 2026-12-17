@@ -108,7 +108,7 @@
 ## 6. 核对命令与边界
 
 ```bash
-cd /home/user/Doubao/chats/38461044007572994/uniconvert-public
+cd <workspace-root>/uniconvert-public
 # 静态核对：工作流无守卫/junit/continue-on-error 引用
 grep -nE "check_real_fixture|junit|continue-on-error|AGILENT_RAW_SAMPLE" \
   .github/workflows/real-fixtures.yml

@@ -161,7 +161,7 @@
 ## 7. 复测命令
 
 ```bash
-cd /home/user/Doubao/chats/38461044007572994/uniconvert-public
+cd <workspace-root>/uniconvert-public
 python -m pytest tests/test_real_fixture_log_parser_adversarial.py -q
 python -m pytest tests/test_real_fixture_log_guard.py -q   # 回归：应仍 19 passed
 ```
