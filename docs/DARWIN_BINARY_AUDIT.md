@@ -174,9 +174,9 @@ AST 扫描 `src/` 下所有 `struct.pack / pack_into / unpack / unpack_from / ca
 
 #### D3〔无缺陷〕原子落盘使用同目录临时兄弟 + `os.replace`
 
-- `writers/abf.py:489,493-494` — 临时文件置于目标同目录（`with_name`）。
-- `writers/abf.py:504,506` — `os.replace` 先 sidecar 后主文件，失败回滚。
-- `convert.py:122` — `.{name}.{pid}.partial` 暂存；`convert.py:189` `os.replace` 提升。
+- `writers/abf.py::_staged_sibling` — 主文件与 sidecar 均由 `tempfile.mkstemp` 置于目标同目录。
+- `writers/abf.py::_atomic_write_pair` — `os.replace` 先 sidecar 后主文件，失败回滚。
+- `convert.py::_staged_sibling` — 同目录唯一暂存；提升阶段使用 `os.replace`。
 
 临时兄弟与目标同目录，避免跨文件系统 `rename`；`os.replace` 在 Darwin/Linux 均为 POSIX
 原子替换。
@@ -257,7 +257,7 @@ AST 扫描 `src/` 下所有 `struct.pack / pack_into / unpack / unpack_from / ca
 
 #### E2〔无缺陷〕计时用单调时钟，无 wall-clock / ns 时钟 API
 
-- `convert.py:110,212` — `time.perf_counter()` 计耗时。
+- `convert.py:190,333` — `time.perf_counter()` 计耗时。
 - 静态扫描禁止 `time.time(`、`time.time_ns(`、`time.monotonic_ns(`、`datetime.now`、
   `fromtimestamp`、`utcfromtimestamp`；源码中均未出现。
 
@@ -298,7 +298,7 @@ RT 以 float64 秒保存；长保留时间（~1000 s）下 ulp 约 1e-13 s，亚
   `test_casefold_dir_variant_resolves`、`test_casefold_dir_missing_returns_none`、
   `test_casefold_dir_ambiguous_raises`、`test_casefold_bin_variant_resolves`、
   `test_casefold_bin_ambiguous_raises`、
-  `test_casefold_does_not_fuzzy_match_unrelated_file`、
+  `test_casefold_does_not_fuzzy_match_unrelated`、
   `test_rainbow_gate_accepts_lowercase_acqdata`、
   `test_readers_reject_missing_acqdata`、`test_readers_reject_ambiguous_acqdata`。
 - mmap 生命周期：`test_only_one_reader_module_imports_mmap`、
