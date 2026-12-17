@@ -18,7 +18,7 @@
 
 - 不读取或执行任何 Agilent 厂商 DLL、SDK、可执行程序；仓库内不含厂商二进制。
 - 不把质谱谱图转成 ABF（ABF 没有 m/z 谱图容器，这类请求会被明确拒绝）。
-- 不覆盖清单之外的仪器固件变体；现有真实样本均为缩减切片或质量窗口，不是完整原始运行。
+- 不覆盖清单之外的仪器固件变体；入库 Rainbow fixtures 是缩减切片或质量窗口，外部 PRIDE PXD030293 Sample19 是单独登记、校验和 opt-in 的真实 Q-TOF 采集，均不能外推为全部变体。
 - 不把级别标签为 2 的监测通道（如 ICP-MS MRM）当作已验证的 MS/MS 碎裂解析；无前体身份证据时不宣称前体定性或 MS/MS 链路支持。
 
 ## 30 秒快速上手
@@ -79,7 +79,7 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 | MassHunter `.d/AcqData`（OpenARaw 优先，rainbow 兜底） | mzML、MS1、MS2、MGF、MSP、CSV |
 | 目录内或独立 `.ch` / `.uv`；UV / FLD / FID / CAD / ELSD / RID；DAD-only AcqData | ABF1（通道或派生 TIC，signed-int16 量化；严格模式不重采样，显式 `resample=True` 才线性插值） |
 
-> MS2 / MGF / MSP 是已实现并经合成谱组件测试的文本方言；**真实语料中尚无独立 MS/MS 样本**，前体 m/z、电荷、隔离窗口、碰撞能未在真实采集上完成字段级实测。字段预留不等于实测支持，口径见 [docs/FORMAT_SUPPORT.md](docs/FORMAT_SUPPORT.md) 与 [docs/MS2_PRECURSOR_GAP.md](docs/MS2_PRECURSOR_GAP.md)。
+> MS2 / MGF / MSP 是已实现的文本方言。除合成谱组件测试外，PRIDE PXD030293 Sample19 已在 Linux 完成 4,616 谱（4,116 MS1 + 500 MS2）、58,753 峰的真实读取、六格式写出与独立回读；500 张 MS2 已与 PRIDE MGF 对拍。当前仍未恢复该样本的 precursor charge、完整 isolation window、activation 和 CE 单位，macOS 与其他变体也未因此自动通过。详见 [docs/FORMAT_SUPPORT.md](docs/FORMAT_SUPPORT.md) 与 [docs/MS2_PRECURSOR_GAP.md](docs/MS2_PRECURSOR_GAP.md)。
 
 ## 如何验收
 
@@ -112,6 +112,8 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 4. `notebooks/quickstart.ipynb` 默认在无 fixture 时使用明确标注的合成数据，保证 clean clone 可执行；设置 `AGILENT_RAW_NOTEBOOK_FETCH=1` 才会调用上述下载器。公开 Notebook 不嵌入真实谱图，真实路径由独立测试和 JSON 证据验收。
 
 5. amber 证据为 500 张谱、103,000 个峰，适配器与 rainbow 逐点一致，mzML 经 pyteomics 回读一致。该证据只证明此切片的适配器透明度与 mzML 保真，**不证明所有 Agilent 变体的仪器科学正确性**。
+
+6. 真实碎裂 MS/MS 使用 CC0 PRIDE `PXD030293/180814-Sample19.d` 与同名 MGF。将两者放在 `$AGILENT_RAW_SAMPLE_ROOT/PXD030293/` 后运行 `pytest tests/test_real_qtof_msms.py -q`；样本和参考同时存在才执行，缺失时明确 skip。当前 Linux 证据为 4,616 谱、58,753 峰，500 张 MS2 的 40,250 个峰与 PRIDE 参考匹配，mzML 独立回读逐值一致；文本格式存在声明的十进制舍入。
 
 ## 当前状态
 

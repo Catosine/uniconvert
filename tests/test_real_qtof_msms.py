@@ -1,0 +1,106 @@
+"""Opt-in real Q-TOF MS/MS regression using PRIDE PXD030293 and its MGF export."""
+from __future__ import annotations
+
+import hashlib
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+from pyteomics import mgf, ms1, ms2, mzml
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+import agilent_raw  # noqa: E402
+
+
+def _sample() -> tuple[Path, Path]:
+    override = os.environ.get("AGILENT_RAW_SAMPLE_PXD030293")
+    if override:
+        raw = Path(override)
+    else:
+        root = Path(os.environ.get("AGILENT_RAW_SAMPLE_ROOT", ROOT / "artifacts" / "samples"))
+        raw = root / "PXD030293" / "180814-Sample19.d"
+    reference = raw.with_suffix(".mgf")
+    if not raw.is_dir() or not reference.is_file():
+        pytest.skip("opt-in PXD030293 raw .d and PRIDE MGF are not both present")
+    return raw, reference
+
+
+@pytest.mark.real
+def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
+    raw_path, reference_path = _sample()
+    assert hashlib.md5(reference_path.read_bytes()).hexdigest() == (
+        "2a9c63688012437ccccf66ec955588a2"
+    )
+    with agilent_raw.open_raw(raw_path) as reader:
+        source = list(reader.iter_spectra())
+    source_ms1 = [spectrum for spectrum in source if spectrum.ms_level == 1]
+    source_ms2 = [spectrum for spectrum in source if spectrum.ms_level == 2]
+    assert (len(source), len(source_ms1), len(source_ms2)) == (4616, 4116, 500)
+    assert sum(len(spectrum.mz_array) for spectrum in source) == 58753
+    assert sum(len(spectrum.mz_array) for spectrum in source_ms2) == 40250
+
+    with mgf.read(str(reference_path)) as handle:
+        reference = list(handle)
+    assert len(reference) == len(source_ms2)
+    raw_by_id = {spectrum.scan_id: spectrum for spectrum in source_ms2}
+    assert raw_by_id.keys() == {row["params"]["title"] for row in reference}
+    for row in reference:
+        spectrum = raw_by_id[row["params"]["title"]]
+        np.testing.assert_allclose(
+            row["m/z array"], spectrum.mz_array, rtol=0.0, atol=1e-6
+        )
+        np.testing.assert_allclose(
+            row["intensity array"], spectrum.intensity_array, rtol=0.0, atol=1e-8
+        )
+        assert float(row["params"]["rtinseconds"]) == pytest.approx(
+            spectrum.retention_time, abs=1e-6
+        )
+
+    mzml_path = tmp_path / "real.mzML"
+    agilent_raw.convert(raw_path, mzml_path, "mzml")
+    with mzml.read(str(mzml_path)) as handle:
+        mzml_rows = list(handle)
+    assert len(mzml_rows) == len(source)
+    unknown_ce = 0
+    target_only_windows = 0
+    for row, spectrum in zip(mzml_rows, source, strict=True):
+        np.testing.assert_array_equal(row.get("m/z array", []), spectrum.mz_array)
+        np.testing.assert_array_equal(row.get("intensity array", []), spectrum.intensity_array)
+        if spectrum.ms_level != 2:
+            continue
+        precursor = row["precursorList"]["precursor"][0]
+        window = precursor["isolationWindow"]
+        assert window["isolation window target m/z"] == spectrum.isolation_target_mz
+        assert "isolation window lower offset" not in window
+        assert "isolation window upper offset" not in window
+        target_only_windows += 1
+        activation = precursor["activation"]
+        assert activation["source collision energy"] == spectrum.collision_energy
+        assert activation["source collision energy unit"] == "unknown"
+        assert "collision energy" not in activation
+        unknown_ce += 1
+    assert target_only_windows == unknown_ce == 500
+
+    for fmt, module, expected in ((("ms1"), ms1, source_ms1), (("ms2"), ms2, source_ms2)):
+        output = tmp_path / f"real.{fmt}"
+        result = agilent_raw.convert(raw_path, output, fmt)
+        assert result.spectra_written == len(expected)
+        with module.read(str(output)) as handle:
+            rows = list(handle)
+        assert len(rows) == len(expected)
+        assert sum(len(row.get("m/z array", [])) for row in rows) == sum(
+            len(spectrum.mz_array) for spectrum in expected
+        )
+
+    mgf_path = tmp_path / "real.mgf"
+    agilent_raw.convert(raw_path, mgf_path, "mgf")
+    with mgf.read(str(mgf_path)) as handle:
+        mgf_rows = list(handle)
+    assert len(mgf_rows) == len(source)
+    assert sum(int(row["params"]["mslevel"]) == 2 for row in mgf_rows) == 500

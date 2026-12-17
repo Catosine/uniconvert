@@ -18,7 +18,7 @@
 | 输入 | 典型位置 | 读取后端 | 覆盖内容 | 状态 |
 | --- | --- | --- | --- | --- |
 | ChemStation legacy GC/LC-MSD | `data.ms`、`MSD1.MS`，或 `.d` 包内同名二进制 | 纯 Python + NumPy 自研解码（不依赖厂商 DLL） | 全扫描 / SIM 的 m/z–强度峰表、保留时间、TIC | 已实现；组件测试覆盖；入库 orange.D 切片；与 rainbow 参考值的全量比对仍有未通过项 |
-| MassHunter AcqData | `.d/AcqData/`：`MSScan.bin` 索引 + `MSProfile.bin`（HRMS profile）/ `MSPeak.bin`（centroid / MRM） | OpenARaw wheel 优先，rainbow-api 兜底（`auto` / `openaraw` / `rainbow`） | `ms_level`、极性、profile / centroid 标记、原生元数据；模型预留 `precursor_mz` / `precursor_charge` 字段（rainbow 兜底路径电荷恒为 `None`）；隔离窗口、碰撞能、活化方式仅作 metadata 透传，无一等字段 | 已实现；组件测试覆盖；amber.D 有逐点一致与 mzML 往返的记录性证据；**MS/MS 前体链路未经真实样本实测**——真实语料中没有带前体 m/z / 电荷 / 隔离窗口 / 碰撞能的独立碎裂样本；部分 centroid / profile 样本的参考值比对当前未通过 |
+| MassHunter AcqData | `.d/AcqData/`：`MSScan.bin` 索引 + `MSProfile.bin`（HRMS profile）/ `MSPeak.bin`（centroid / MRM） | OpenARaw wheel 优先，rainbow-api 兜底（`auto` / `openaraw` / `rainbow`） | `ms_level`、极性、profile / centroid 标记、原生元数据；`precursor_mz` / `precursor_charge`、isolation target/lower/upper/width、CE/单位与 activation 为一等可选字段；缺失保持 `None` | 已实现；组件测试覆盖；amber.D 有逐点一致与 mzML 往返证据；PRIDE PXD030293 Sample19 真实 Q-TOF 在 Linux 上完成 4,616 谱、500 张 MS2 与 PRIDE MGF 对拍及 mzML 独立回读；charge、完整 isolation、activation、CE 单位和 macOS 仍未闭合；Rainbow 在该样本上有扫描/峰缺失差异 |
 | 辅助色谱通道 | `.d` 包内 `.ch` / `.uv` 等非 MS 文件 | rainbow-api | UV/DAD、FLD、FID、CAD、ELSD、RID 通道；时间、强度、波长、厂商检测器标签 | 已实现；组件测试覆盖。CAD / ELSD / RID 在共享模型中归为 `other`，厂商原标签保留在 `metadata` |
 
 ### 读取侧已知限制
@@ -30,20 +30,20 @@
 
 ### MS2 / 前体语义口径（发布边界）
 
-- **字段预留不等于实测支持。** 模型与写出路径预留了 `ms_level`、`precursor_mz`、`precursor_charge`；隔离窗口（target m/z / lower / upper offset）、碰撞能、活化方式没有模型一等字段，只能进入自由形态 `metadata`。这些字段在真实采集上的字段级一致性尚未对拍。
-- **真实语料没有独立 MS/MS 样本。** 已提交与在证据 JSON 中登记的 MS 样本均为 MS1（含 GC Scan/SIM、ICP-MS 监测通道）；现存 MS2 / 前体往返证据全部来自仓库内合成谱（见 `docs/MZML_PORTABILITY_AUDIT.md` 的 S2 / S4）。在取得权属清晰的碎裂 MS/MS 样本并完成字段级回读比对前，不得表述为“已验证 MS/MS 解析 / 前体定性”。
+- **一等字段与实测范围分开。** 模型已有 `ms_level`、precursor m/z/charge、isolation target/lower/upper/width、CE/单位与 activation 可选字段。PRIDE PXD030293 Sample19 在 Linux 上实测为 4,116 MS1 + 500 MS2；500 个 MS2 的 precursor target 与 CE 数值已读出，峰表和 RT 已与同项目独立 MGF 对拍。
+- **真实 MS/MS 仍有明确缺口。** 该样本 500 个参考 charge 当前后端均未恢复，lower/upper offset、activation 和 CE 单位也未解出；CE 不冒充标准 eV。macOS 未实跑，其他仪器/固件变体不能由单一样本外推。
 - **silver 只是 level=2 标签方言，不是 MS/MS 证据。** `silver-masshunter-icpms` 是 Agilent 8900 ICP-MS 两个监测 m/z 通道；vendor `MSLevel=2` 仅被文本方言按 MS2 回读，样本本身没有前体 m/z、电荷、隔离窗口或碰撞能证据，不计入 MS/MS 覆盖。
-- 完整字段支持矩阵、缺口清单与下一阶段最小契约见 [docs/MS2_PRECURSOR_GAP.md](MS2_PRECURSOR_GAP.md)。
+- 完整字段支持矩阵、真实数字与剩余验收条件见 [docs/MS2_PRECURSOR_GAP.md](MS2_PRECURSOR_GAP.md)。
 
 ## 输出格式（写出）
 
 | 输出 | 适用数据 | 携带内容 | 主要限制 | 状态 |
 | --- | --- | --- | --- | --- |
-| mzML 1.1.0 | 质谱谱图 | 非索引文档，逐条谱图流式写出；PSI-MS 命名空间与 CV 术语；m/z / 强度按 32 或 64 位小端浮点编码，可选 zlib 压缩后 base64；保留时间以秒标注；前体 m/z（`MS:1000744`）与电荷（`MS:1000041`）按模型字段写出，碰撞能（`MS:1000045`）从 metadata 取 | 该写入器只承载谱图，不导出色谱图；**不输出前体隔离窗口 `<isolationWindow>`**（无 target / lower / upper offset CV）；MS2 谱缺前体 m/z 时不产生 precursor 选择块 | 已实现；组件测试覆盖（前体 / 电荷 / 碰撞能往返仅在合成谱上验证）；amber.D 往返有记录性实测证据；真实 MS/MS 未实测 |
-| MS1 | MS1 峰表 | McDonald 2004 统一文本格式，`H` / `S` / `I` / 峰行 | 无受控词表；无 profile / centroid 字段；不转译扫描窗口、隔离宽度、活化方式、碰撞能、离子迁移 / CCS、逐峰电荷 / S/N，也不含色谱图 | 已实现；组件测试覆盖 |
-| MS2 | MS2 峰表（级别 ≥2） | 同 MS1 方言，另加 `Z` / `D` 行 | `Z` 行第二字段用观测前体 m/z（模型无预测质子化母质量）；`D`（电荷相关中性丢失）无模型来源，不写出；不带隔离窗口与碰撞能 | 已实现；组件测试覆盖（合成谱）；真实 MS/MS 样本未实测 |
-| MGF | MS2 峰列表（级别 ≥2） | `BEGIN IONS` / `PEPMASS` / `CHARGE` 块；`RTINSECONDS` 写秒；前体字段按 ms level 门控，MS1 不写 `PEPMASS` / `CHARGE` | 极性无标准参数；profile / centroid 无法表达；前体强度、隔离窗口、碰撞能不在模型上 | 已实现；组件测试覆盖（合成谱）；真实 MS/MS 样本未实测 |
-| MSP | NIST 谱库条目 | `Name:` / `PrecursorMZ:` / `Charge:` / `Num Peaks:` 头与峰行，条目间空行分隔；前体字段按 ms level 门控 | 无标准保留时间字段；`RetentionTime:` 以秒作为非标准扩展写出；`Ion_mode:` 为自由文本；不带隔离窗口与碰撞能 | 已实现；组件测试覆盖（合成谱）；真实 MS/MS 样本未实测 |
+| mzML 1.1.0 | 质谱谱图 | 非索引文档，逐条谱图流式写出；PSI-MS 命名空间与 CV 术语；m/z / 强度按 32 或 64 位小端浮点编码，可选 zlib 压缩后 base64；保留时间以秒标注；前体 m/z、电荷、isolation target/offset、CE 与 activation 按已解码字段写出 | 只承载谱图，不导出色谱图；isolation target 可单独存在，lower/upper 必须成对；MSn 缺 precursor m/z 拒绝；只有显式 eV 才写标准 CE，未知单位用扩展 `userParam` | 已实现；组件测试覆盖；amber.D 与真实 PXD030293 Sample19 有 pyteomics 独立回读，后者 4,616 谱、58,753 峰逐值一致，macOS 未实跑 |
+| MS1 | MS1 峰表 | McDonald 2004 统一文本格式，`H` / `S` / `I` / 峰行；`convert()` 从混合采集筛选 MS1 | 无受控词表；不转译隔离/活化/CE 等完整前体语义；文本按既定精度舍入，不称无损 | 已实现；组件测试覆盖；真实 Sample19 筛出 4,116 谱、18,503 峰，pyteomics 回读通过 |
+| MS2 | MS2 峰表（级别 ≥2） | 同 MS1 方言，另加 `Z` 行；`convert()` 从混合采集筛选 MS/MS | `Z` 行第二字段用观测前体 m/z；`D` 无模型来源，不写出；不带完整隔离/活化/CE 语义；文本有舍入 | 已实现；组件测试覆盖；真实 Sample19 筛出 500 谱、40,250 峰，pyteomics 回读通过 |
+| MGF | MS1/MS2 峰列表 | `BEGIN IONS` / `PEPMASS` / `CHARGE` 块；`RTINSECONDS` 写秒；MS/MS 可写 CE、activation 与 `ISOLATION_*` 扩展键 | 极性无标准参数；profile / centroid 无法表达；扩展键不冒充统一 MGF 标准；target 可单独存在，lower/upper 成对；文本有舍入 | 已实现；组件测试覆盖；真实 Sample19 写出 4,616 块（其中 500 MS2），pyteomics 回读通过，并与 PRIDE 独立 MGF 完成 500 MS2 对拍 |
+| MSP | NIST 谱库条目 | `Name:` / `PrecursorMZ:` / `Charge:` / `Num Peaks:` 头与峰行，条目间空行分隔；前体字段按 ms level 门控 | 无标准保留时间字段；`RetentionTime:` 以秒作为非标准扩展写出；`Ion_mode:` 为自由文本；不带完整隔离/活化/CE 语义；文本有舍入 | 已实现；组件测试覆盖；真实 Sample19 写出 4,616 条目、58,753 峰，结构回读通过 |
 | CSV | 质谱峰表 | 长表，每个峰一行，列名显式标注 `retention_time_sec` | 返回值是写出的**峰点数**，不是谱图数 | 已实现；组件测试覆盖 |
 | ABF1 | 色谱通道 / 派生 TIC | 每个色谱图一个 ADC 通道；gap-free 连续采集、单 episode、16 位有符号整数；通道单位按类型默认（TIC/BPC/XIC/FLD/other→counts，UV→mAU，FID→pA） | 仅 ABF1；**ABF2 不写**；最多 16 通道；所有通道必须共享同一严格递增、等间隔的时间网格；谱图一律拒绝 | 已实现；组件测试覆盖 |
 
@@ -62,7 +62,7 @@
 | MassHunter `.d/AcqData` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 原生通道或派生 TIC（网格合规时） |
 | 辅助 `.ch` 色谱通道 | — | — | — | — | — | — | ✅ |
 
-✅ = 写入器路径已实现并有组件测试；矩阵里的 MS2 / MGF / MSP ✅ 表示该文本方言写出路径可用，**不代表 MS/MS 前体语义已在真实采集上实测**（见上文“MS2 / 前体语义口径”）。“派生 TIC（网格合规时）”表示仅在时间网格通过等间隔检查时可写；`—` = 该数据类型不进入此输出格式。
+✅ = 写入器路径已实现并有组件测试；真实 PXD030293 Sample19 的六格式 Linux 实测范围见上文，✅ **不代表所有 Agilent MS/MS 变体、电荷、完整前体语义或 macOS 均已实测**。“派生 TIC（网格合规时）”表示仅在时间网格通过等间隔检查时可写；`—` = 该数据类型不进入此输出格式。
 
 ## 明确不支持
 

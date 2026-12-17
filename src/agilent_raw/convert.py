@@ -271,6 +271,15 @@ def convert(
                 def counted() -> Iterator[Spectrum]:
                     nonlocal spectra_written
                     for spectrum in reader.iter_spectra():
+                        level = int(getattr(spectrum, "ms_level", 1))
+                        # The unified MS1/MS2 dialects are level-specific. A
+                        # real MS/MS acquisition interleaves both levels, so
+                        # select the requested stream here while keeping the
+                        # direct writer APIs strict about their inputs.
+                        if canonical == "ms1" and level != 1:
+                            continue
+                        if canonical == "ms2" and level < 2:
+                            continue
                         spectra_written += 1
                         if progress is not None:
                             progress(spectra_written)

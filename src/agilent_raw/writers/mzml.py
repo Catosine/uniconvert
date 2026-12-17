@@ -432,7 +432,7 @@ class _MzmlWriter:
     def _isolation_block(
         self, spectrum: Any, precursor_meta: Mapping[Any, Any]
     ) -> str:
-        """Render a complete decoded isolation window without guessing offsets."""
+        """Render decoded isolation fields without inventing a window width."""
         names = (
             "isolation_target_mz",
             "isolation_lower_offset",
@@ -448,30 +448,43 @@ class _MzmlWriter:
             )
         if all(values[name] is None for name in names):
             return ""
-        if any(values[name] is None for name in names):
+        target = values["isolation_target_mz"]
+        lower = values["isolation_lower_offset"]
+        upper = values["isolation_upper_offset"]
+        if target is None:
             raise FormatError(
-                "mzML isolationWindow requires target, lower offset and upper "
-                "offset together; an isolation width alone is not expanded"
+                "mzML isolationWindow offsets require an isolation target; "
+                "an isolation width alone is not expanded"
             )
-        return (
-            "          <isolationWindow>\n"
-            + self._cvparam(
+        if (lower is None) != (upper is None):
+            raise FormatError(
+                "mzML isolationWindow requires lower and upper offsets together"
+            )
+        lines = [
+            "          <isolationWindow>\n",
+            self._cvparam(
                 _ISOLATION_TARGET,
-                _fmt_float(values["isolation_target_mz"]),
+                _fmt_float(target),
                 unit=_UNIT_MZ,
+            ),
+        ]
+        if lower is not None and upper is not None:
+            lines.extend(
+                (
+                    self._cvparam(
+                        _ISOLATION_LOWER,
+                        _fmt_float(lower),
+                        unit=_UNIT_MZ,
+                    ),
+                    self._cvparam(
+                        _ISOLATION_UPPER,
+                        _fmt_float(upper),
+                        unit=_UNIT_MZ,
+                    ),
+                )
             )
-            + self._cvparam(
-                _ISOLATION_LOWER,
-                _fmt_float(values["isolation_lower_offset"]),
-                unit=_UNIT_MZ,
-            )
-            + self._cvparam(
-                _ISOLATION_UPPER,
-                _fmt_float(values["isolation_upper_offset"]),
-                unit=_UNIT_MZ,
-            )
-            + "          </isolationWindow>\n"
-        )
+        lines.append("          </isolationWindow>\n")
+        return "".join(lines)
 
     def _activation_block(
         self, spectrum: Any, precursor_meta: Mapping[Any, Any]

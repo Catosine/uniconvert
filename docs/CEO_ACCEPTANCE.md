@@ -62,9 +62,15 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 - amber：500/500 scans、103000/103000 peaks，适配器与 rainbow 逐点一致，mzML 独立回读一致；`mzml_spectra_written=500`、`mzml_spectra_read_back=500`、`mzml_peaks_read_back=103000`。
 - amber `MSScan.bin` SHA256：`f60c1647469b64fb5f241fa4ae69002f8d9476f8b2751a803054e542df100859`；scientific payload SHA256：`ee55fe7682dcf30e52a1f0028614223c6eebe2178d823a1903e84ed5b52d941f`。原始证据：`artifacts/verification/amber_evidence.json`。
 - 真实样本选择基准：`tests/golden_manifest.json`。
-- cyan/magenta/gold/copper/silver 的适配器对照是 **same-backend transparency**，不是双解码器科学互证；OpenARaw 2.0.0 对现有变体未成功解码。
+- cyan/magenta/gold/copper/silver 的适配器对照是 **same-backend transparency**，不是双解码器科学互证；OpenARaw 2.0.0 对这些旧变体的支持边界不因新样本而消失。
 - 只有 silver 有厂商 CSV 独立数值参考；gold/copper 尚缺独立厂商数值真值。任何相同样本回读均不外推为所有 Agilent 变体的仪器科学正确性。
-- **真实语料无独立 MS/MS。** 登记的 13 个 bundle 中没有带前体身份（前体 m/z + 电荷 + 隔离窗口 + 碰撞能）的碎裂样本；MS2 前体 / 电荷 / 碰撞能的往返证据仅来自仓库内合成谱。模型与写出路径的字段预留不等于真实采集实测支持，口径与缺口清单见 `docs/MS2_PRECURSOR_GAP.md`。
+
+### 2.3 真实 Q-TOF 碎裂 MS/MS 新增证据
+
+- CC0 PRIDE `PXD030293/180814-Sample19.d` 经固定 MD5/SHA-256 校验。OpenARaw 路径实际读出 **4,616 谱（4,116 MS1 + 500 MS2）、58,753 峰，其中 MS2 为 40,250 峰**；500/500 MS2 有 precursor m/z、isolation target 和 CE 数值。
+- 同项目 PRIDE MGF 按专用 checksum 清单校验。500/500 scanId 与逐谱峰数一致；m/z 最大绝对差 `4.996e-7`、强度最大绝对差 `5.003e-11`、RT 最大绝对差 `5.69e-14` 秒，差异处于参考文本的小数舍入量级。
+- 真实样本曾暴露 mzML/MGF 错拒 target-only isolation、混合级别未筛选 MS1/MS2 三个缺陷；均以修复前失败、修复后通过的测试锁定。修复后 mzML 经 pyteomics 回读 4,616 谱、58,753 峰逐值一致；MS1 为 4,116 谱/18,503 峰，MS2 为 500 谱/40,250 峰，MGF/MSP/CSV 也完成对应回读。文本格式按声明精度舍入，不称无损。
+- **剩余边界：**PRIDE 参考中的 500 个 charge 当前原始后端均未恢复；lower/upper offset、activation 和 CE 单位未解出，CE 以未知单位扩展字段保留。PRIDE MGF 不含 CE，不能独立证明 CE；Rainbow 对同一样本只有 2,885 谱和 69 张空 MS2，存在后端兼容性差异。当前只有 Linux 实测，**macOS 未通过**，也不外推到其他 Agilent 变体。详见 `docs/MS2_PRECURSOR_GAP.md` 与 `tests/test_real_qtof_msms.py`。
 
 ## 3. CEO Notebook、打包与公开树
 

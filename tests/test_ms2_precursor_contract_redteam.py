@@ -472,6 +472,45 @@ def test_isolation_window_is_emitted_in_mzml() -> None:
     assert float(cv[ISOLATION_UPPER]["value"]) == pytest.approx(0.6)
 
 
+def test_isolation_target_without_offsets_is_emitted() -> None:
+    """Real Q-TOF scans may declare a target without a decoded window width."""
+    document = _write_mzml(
+        [
+            _spec(
+                ms_level=2,
+                precursor_mz=498.58587646484375,
+                isolation_target_mz=498.58587646484375,
+                collision_energy=13.15,
+            )
+        ]
+    )
+    precursor = _first_spectrum(document).find(f".//{NS}precursor")
+    assert precursor is not None
+    window = precursor.find(f"{NS}isolationWindow")
+    assert window is not None
+    cv = {cp.attrib["accession"]: cp.attrib for cp in window.iter(f"{NS}cvParam")}
+    assert float(cv[ISOLATION_TARGET]["value"]) == pytest.approx(498.58587646484375)
+    assert ISOLATION_LOWER not in cv
+    assert ISOLATION_UPPER not in cv
+
+
+@pytest.mark.parametrize(("lower", "upper"), [(0.6, None), (None, 0.6)])
+def test_isolation_offsets_must_be_paired(lower: float | None, upper: float | None) -> None:
+    """A half-decoded offset pair must not be presented as a complete window."""
+    with pytest.raises(FormatError, match="lower and upper offsets together"):
+        _write_mzml(
+            [
+                _spec(
+                    ms_level=2,
+                    precursor_mz=524.286,
+                    isolation_target_mz=524.286,
+                    isolation_lower_offset=lower,
+                    isolation_upper_offset=upper,
+                )
+            ]
+        )
+
+
 def test_mzml_precursor_contract_pyteomics_readback(tmp_path: Path) -> None:
     """A separate mzML parser reads the complete precursor contract."""
     from pyteomics import mzml as pyteomics_mzml
@@ -584,6 +623,27 @@ def test_mgf_carries_isolation_window_and_collision_energy() -> None:
     assert "ISOLATION_UPPER_OFFSET=0.6" in text
 
 
+def test_mgf_allows_target_without_decoded_offsets() -> None:
+    """MGF mirrors the real Q-TOF target-only isolation metadata shape."""
+    out = io.StringIO()
+    text_writer.write_mgf(
+        [
+            _spec(
+                ms_level=2,
+                precursor_mz=498.58587646484375,
+                isolation_target_mz=498.58587646484375,
+                collision_energy=13.15,
+            )
+        ],
+        out,
+    )
+    text = out.getvalue()
+    assert "ISOLATION_TARGET_MZ=498.58587646484375" in text
+    assert "ISOLATION_LOWER_OFFSET" not in text
+    assert "ISOLATION_UPPER_OFFSET" not in text
+    assert "COLLISION_ENERGY=13.15" in text
+
+
 # ---------------------------------------------------------------------------
 # 5. CLI and manifest
 # ---------------------------------------------------------------------------
@@ -677,6 +737,15 @@ def test_manifest_captures_ms_level_and_precursor_reference() -> None:
     assert "not fragmentation MS/MS" in samples[
         "silver-masshunter-icpms"
     ]["ms_semantics"]["evidence_scope"]
+    pride = samples["pxd030293-sample19-qtof-msms"]["ms_semantics"]
+    assert pride["ms_levels"] == {"1": 4116, "2": 500}
+    assert pride["precursor_mz_scans"] == 500
+    assert pride["precursor_charge_scans"] == 0
+    assert pride["isolation_window_scans"] == 500
+    assert pride["collision_energy_scans"] == 500
+    assert pride["collision_energy_unit_scans"] == 0
+    assert pride["activation_method_scans"] == 0
+    assert "target-only" in pride["evidence_scope"]
 
 
 # ---------------------------------------------------------------------------

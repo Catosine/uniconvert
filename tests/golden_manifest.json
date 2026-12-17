@@ -1509,6 +1509,56 @@
           "size": 2924641
         }
       }
+    },
+    {
+      "id": "pxd030293-sample19-qtof-msms",
+      "directory": "PXD030293/180814-Sample19.d",
+      "family": "masshunter_acqdata",
+      "note": "CC0 PRIDE Agilent 6550 Q-TOF run with an independent PRIDE MGF peak-list reference; exercised by tests/test_real_qtof_msms.py rather than the rainbow-only generic cases.",
+      "ms_semantics": {
+        "ms_levels": {"1": 4116, "2": 500},
+        "precursor_mz_scans": 500,
+        "precursor_charge_scans": 0,
+        "isolation_window_scans": 500,
+        "collision_energy_scans": 500,
+        "collision_energy_unit_scans": 0,
+        "activation_method_scans": 0,
+        "evidence_scope": "OpenARaw raw decode checked against the independent PRIDE MGF: 500/500 scanIds and 40,250/40,250 MS2 peaks match within decimal export rounding. Isolation count means target-only windows; charge, lower/upper offsets, activation and CE units remain unavailable."
+      },
+      "default": false,
+      "roundtrip": true,
+      "source": {
+        "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2022/07/PXD030293/180814-Sample19.d.zip",
+        "sha256": "54309c9f6bdc20f846a278fad2bad0f0500e0689294a8d2135c1db6392c755d1",
+        "md5": "b4535628fa878e9c1069e1137aaab8bc",
+        "license": "CC0",
+        "project": "PXD030293",
+        "reference_mgf_url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2022/07/PXD030293/180814-Sample19.mgf",
+        "reference_mgf_sha256": "c1db18bd506d887ae2d5ac616dc1643d07c5ad8cf8c2629a825b50aa124e7783",
+        "reference_mgf_md5": "2a9c63688012437ccccf66ec955588a2",
+        "checksum_index": "https://www.ebi.ac.uk/pride/ws/archive/v2/files/checksum/PXD030293"
+      },
+      "bundle_reference": {
+        "n_scans_total": 4616,
+        "rt_min_first": 0.037533333333333335,
+        "rt_min_last": 17.085433333333334,
+        "n_peaks_total": 58753,
+        "n_ms2_peaks": 40250,
+        "empty_ms1_scans": 2226,
+        "empty_ms2_scans": 0
+      },
+      "ms_recordings": [],
+      "backend_status": {
+        "rainbow": {
+          "status": "fails",
+          "detail": "rainbow 1.10.0 reads only 2,885 spectra and 69 empty MS2 records on this sample, versus 4,616 spectra and 500 non-empty MS2 records through OpenARaw and the independent PRIDE MGF; not a passing cross-backend oracle."
+        },
+        "openaraw": {
+          "status": "parsed",
+          "detail": "4,616 spectra (4,116 MS1 + 500 MS2), 58,753 peaks; 500/500 MS2 have precursor target and CE numeric values, while charge and CE units remain None."
+        }
+      },
+      "files": {}
     }
   ]
 }

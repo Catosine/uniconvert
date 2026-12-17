@@ -33,19 +33,20 @@ if str(SRC) not in sys.path:
 from agilent_raw.base import RawReader  # noqa: E402
 from agilent_raw.models import RunMetadata, Spectrum  # noqa: E402
 from agilent_raw import registry  # noqa: E402
-from agilent_raw.writers.text import write_ms1  # noqa: E402
+from agilent_raw.writers.text import write_ms1, write_ms2  # noqa: E402
 
 convert_mod = import_module("agilent_raw.convert")
 
 
-def _spec(index: int) -> Spectrum:
+def _spec(index: int, *, ms_level: int = 1) -> Spectrum:
     return Spectrum(
         scan_id=str(index),
         index=index,
         retention_time=1.0 + index,
         mz_array=[100.0, 200.0],
         intensity_array=[10.0, 20.0],
-        ms_level=1,
+        ms_level=ms_level,
+        precursor_mz=500.0 if ms_level >= 2 else None,
     )
 
 
@@ -150,3 +151,37 @@ def test_ms1_header_omits_instrument_when_unavailable(
     header = destination.read_text(encoding="utf-8").splitlines()
     assert not any(line.startswith("H InstrumentType") for line in header)
     assert "H CreationDate unknown" in header
+
+
+class _MixedMsReader(_FakeReader):
+    def iter_spectra(self) -> Iterator[Spectrum]:
+        yield _spec(0, ms_level=1)
+        yield _spec(1, ms_level=2)
+
+
+@pytest.mark.parametrize(
+    ("output_format", "writer", "expected_scan_id"),
+    [("ms1", write_ms1, "0"), ("ms2", write_ms2, "1")],
+)
+def test_convert_selects_requested_level_from_mixed_acquisition(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    output_format: str,
+    writer: Any,
+    expected_scan_id: str,
+) -> None:
+    """MS1/MS2 export is useful on a real mixed-level Q-TOF acquisition."""
+    _install(
+        monkeypatch,
+        lambda p, **kw: _MixedMsReader(p, instrument="Q-TOF"),
+        writer,
+    )
+    destination = tmp_path / f"mixed.{output_format}"
+    result = convert_mod.convert("fake.d", destination, output_format=output_format)
+    scan_ids = [
+        line.removeprefix("I ScanId ")
+        for line in destination.read_text(encoding="utf-8").splitlines()
+        if line.startswith("I ScanId ")
+    ]
+    assert scan_ids == [expected_scan_id]
+    assert result.spectra_written == 1

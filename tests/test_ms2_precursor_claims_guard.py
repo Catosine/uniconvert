@@ -39,29 +39,34 @@ def test_gap_doc_exists_and_is_linked_from_format_support() -> None:
     assert "MS2_PRECURSOR_GAP.md" in format_support
 
 
-def test_format_support_states_no_real_msms_corpus() -> None:
+def test_format_support_states_real_msms_scope_and_remaining_gaps() -> None:
     text = _read(DOCS_DIR / "FORMAT_SUPPORT.md")
-    assert "真实语料没有独立 MS/MS 样本" in text
-    assert "字段预留不等于实测支持" in text
-    # Matrix legend must not let the MS2/MGF/MSP checkmark read as real
-    # MS/MS validation.
-    assert "不代表 MS/MS 前体语义已在真实采集上实测" in text
+    assert "PRIDE PXD030293 Sample19" in text
+    assert "500 MS2" in text
+    assert "charge" in text and "macOS" in text
+    # Matrix legend must point to the measured sample-specific scope rather
+    # than turning a checkmark into format-wide or cross-platform coverage.
+    assert "不代表所有 Agilent MS/MS 变体" in text
 
 
-def test_ceo_acceptance_qualifies_silver_and_claims_no_real_msms() -> None:
+def test_ceo_acceptance_qualifies_silver_and_scopes_real_qtof_msms() -> None:
     text = _read(DOCS_DIR / "CEO_ACCEPTANCE.md")
     # Silver is described as an ICP-MS monitoring acquisition, not MS/MS.
     assert "ICP-MS" in text
     assert "不构成 MS/MS 前体链路验证" in text
-    assert "真实语料无独立 MS/MS" in text
+    assert "PXD030293" in text
+    assert "500" in text and "40,250" in text
+    assert "charge" in text and "macOS" in text
     # The old unqualified sentence must be gone.
     assert "silver 的 MS2 由 pyteomics.ms2 独立读回" not in text
 
 
-def test_readme_states_no_real_msms_corpus() -> None:
+def test_readme_states_real_qtof_scope_and_remaining_gaps() -> None:
     text = _read(REPO_ROOT / "README.md")
-    assert "真实语料中尚无独立 MS/MS 样本" in text
-    assert "字段预留不等于实测支持" in text
+    assert "PRIDE PXD030293 Sample19" in text
+    assert "500 MS2" in text
+    assert "precursor charge" in text
+    assert "macOS" in text
 
 
 @pytest.mark.parametrize(

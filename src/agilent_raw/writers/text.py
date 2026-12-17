@@ -539,13 +539,20 @@ def write_mgf(
                     "isolation_upper_offset",
                 )
                 isolation = {key: _mgf_semantic(scan, key) for key in isolation_keys}
-                if any(value is not None for value in isolation.values()):
-                    if any(value is None for value in isolation.values()):
-                        raise FormatError(
-                            "MGF isolation extension requires target, lower and "
-                            "upper offsets together"
-                        )
-                    for key, value in isolation.items():
+                target = isolation["isolation_target_mz"]
+                lower = isolation["isolation_lower_offset"]
+                upper = isolation["isolation_upper_offset"]
+                if target is None and (lower is not None or upper is not None):
+                    raise FormatError(
+                        "MGF isolation offsets require an isolation target"
+                    )
+                if (lower is None) != (upper is None):
+                    raise FormatError(
+                        "MGF isolation extension requires lower and upper "
+                        "offsets together"
+                    )
+                for key, value in isolation.items():
+                    if value is not None:
                         handle.write(f"{key.upper()}={_clean_text(value)}\n")
             for row in _peak_rows(scan["mz"], scan["intensity"]):
                 handle.write(row + "\n")
