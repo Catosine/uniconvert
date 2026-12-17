@@ -497,10 +497,11 @@ class MassHunterRainbowReader(RawReader):
         if not self._injected:
             self._validate_on_disk_layout()
 
-        # Parse the centroid channel whenever the bundle advertises one on
-        # disk: a damaged MSPeak.bin must be detected, not papered over by the
-        # profile trace.
-        read_centroid = self._centroid or self._peak_on_disk
+        # The backend centroid flag follows the caller's explicit request.
+        # An ``MSPeak.bin`` present on disk still gets its damaged-magic /
+        # truncation check in ``_validate_on_disk_layout``, but its presence
+        # must not re-enable a centroid read the caller turned off.
+        read_centroid = self._centroid
         try:
             self._datadir = backend.read(
                 str(self._path), hrms=self._hrms, centroid=read_centroid
@@ -542,8 +543,10 @@ class MassHunterRainbowReader(RawReader):
         """Select the MS channel(s) the reader was asked for, without duplicates.
 
         Channel priority: the centroid (``MSPeak.bin``) channel wins when the
-        bundle advertises one on disk. The profile (``MSProfile.bin``) trace
-        is a separate view, never a stand-in for a damaged or unreadable
+        bundle advertises one on disk, unless the caller explicitly requested
+        profile only (``centroid=False``); that request must not be served
+        the centroid trace as a substitute. The profile (``MSProfile.bin``)
+        trace is a separate view, never a stand-in for a damaged or unreadable
         centroid channel: if ``MSPeak.bin`` is present but the centroid channel
         decoded nothing usable, we raise instead of serving profile spectra.
         Shared-grid legacy files are deduplicated by name and m/z axis.
@@ -558,16 +561,25 @@ class MassHunterRainbowReader(RawReader):
         grid_files = [f for f in raw_ms if _channel_kind(f) == "grid"]
 
         selected: list[Any] = []
-        if centroid_files:
-            selected.extend(centroid_files)
-        elif self._peak_on_disk:
+        if self._centroid:
+            if centroid_files:
+                selected.extend(centroid_files)
+            elif self._hrms and profile_files:
+                selected.extend(profile_files)
+        elif self._hrms and profile_files:
+            # Explicit profile request: serve the profile view only. Any
+            # centroid channel the backend still reports stays excluded.
+            selected.extend(profile_files)
+
+        # Integrity guard, independent of the requested view: an advertised
+        # MSPeak.bin that decoded no usable centroid channel must not be
+        # hidden behind the profile trace. Refuse rather than substitute.
+        if self._peak_on_disk and not centroid_files:
             raise FormatError(
                 f"MSPeak.bin is present in {self._path} but the centroid "
-                "channel decoded no usable peaks; refusing to substitute the "
-                "MSProfile trace for the damaged centroid channel"
+                "channel decoded no usable peaks; refusing to substitute "
+                "the MSProfile trace for the damaged centroid channel"
             )
-        elif self._hrms and profile_files:
-            selected.extend(profile_files)
 
         seen: set[tuple[Any, ...]] = set()
         for datafile in grid_files:

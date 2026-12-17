@@ -468,7 +468,12 @@ class MassHunterReader(RawReader):
         path: str | Path,
         *,
         backend: Any = "auto",
-        centroid: bool = False,
+        # Default matches the rainbow delegate and the documented default
+        # channel preference: centroid first. The OpenARaw backend ignores
+        # this option; it only governs the rainbow fallback delegate. An
+        # explicit ``centroid=False`` is an explicit profile request and must
+        # not be substituted by the centroid channel.
+        centroid: bool = True,
         hrms: bool = True,
         **options: Any,
     ) -> None:
