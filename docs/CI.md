@@ -41,6 +41,27 @@ Each matrix entry runs, in order:
 
 Routine CI downloads no vendor sample and references no repository secrets.
 
+## Real Agilent fixtures on Linux and macOS
+
+`.github/workflows/real-fixtures.yml` adds a separate `real-fixtures` matrix for
+`ubuntu-latest` and `macos-latest` on Python 3.12. It runs on push, pull request
+and manual dispatch, and requires no repository secrets. Each runner:
+
+1. installs the portable `rainbow`, `lzf` and independent `validation` extras;
+2. runs `scripts/fetch_rainbow_fixtures.py --fixtures amber orange copper gold`,
+   which retrieves a pinned upstream revision and verifies every extracted file
+   against its expected SHA-256;
+3. executes real MassHunter/ChemStation decoding, registry/integration,
+   standalone-channel and independent mzML/text read-back tests; and
+4. uploads the actual pytest log with `actions/upload-artifact`, even on failure.
+
+The exact Linux rehearsal command completed with **58 passed / 4 skipped**; the
+four skips are the explicitly opt-in large `green.D` cases. The verbatim output
+is retained in `logs/real_fixture_ci_rehearsal.log`. This is local Linux
+rehearsal evidence only, **not evidence that a hosted macOS runner has executed**.
+B36 closes only when the corresponding GitHub Actions macOS job has run and its
+uploaded log has been inspected.
+
 ## Optional large-corpus validation
 
 The `large-corpus` job validates against a real acquisition bundle. It is

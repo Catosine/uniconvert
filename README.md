@@ -123,7 +123,7 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 | 记录性实测 | 对真实采集做过独立比对，证据留存可查 |
 | CI 待验 | 流程已在 CI 配置中定义，但本环境尚未实际跑通 |
 
-科学边界与发布阻断见 [docs/BLOCKERS.md](docs/BLOCKERS.md) 和 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。macOS 矩阵已写入 CI，但本环境只在 Linux 上实跑过；在 macOS 实际通过之前，不表述为“macOS 已验证”。性能没有 100× 或普遍提速证据；冷缓存与 msconvert 对比未测。OpenARaw 在现有 MassHunter 变体上未成功解码，实际可用回退是 rainbow。
+科学边界与发布阻断见 [docs/BLOCKERS.md](docs/BLOCKERS.md) 和 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。macOS 核心矩阵和真实样本 `real-fixtures` 工作流均已写入 CI；真实样本流程的 Linux 预演为 58 passed / 4 skipped，但托管 macOS runner 尚未执行，因此仍不表述为“macOS 已验证”。性能没有 100× 或普遍提速证据；冷缓存与 msconvert 对比未测。OpenARaw 在现有 MassHunter 变体上未成功解码，实际可用回退是 rainbow。
 
 ## 文档索引
 
@@ -135,4 +135,4 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 
 - 本项目原创源码：MIT License，见 [LICENSE](LICENSE)。
 - 可选后端与验证工具的许可和来源见 [NOTICE.md](NOTICE.md)：OpenARaw（Apache-2.0）、rainbow-api 上游源码（LGPL-3.0-or-later）、NumPy（BSD-3-Clause）；pymzML / pyteomics / pyabf 仅用于校验，不是核心运行依赖。
-- 真实测量数据不因上游源码许可证而自动获得再分发权。公开树只保留下载器、校验清单和说明；本地真实样本、派生信号与临时输出均 gitignore。B34 只有在公开分支及全部历史完成清理、且干净克隆按文档下载并复验后才能关闭。
+- 真实测量数据不因上游源码许可证而自动获得再分发权。公开树只保留下载器、校验清单和说明；本地真实样本、派生信号与临时输出均 gitignore。B34 已关闭：公开仓库全部历史已清理，干净克隆按文档下载样本后复验通过，证据见 `artifacts/verification/public_history_scan.json`。

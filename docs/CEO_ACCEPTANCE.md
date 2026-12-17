@@ -81,7 +81,7 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 - Linux 兼容性历史组件证据为 **18 passed**，见 `logs/linux_compat_20261217_174510.log`。
 - 同委派后端与跨 peak-basis 组合标为 not comparable；无 cold-cache 权限时记 unsupported，不生成 cold 时间；RSS 区分 peak 与 current whole-process sample。
 - **100× 未测量、未达成；不提供普遍提速结论。冷缓存与 msconvert 对比未测。**
-- macOS **未执行**；仅有 CI 矩阵声明。本地 Mac 离线，匿名仓库/Actions 核验无可用 job 证据。B36 未关闭。
+- macOS **未执行**；核心 CI 矩阵与真实样本 `real-fixtures` 工作流均已配置。真实样本流程在 Linux 的精确预演为 58 passed / 4 skipped（4 个 green 大样本默认关闭），日志为 `logs/real_fixture_ci_rehearsal.log`；这不构成托管 macOS runner 证据。本地 Mac 离线，匿名仓库/Actions 核验无可用 job 证据。B36 未关闭。
 - B34 已关闭：公开仓库全部历史扫描 449 个对象路径，权利未决 fixture、派生 mzML/MS1/MS2/ABF 和 red-team 信号路径均为 0；Notebook 历史仅保留一个无嵌入真实 PNG 的清理版本。随后从该仓库重新 clone，按文档下载并逐文件校验 4 个样本，全套件 928 passed / 0 failed。证据：`artifacts/verification/public_history_scan.json` 与 `logs/public_clean_clone_suite.log`。origin 尚未成功推送。
 
 ## 5. 发布判断与团队实数
