@@ -590,10 +590,11 @@ def write_csv(
 
     Columns: ``scan_id, index, ms_level, retention_time_sec, polarity,
     precursor_mz, precursor_charge, mz, intensity``. Missing precursor or
-    retention-time values leave an empty field; an empty spectrum produces
-    no peak rows. Comma and quote characters inside ``scan_id`` are escaped
-    by the :mod:`csv` writer; CR/LF/tab and other C0 controls are sanitized
-    to spaces before writing.
+    retention-time values leave an empty field. An empty spectrum produces one
+    sentinel row with empty ``mz`` and ``intensity`` fields so its scan identity
+    and RT are not silently lost; the row is not counted as a peak. Comma and
+    quote characters inside ``scan_id`` are escaped by the :mod:`csv` writer;
+    CR/LF/tab and other C0 controls are sanitized to spaces before writing.
 
     Parameters
     ----------
@@ -622,6 +623,21 @@ def write_csv(
             charge = "" if scan["precursor_charge"] is None else int(scan["precursor_charge"])
             mz_list = scan["mz"].tolist()
             intensity_list = scan["intensity"].tolist()
+            if not mz_list:
+                writer.writerow(
+                    [
+                        scan["scan_id"],
+                        scan["index"],
+                        scan["ms_level"],
+                        rt if rt is not None else "",
+                        scan["polarity"],
+                        precursor,
+                        charge,
+                        "",
+                        "",
+                    ]
+                )
+                continue
             for mz_value, intensity_value in zip(mz_list, intensity_list):
                 writer.writerow(
                     [

@@ -463,8 +463,9 @@ def test_csv_long_format_returns_point_count() -> None:
         "scan-2", "1", "2", "2.250000", "positive", "534.040000", "2",
         "157.100000", "17102",
     ]
-    # No row for the empty spectrum: header + 3 peak rows.
-    assert len(rows) == 4
+    # The empty spectrum contributes a metadata-only sentinel row but no peak.
+    assert len(rows) == 5
+    assert rows[4] == ["empty", "2", "1", "", "unknown", "", "", "", ""]
 
 
 def test_csv_escapes_comma_quote_and_newline_in_scan_id() -> None:

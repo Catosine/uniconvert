@@ -558,9 +558,9 @@ def test_csv_roundtrip_pointwise_and_groups(tmp_path: Path) -> None:
     header, rows = _read_csv(path)
 
     assert header == CSV_COLUMNS
-    # CSV returns peak-row count, not spectrum count: 2 + 1 + 0.
+    # Three peak rows plus one metadata-only empty-scan sentinel.
     assert point_count == 3
-    assert len(rows) == 3
+    assert len(rows) == 4
 
     by_scan: dict[str, list[list[str]]] = {}
     for row in rows:
@@ -581,8 +581,10 @@ def test_csv_roundtrip_pointwise_and_groups(tmp_path: Path) -> None:
     assert b_row[3] == "2.250000" and b_row[4] == "positive"
     assert b_row[5] == "534.040000" and b_row[6] == "2"
 
-    # Empty spectrum contributes no peak row at all.
-    assert "C" not in by_scan
+    # The empty spectrum retains its identity and missing RT without inventing a peak.
+    c_row = by_scan["C"][0]
+    assert c_row[1] == "2" and c_row[3] == ""
+    assert c_row[7] == "" and c_row[8] == ""
 
 
 def test_csv_all_rows_have_nine_fields(tmp_path: Path) -> None:
