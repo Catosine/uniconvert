@@ -1,14 +1,15 @@
 # CEO 验收报告 — 0.1.0 Alpha development snapshot
 
-**结论：当前 Linux 工程回归为 0 failed；真实样本扩展、独立格式回读、公开归档扫描和实际执行的 CEO Notebook 均有通过证据。版本仍为 Alpha，不是稳定发布。B34 的公开历史清理与 clean-clone 复验、B36 的真实 macOS 执行尚未完成，因此不能宣称公开发布或全部平台验证完成。**
+**结论：当前 Linux 工程回归为 0 failed；真实样本扩展、独立格式回读、公开归档扫描和实际执行的 CEO Notebook 均有通过证据。B34 的公开历史清理与 clean-clone 复验已关闭；版本仍为 Alpha，不是稳定发布。B36 的真实 macOS 执行尚未完成，GitHub 也尚未推送，因此不能宣称公开发布或全部平台验证完成。**
 
 ## 1. 验收身份与最终工程计数
 
-- 产品/测试代码 HEAD：`5e3dff31146e2277a5dd2c5f6418d097f79f3c5a`
-- 最终验收日志 commit：`737e0ded0531eb2a90d524ad69eead8012d57392`（仅加入已通过日志）
+- 原始开发产品/测试代码 HEAD：`5e3dff31146e2277a5dd2c5f6418d097f79f3c5a`；原始最终验收日志 commit：`737e0ded0531eb2a90d524ad69eead8012d57392`。
+- 公开历史清理后的验证基点：`ffad3458a9fdef59ceafd8f4f5ede7886cb9adeb`。历史重写只移除权利未决数据并恢复无真实谱图的 Notebook，不改变产品源码。
 - 平台：Linux x86_64，Python 3.12.11
 - 默认全套命令：`PYTHONPATH=src python3 -m pytest tests/ -q`
-- **默认全套：942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**
+- **开发检出默认全套：942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**
+- **清理历史后的干净公开克隆：928 passed / 0 failed / 19 skipped**；总收集数同为 947，新增 14 个 skip 均为未显式开启的可选扩展样本/性能项。日志：`logs/public_clean_clone_suite.log`；历史扫描：`artifacts/verification/public_history_scan.json`。
 - 稳定完整日志：`logs/acceptance_full_suite_20261217.log`
 - 验收 wrapper：`bash scripts/run_acceptance.sh`
   1. 先把完整默认套件写到本次独立临时日志；
@@ -81,12 +82,12 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 - 同委派后端与跨 peak-basis 组合标为 not comparable；无 cold-cache 权限时记 unsupported，不生成 cold 时间；RSS 区分 peak 与 current whole-process sample。
 - **100× 未测量、未达成；不提供普遍提速结论。冷缓存与 msconvert 对比未测。**
 - macOS **未执行**；仅有 CI 矩阵声明。本地 Mac 离线，匿名仓库/Actions 核验无可用 job 证据。B36 未关闭。
-- B34 当前仅完成分支侧准备。公开分支及**全部历史**清除权利未决数据、旧 Notebook 真实图，并在干净克隆按文档下载复验后才可关闭；所需路径清单在 `../b34_filter_repo_paths.txt`。origin 从未成功推送，主维护者将在功能冻结后统一重建公开历史。
+- B34 已关闭：公开仓库全部历史扫描 449 个对象路径，权利未决 fixture、派生 mzML/MS1/MS2/ABF 和 red-team 信号路径均为 0；Notebook 历史仅保留一个无嵌入真实 PNG 的清理版本。随后从该仓库重新 clone，按文档下载并逐文件校验 4 个样本，全套件 928 passed / 0 failed。证据：`artifacts/verification/public_history_scan.json` 与 `logs/public_clean_clone_suite.log`。origin 尚未成功推送。
 
 ## 5. 发布判断与团队实数
 
-- 可以表述：**0.1.0 Alpha 开发快照；Linux 默认工程套件 0 failed，保留上述科学、数据历史与平台边界。**
-- 不得宣称稳定版、生产可用、全变体科学正确或公开历史清理完成；100× 未测量、未达成，macOS 未执行。
+- 可以表述：**0.1.0 Alpha 开发快照；Linux 默认工程套件 0 failed，公开历史清理与干净克隆复验已完成，保留上述科学与平台边界。**
+- 不得宣称稳定版、生产可用、全变体科学正确或已经推送 GitHub；100× 未测量、未达成，macOS 未执行。
 - 累计创建 **52 个**工作 Agent；平台硬并发上限为 **20**，历史实际同时活跃峰值 20，从未达到 40 个同时活跃。收尾采用提交波次，不虚报 40 人并发。
 
-B01–B33、B35、B37 已由普通通过测试闭合；最终剩余公开阻断与逐条修复 commit 见 `docs/BLOCKERS.md`。
+B01–B35、B37 已由普通通过测试闭合；B36 macOS 实跑仍为发布阻断，逐条修复 commit 见 `docs/BLOCKERS.md`。

@@ -1,0 +1,29 @@
+{
+  "schema": "agilent-raw.public-history-scan/v1",
+  "verified_head": "ffad3458a9fdef59ceafd8f4f5ede7886cb9adeb",
+  "history_object_paths_scanned": 449,
+  "forbidden_fixture_or_derived_signal_paths": 0,
+  "notebook_history_commits": 1,
+  "notebook_commits_with_embedded_real_png": 0,
+  "forbidden_path_classes": [
+    "tests/fixtures/amber.D/",
+    "tests/fixtures/orange.D/",
+    "tests/fixtures/copper.D/",
+    "tests/fixtures/gold.D/",
+    "artifacts/verification/redteam_work/",
+    "artifacts/verification/variant_mzml/",
+    "*.mzML",
+    "*.ms1",
+    "*.ms2",
+    "*.abf"
+  ],
+  "clean_clone": {
+    "fixture_download": "4 bundles fetched from pinned upstream commit and verified file-by-file with SHA-256",
+    "passed": 928,
+    "failed": 0,
+    "skipped": 19,
+    "total_collected": 947,
+    "log": "logs/public_clean_clone_suite.log",
+    "note": "The 14 additional skips relative to the development checkout are explicit opt-in extended-corpus/performance cases; total collected tests are unchanged. The separately executed extended real-corpus suite passed 93/93 with zero skips."
+  }
+}
