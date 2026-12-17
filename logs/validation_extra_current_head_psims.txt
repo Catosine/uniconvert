@@ -1,0 +1,10 @@
+Name: psims
+Version: 1.4.0
+Summary: Writers and controlled vocabulary manager for PSI-MS's mzML and mzIdentML standards
+Home-page: https://github.com/mobiusklein/psims
+Author: 
+Author-email: 
+License: 
+Location: <workspace-root>/scratch-validation-head/ve-head/lib/python3.12/site-packages
+Requires: lxml, numpy, six, sqlalchemy
+Required-by: 

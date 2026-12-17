@@ -1,0 +1,165 @@
+No index found and build_index_from_scratch is False
+term not found (MS:1000031)
+term not found (MS:1000031)
+No index found and build_index_from_scratch is False
+term not found (MS:1000031)
+term not found (MS:1000031)
+{
+  "audit": "validation_extra_current_head",
+  "purpose": "Clean-HEAD end-to-end verification: MassHunter AcqData decode via the rainbow backend, fresh mzML write, and independent pyteomics readback with pointwise numeric agreement; confirm psims resolves through the validation extra with no manual install.",
+  "repo": "uniconvert-public",
+  "repo_path": "<workspace-root>/uniconvert-public",
+  "head": {
+    "head_full": "ffc6f1e941519757ca66d430b9ffc54974d9e6c6",
+    "head_short": "ffc6f1e",
+    "subject": "docs(verification): distinguish stale pytest cache from regressions",
+    "commit_date": "Thu Dec 17 21:19:24 2026 +0800",
+    "dirty_worktree_entries": 77
+  },
+  "scope_constraints": {
+    "source": "git archive HEAD snapshot (working-tree uncommitted changes excluded)",
+    "snapshot_dir": "<workspace-root>/scratch-validation-head",
+    "edited_by_this_audit": [
+      "docs/VALIDATION_EXTRA_CURRENT_HEAD.md",
+      "artifacts/verification/validation_extra_current_head.json"
+    ],
+    "not_edited": [
+      "src/**",
+      "tests/**",
+      "pyproject.toml",
+      "NOTICE.md"
+    ],
+    "commit": "none",
+    "remote_push": "none",
+    "old_results_reused": false,
+    "note": "Fixture refetched over the pinned downloader; mzML and readback produced fresh in this run. Pre-existing evidence JSONs under artifacts/ were not read to derive any number here."
+  },
+  "environment": {
+    "python": "3.12.11",
+    "python_executable": "<workspace-root>/scratch-validation-head/ve-head/bin/python",
+    "implementation": "CPython",
+    "compiler": "Clang 20.1.4 ",
+    "platform": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+    "venv": "<workspace-root>/scratch-validation-head/ve-head",
+    "install_spec": ".[rainbow,lzf,validation]",
+    "install_mode": "editable: pip install -e '.[rainbow,lzf,validation]' from HEAD snapshot",
+    "pytest_version": "9.2.0"
+  },
+  "resolved_versions": {
+    "agilent-raw": "0.1.0",
+    "rainbow-api": "1.10.0",
+    "python-lzf": "0.2.6",
+    "pyteomics": "5.0.2",
+    "psims": "1.4.0",
+    "pymzml": "2.6.1",
+    "pyabf": "2.3.8",
+    "numpy": "2.5.5",
+    "lxml": "6.2.1",
+    "six": "1.17.0",
+    "SQLAlchemy": "2.1.10",
+    "pytest": "9.2.0"
+  },
+  "psims_audit": {
+    "present": true,
+    "version": "1.4.0",
+    "declared_in_validation_extra": true,
+    "manual_install_run": false,
+    "install_command_only": "pip install -e '.[rainbow,lzf,validation]'",
+    "resolution_evidence": "install log line: Collecting psims>=1.4 (from agilent-raw==0.1.0)",
+    "pip_show_required_by_note": "pip show psims 'Required-by' is empty because extras do not populate that field; psims is a direct declared dependency of the validation extra in pyproject.toml, not a transitive pull from pyteomics.",
+    "psims_requires": [
+      "lxml",
+      "six",
+      "sqlalchemy",
+      "numpy",
+      "h5py; extra == \"mzmlb\"",
+      "hdf5plugin; extra == \"mzmlb\"",
+      "pynumpress; extra == \"numpress\"",
+      "h5py; extra == \"all\"",
+      "hdf5plugin; extra == \"all\"",
+      "pynumpress; extra == \"all\""
+    ],
+    "readback_without_manual_psims": true
+  },
+  "fixture": {
+    "id": "amber",
+    "bundle": "amber.D",
+    "path": "<workspace-root>/scratch-validation-head/fixtures-amber/amber.D",
+    "upstream_repo": "evanyeyeye/rainbow",
+    "upstream_commit": "64d45b034f74b3f004f6419ca54057178a37a2f2",
+    "downloader": "scripts/fetch_rainbow_fixtures.py --fixtures amber --force",
+    "files": {
+      "AcqData/DefaultMassCal.xml": "b6986d0b32bb475d681cc8d940e50e653c4573af1a3e70eeb1bcca91808f64b8",
+      "AcqData/MSMassCal.bin": "c09c3c7677599e5065c9d3feb7fa77263e765bcc64949daca0ccc54d8caca9a7",
+      "AcqData/MSProfile.bin": "d4a48a0e09d996f23f77e4b7b7e261d6f19b2b65da6a349d05afe48d9af9f169",
+      "AcqData/MSScan.bin": "f60c1647469b64fb5f241fa4ae69002f8d9476f8b2751a803054e542df100859",
+      "AcqData/MSScan.xsd": "8f0dcaf911c440167f03c94972ac8ae18d7f0c2a1f504f05097164ae14992772"
+    },
+    "manifest_matches": true
+  },
+  "decode_vs_direct_rainbow": {
+    "backend": "rainbow",
+    "adapter_scan_count": 500,
+    "direct_scan_count": 500,
+    "adapter_equals_direct_for_every_point": true,
+    "source_payload_sha256": "ee55fe7682dcf30e52a1f0028614223c6eebe2178d823a1903e84ed5b52d941f"
+  },
+  "mzml_write": {
+    "path": "<workspace-root>/scratch-validation-head/out-head/amber_head.mzML",
+    "bytes": 2184312,
+    "sha256": "203908f5c441df073a8d3970fb52f116f61cf23e03ea54a3b819396abfd4fc67",
+    "spectra_written": 500
+  },
+  "pyteomics_readback": {
+    "reader": "pyteomics.mzml",
+    "ok": true,
+    "scan_count": 500,
+    "peak_count": 103000,
+    "expected_scan_count": 500,
+    "expected_peak_count": 103000,
+    "counts_match_expected": true,
+    "pointwise_mz_equals_source": true,
+    "pointwise_intensity_equals_source": true,
+    "rt_match_abs_tol_seconds": 1e-09,
+    "payload_digest_matches_source": true,
+    "payload_digest_sha256": "ee55fe7682dcf30e52a1f0028614223c6eebe2178d823a1903e84ed5b52d941f"
+  },
+  "pymzml_cross_read": {
+    "reader": "pymzml",
+    "scan_count": 500,
+    "matches_pyteomics": true
+  },
+  "warnings_observed": [
+    "pyteomics/psims emitted 'No index found and build_index_from_scratch is False' and 'term not found (MS:1000031)'; readback still completed over all 500 scans. Treated as an offline CV-index note, not a read failure."
+  ],
+  "commands": [
+    "cd <workspace-root>/uniconvert-public",
+    "git archive HEAD | tar -x -C <snapshot>",
+    "/opt/python3.12/bin/python3 -m venv <workspace-root>/scratch-validation-head/ve-head",
+    "PYTHONNOUSERSITE=1 <workspace-root>/scratch-validation-head/ve-head/bin/pip install -e '.[rainbow,lzf,validation]'  # run from <workspace-root>/scratch-validation-head (HEAD snapshot)",
+    "<workspace-root>/scratch-validation-head/ve-head/bin/python <workspace-root>/scratch-validation-head/scripts/fetch_rainbow_fixtures.py --fixtures amber --root <workspace-root>/scratch-validation-head/fixtures-amber --force",
+    "<workspace-root>/scratch-validation-head/ve-head/bin/python <workspace-root>/scratch-validation-head/verify_current_head.py"
+  ],
+  "log_paths": {
+    "install": "<workspace-root>/scratch-validation-head/logs/install.log",
+    "fetch_fixture": "<workspace-root>/scratch-validation-head/logs/fetch-amber.log",
+    "verify": "<workspace-root>/scratch-validation-head/logs/verify-head.log",
+    "pip_freeze": "<workspace-root>/scratch-validation-head/logs/pip-freeze.txt",
+    "pip_show_psims": "<workspace-root>/scratch-validation-head/logs/pip-show-psims.txt"
+  },
+  "non_reuse_check": {
+    "fresh_mzml": {
+      "path": "<workspace-root>/scratch-validation-head/out-head/amber_head.mzML",
+      "bytes": 2184312,
+      "sha256": "203908f5c441df073a8d3970fb52f116f61cf23e03ea54a3b819396abfd4fc67"
+    },
+    "prior_artifact": "<workspace-root>/uniconvert-public/artifacts/verification/clean_clone_work/amber.mzML",
+    "prior_mzml": {
+      "bytes": 2184384,
+      "sha256": "5aed44a1e8599b6d7ecaa90b8f75d8423e729a92a98df84ccf96dd170f3230ab"
+    },
+    "fresh_differs_from_prior": true,
+    "note": "The prior clean_clone_work mzML was not read for counts or arrays; the fresh mzML was written and read back in this run. Only its on-disk hash/size are noted here to show the new file is distinct."
+  },
+  "elapsed_seconds": 8.570579406999968
+}
