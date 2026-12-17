@@ -4,13 +4,13 @@
 
 ## 1. 验收身份与最终工程计数
 
-- 当前产品/测试代码 HEAD：`b6822449d55be30d0a99b2e3baf1c65933825d98`；文档状态同步提交只更新说明，不回填或伪造该 HEAD 的测试证据。
+- 当前产品/测试代码 HEAD：`1569c4ff52e34e9df17c86e71343208b2acd72f3`；文档状态同步提交只更新说明，不回填或伪造该 HEAD 的测试证据。
 - 平台：Linux x86_64，Python 3.12.11。
 - 复验方式：从上述纯提交建立 detached worktree，以真实目录而非目录符号链接注入本地 opt-in fixtures；PRIDE 原始 `.d` 与独立 MGF 通过 `AGILENT_RAW_SAMPLE_ROOT` 提供。
 - 默认全套命令：`PYTHONPATH=src AGILENT_RAW_SAMPLE_ROOT=<local-sample-root> python -m pytest tests/ -q`。
-- **完整套件：1477 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，279.35 秒**。原始 log、JUnit XML、真实六格式 log/JSON 与复跑脚本随本轮 CEO 小时报交付；该 wall-clock 不是性能基准。
+- **完整套件：1483 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，100.95 秒**。原始 log、JUnit XML、真实六格式 log/JSON 与复跑脚本随本轮 CEO 小时报交付；该 wall-clock 不是性能基准。
 - 5 个 skip 均为显式非默认覆盖：1 个大型性能组合、4 个 green 大样本用例。它们不在默认套件中计为通过；green 的历史扩展结果为 15 passed，但不与本轮默认全套相加。
-- PRIDE Q-TOF 真实集成测试包含在上述 1477 个通过项中；同提交独立脚本再次完成六格式导出、PRIDE 峰表对拍和独立回读。
+- PRIDE Q-TOF 真实集成测试包含在上述 1483 个通过项中；同提交独立脚本再次完成六格式导出、PRIDE 峰表对拍和独立回读。
 - B34 的公开历史清理验证基点仍为 `ffad3458a9fdef59ceafd8f4f5ede7886cb9adeb`；928 passed / 19 skipped 是该历史清理基点的旧结果，不是当前 HEAD 计数。
 
 历史日志中的 785/1/9、811/5、873/10/3 xfail、942/928 等均为并行修复或历史清理期间的快照，不能作为当前结果。当前通过数不外推到 macOS、未执行样本、未启用扩展或未测格式变体。
@@ -66,17 +66,17 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 - CC0 PRIDE `PXD030293/180814-Sample19.d` 经固定 MD5/SHA-256 校验。OpenARaw 路径实际读出 **4,616 谱（4,116 MS1 + 500 MS2）、58,753 峰，其中 MS2 为 40,250 峰**；500/500 MS2 有 precursor m/z、isolation target 和 CE 数值。`AcqMethod.xml` 唯一 AutoMS2 ramp 为 slope=3.6、offset=-4.8，500/500 逐谱公式残差均在两位小数舍入范围内，因此 CE 源单位标为 V；数值不改写。
 - 同项目 PRIDE MGF 按专用 checksum 清单校验。500/500 scanId 与逐谱峰数一致；m/z 最大绝对差 `4.996e-7`、强度最大绝对差 `5.003e-11`、RT 最大绝对差 `5.69e-14` 秒，差异处于参考文本的小数舍入量级。
 - 真实样本曾暴露 mzML/MGF 错拒 target-only isolation、混合级别未筛选 MS1/MS2 三个缺陷；均以修复前失败、修复后通过的测试锁定。修复后 mzML 经 pyteomics 回读 4,616 谱、58,753 峰逐值一致；MS1 为 4,116 谱/18,503 峰，MS2 为 500 谱/40,250 峰，MGF/MSP/CSV 也完成对应回读。文本格式按声明精度舍入，不称无损。
-- **剩余边界：**PRIDE 参考中的 500 个 charge 当前原始后端均未恢复；lower/upper offset 和 activation 未解出。mzML 中 500 个 CE 均为 `source collision energy unit=V` 扩展字段，0 个 unknown、0 个标准 eV、0 个 charge；V 不自动换算或冒充 eV，其他采集公式缺失、歧义或逐谱不匹配时仍保持未知。PRIDE MGF 不含 CE，不能独立证明 CE；Rainbow 对同一样本只有 2,885 谱和 69 张空 MS2，存在后端兼容性差异。当前只有 Linux 实测，**macOS 未通过**，也不外推到其他 Agilent 变体。详见 `docs/MS2_PRECURSOR_GAP.md` 与 `tests/test_real_qtof_msms.py`。
+- **剩余边界：**PRIDE 参考中的 500 个 charge 当前原始后端均未恢复；lower/upper offset 和 activation 未解出。mzML 中 500 个 CE 均为 `source collision energy unit=V` 扩展字段，0 个 unknown、0 个标准 eV、0 个 charge；V 不自动换算或冒充 eV，其他采集公式缺失、歧义或逐谱不匹配时仍保持未知。PRIDE MGF 不含 CE，不能独立证明 CE。Rainbow 1.10 对该样本误选 352-byte × 2,885 记录，真实布局为 220-byte × 4,616；当前适配器已拒绝错位记录中的非法 MS level，不再静默改成 MS1，但 **Rainbow 220-byte 兼容读取仍未实现**。当前只有 Linux 实测，**macOS 未通过**，也不外推到其他 Agilent 变体。详见 `docs/MS2_PRECURSOR_GAP.md` 与 `tests/test_real_qtof_msms.py`。
 
 ## 3. CEO Notebook、打包与公开树
 
 - `notebooks/quickstart.ipynb` 已在强制合成模式用新鲜内核实际执行并保存文本输出：18 个 code cell，执行计数 1–18，0 error；Notebook 实现与独立验收合计 **14 passed**。
-- 另对前一产品提交 `39c74b1` 的纯工作树做了五轮 fresh-kernel 稳定性诊断，**5/5 通过、0 失败，单轮 8.53–9.27 秒**；逐单元 JSON 保存完整。该诊断不是性能基准，也不冒充当前 `b682244` 的五轮结果；当前提交的一次 Notebook 验收包含在上述全套中。
+- 另对前一产品提交 `39c74b1` 的纯工作树做了五轮 fresh-kernel 稳定性诊断，**5/5 通过、0 失败，单轮 8.53–9.27 秒**；逐单元 JSON 保存完整。该诊断不是性能基准，也不冒充当前 `1569c4f` 的五轮结果；当前提交的一次 Notebook 验收包含在上述全套中。
 - 无 fixture 的 clean clone 默认使用明确标注的合成 fallback；`AGILENT_RAW_NOTEBOOK_FETCH=1` 才调用固定 commit 下载器。真实 orange/copper/gold 路径由独立测试在本机样本上执行。
 - 公开 Notebook 不含真实谱图 PNG/base64，也不含旧严格 ABF“无损”口径；真实路径不会被合成输出冒充。
 - `scripts/fetch_rainbow_fixtures.py --fixtures amber orange copper gold` 从固定 rainbow commit 下载到 gitignored `tests/fixtures/`，逐文件校验 SHA-256；下载器已做联网、重复 skip、篡改拒绝与 force 恢复 smoke。
 - `tests/test_public_archive.py`：3 passed；当前 index 与 HEAD archive 不含 4 个权利未决 `.D`、派生 mzML/MS1/MS2/ABF 或 Notebook 内嵌真实 PNG。
-- wheel/sdist、隔离安装、import、console entry 与 `formats` 已实际通过；核心运行依赖仅 NumPy，后端和独立验证库为 extras。
+- `b41d828` 的 wheel/sdist、隔离安装、import、console entry、真实 Q-TOF 解码与 `formats` 已实际通过；核心运行依赖仅 NumPy，后端和独立验证库为 extras。当前产品提交 `1569c4f` 尚未重新构建分发包，不倒填为已验收。
 
 ## 4. 性能与未覆盖边界
 

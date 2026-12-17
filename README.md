@@ -117,9 +117,9 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 
 ## 当前状态
 
-最近完整复验的产品/测试代码 HEAD：`b6822449d55be30d0a99b2e3baf1c65933825d98`。从该纯提交建立 detached worktree，注入本地 opt-in fixtures 与 PRIDE Q-TOF 样本后：
+最近完整复验的产品/测试代码 HEAD：`1569c4ff52e34e9df17c86e71343208b2acd72f3`。从该纯提交建立 detached worktree，注入本地 opt-in fixtures 与 PRIDE Q-TOF 样本后：
 
-- **完整套件：1477 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，279.35 秒**；5 个 skip 为 1 个非默认大型性能组合和 4 个 green 非默认大样本用例，不计为通过。耗时不是性能基准。
+- **完整套件：1483 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，100.95 秒**；5 个 skip 为 1 个非默认大型性能组合和 4 个 green 非默认大样本用例，不计为通过。耗时不是性能基准。
 - 真实 PRIDE Q-TOF 集成测试包含在上述全套中；同提交的六格式独立验收脚本再次通过，mzML 4,616 谱、58,753 峰逐值一致，500 个 CE 来源单位 V、0 个 unknown、0 个标准 eV。
 - 本轮原始日志、JUnit、结构化 JSON 与复跑脚本随 CEO 小时报交付；早期 942/928 等计数仅是历史快照，不代表当前 HEAD。
 
@@ -134,7 +134,7 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 | 记录性实测 | 对真实采集做过独立比对，证据留存可查 |
 | CI 待验 | 流程已在 CI 配置中定义，但本环境尚未实际跑通 |
 
-科学边界与发布阻断见 [docs/BLOCKERS.md](docs/BLOCKERS.md) 和 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。macOS 核心矩阵和真实样本 `real-fixtures` 工作流均已写入 CI；托管 runner 尚未执行，因此仍不表述为“macOS 已验证”。性能没有 100× 或普遍提速证据；冷缓存与 msconvert 对比未测。OpenARaw 在 amber 和 PRIDE Q-TOF 上已提供实测解码路径，但并非所有 MassHunter 变体都成功；rainbow 是可选适配器，且在此 Q-TOF 样本上存在谱数与 MS2 内容缺失，不能替代逐样本能力边界。
+科学边界与发布阻断见 [docs/BLOCKERS.md](docs/BLOCKERS.md) 和 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。macOS 核心矩阵和真实样本 `real-fixtures` 工作流均已写入 CI；托管 runner 尚未执行，因此仍不表述为“macOS 已验证”。性能没有 100× 或普遍提速证据；冷缓存与 msconvert 对比未测。OpenARaw 在 amber 和 PRIDE Q-TOF 上已提供实测解码路径，但并非所有 MassHunter 变体都成功；rainbow 是可选适配器，在此 Q-TOF 样本上会误选 352-byte 记录而真实布局为 220-byte，当前适配器明确拒绝其非法 MS level，**尚未实现该变体的 rainbow 兼容读取**，不能替代逐样本能力边界。
 
 ## 文档索引
 
