@@ -80,10 +80,16 @@ lzf = [
 # Validation-only reference readers. These are not required by the core reader
 # API; they cross-check exported mzML / text / ABF artifacts against independent
 # parsers. See NOTICE.md for their upstream licenses.
+#
+# pyteomics 5.0 keeps its PSI-format stack (lxml, psims) behind the `xml`
+# extra, so a bare `pyteomics` install cannot read mzML. psims (which itself
+# pulls lxml) is declared here explicitly so the validation toolchain resolves
+# on a clean interpreter.
 validation = [
     "pymzml>=2.6",
     "pyteomics>=5.0",
     "pyabf>=2.3",
+    "psims>=1.4",
 ]
 
 # Notebooks and interactive validation (rendering, execution, document

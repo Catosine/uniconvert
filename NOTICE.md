@@ -36,5 +36,24 @@ executable, or vendor binary blob is included.
 - pymzml: MIT (current upstream; validation only), https://github.com/pymzml/pymzML
 - pyteomics: Apache-2.0 (validation only), https://github.com/levitsky/pyteomics
 - pyabf: MIT (validation only), https://github.com/swharden/pyABF
+- psims 1.4.0: Apache-2.0 (validation only; supplies the PSI controlled-vocabulary layer that pyteomics requires to parse mzML), https://github.com/mobiusklein/psims. Its own transitive dependencies (lxml, six, SQLAlchemy, NumPy) retain their upstream licenses.
+
+### psims transitive dependencies (validation only)
+
+Licenses below were read from each installed distribution's bundled LICENSE file and wheel metadata during an offline audit; they describe the audited local snapshot and should be re-confirmed against the clean resolver install.
+
+- lxml 6.1.3: BSD-3-Clause (Infrae). Portions derived from CPython ElementTree / `xml.etree` and `difflib` are under the PSF-2.0 license; the bundled `test.py` test runner is GPL and is not part of the runtime wheel. https://lxml.de/
+- six 1.17.0: MIT. https://github.com/benjaminp/six
+- SQLAlchemy 2.1.10: MIT (per bundled LICENSE; the wheel METADATA omits the license field). https://www.sqlalchemy.org
+- typing-extensions 4.16.0: PSF-2.0 (bundled PSF license text; runtime dependency of SQLAlchemy in the psims chain). https://github.com/python/typing_extensions
+
+### pymzml transitive dependency (validation only)
+
+- regex 2026.12.10: additions and alterations are Apache-2.0; the regex core is derived from the CPython `re` module, originally under the CNRI Python 1.6 license (per bundled LICENSE.txt; wheel METADATA omits the license field). https://github.com/mrabarnett/mrab-regex
+
+### pyabf transitive dependency: matplotlib and its stack (validation only)
+
+- matplotlib 3.11.0: Python Software Foundation License (OSI PSF classifier; matplotlib license agreement). The distribution bundles third-party components that retain their own notices: SIL OFL-1.1 fonts (AMS/Stix/DejaVu/Last Resort etc.), Qhull, FreeType (FreeType License or GPL-2.0-or-later, dual), HarfBuzz (MIT-Modern-Variant), libraqm (MIT), ColorBrewer and SheenBidi (Apache-2.0), Solarized (MIT), JSXTools resize observer (CC0-1.0), Yorick colormaps (BSD-style). https://matplotlib.org
+- matplotlib's own transitive stack, as audited in the offline snapshot: contourpy 1.3.3 (BSD-3-Clause), cycler 0.12.1 (BSD-3-Clause), fonttools 4.68.0 (MIT; OFL test fonts listed in its external license file), kiwisolver 1.5.1 (Modified BSD-3-Clause), pillow 13.0.0 (MIT-CMU, HPND-family PIL license), packaging 26.3 (Apache-2.0 OR BSD-2-Clause, dual), pyparsing 3.3.3 (MIT), python-dateutil 4.0.0 (Apache-2.0), tzdata 2026.6 (Apache-2.0).
 
 Validation-only dependencies are not required for the core reader API.

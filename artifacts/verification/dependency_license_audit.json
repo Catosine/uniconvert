@@ -1,0 +1,601 @@
+{
+  "audit_kind": "fresh-resolver",
+  "generated_at": "2026-12-17T20:48:41",
+  "scope": {
+    "extras": [
+      "rainbow",
+      "lzf",
+      "validation"
+    ],
+    "project": "agilent-raw",
+    "pyproject_target": ".[rainbow,lzf,validation]",
+    "install_method": "Fresh networked isolated venv; `pip install .[rainbow,lzf,validation]` (non-editable), agilent-raw 0.1.0 built locally from working tree.",
+    "excluded": "[masshunter] and [notebook] extras; pip/setuptools/wheel/host package."
+  },
+  "environment": {
+    "venv": "<scratch>/license-venv",
+    "python": "3.12.11",
+    "network": "online (PyPI reachable); clean resolver, no reuse of shared interpreter packages"
+  },
+  "direct_declared": {
+    "core": [
+      "numpy"
+    ],
+    "rainbow": [
+      "rainbow-api"
+    ],
+    "lzf": [
+      "python-lzf"
+    ],
+    "validation": [
+      "pymzml",
+      "pyteomics",
+      "pyabf",
+      "psims"
+    ]
+  },
+  "closure_members": [
+    {
+      "name": "contourpy",
+      "norm": "contourpy",
+      "fresh_version": "1.4.0",
+      "role": "runtime",
+      "license": "BSD-3-Clause",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "contourpy-1.4.0.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "covered-summary",
+      "prior_snapshot_version": "1.3.3",
+      "version_drift": true
+    },
+    {
+      "name": "cycler",
+      "norm": "cycler",
+      "fresh_version": "0.12.1",
+      "role": "runtime",
+      "license": "BSD-3-Clause",
+      "license_verification": "metadata",
+      "license_metadata_field": "Copyright (c) 2015, matplotlib project All rights reserved. Redistribution and use in source and binary forms, with or w",
+      "license_classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "bundled_license_files": [
+        "cycler-0.12.1.dist-info/LICENSE"
+      ],
+      "notice_coverage": "covered-summary",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "fonttools",
+      "norm": "fonttools",
+      "fresh_version": "4.69.1",
+      "role": "runtime",
+      "license": "MIT; OFL test fonts listed in external license file",
+      "license_verification": "metadata",
+      "license_metadata_field": "MIT",
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "fonttools-4.69.1.dist-info/licenses/LICENSE",
+        "fonttools-4.69.1.dist-info/licenses/LICENSE.external"
+      ],
+      "notice_coverage": "covered-summary",
+      "prior_snapshot_version": "4.68.0",
+      "version_drift": true
+    },
+    {
+      "name": "iniconfig",
+      "norm": "iniconfig",
+      "fresh_version": "2.3.1",
+      "role": "test-tooling",
+      "license": "MIT",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "iniconfig-2.3.1.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "missing",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "kiwisolver",
+      "norm": "kiwisolver",
+      "fresh_version": "1.5.1",
+      "role": "runtime",
+      "license": "Modified BSD-3-Clause",
+      "license_verification": "metadata",
+      "license_metadata_field": "========================= The Kiwi licensing terms ========================= Kiwi is licensed under the terms of the Mod",
+      "license_classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "bundled_license_files": [
+        "kiwisolver-1.5.1.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "covered-summary",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "lxml",
+      "norm": "lxml",
+      "fresh_version": "6.2.1",
+      "role": "runtime",
+      "license": "BSD-3-Clause; PSF-2.0-derived ElementTree/xml.etree/difflib portions; GPL test.py test-only, not in runtime wheel",
+      "license_verification": "metadata",
+      "license_metadata_field": "BSD-3-Clause",
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "lxml-6.2.1.dist-info/licenses/LICENSE.txt",
+        "lxml-6.2.1.dist-info/licenses/LICENSES.txt"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": "6.1.3",
+      "version_drift": true
+    },
+    {
+      "name": "matplotlib",
+      "norm": "matplotlib",
+      "fresh_version": "3.11.2",
+      "role": "runtime",
+      "license": "PSF-2.0 (matplotlib agreement); bundles OFL-1.1 fonts, Qhull, FreeType FTL/GPL-2.0 dual, HarfBuzz MIT-Modern-Variant, libraqm MIT, ColorBrewer/SheenBidi Apache-2.0, Solarized MIT, JSXTools CC0-1.0, Yorick BSD-style",
+      "license_verification": "metadata",
+      "license_metadata_field": "License agreement for matplotlib versions 1.3.0 and later ========================================================= 1. T",
+      "license_classifiers": [
+        "License :: OSI Approved :: Python Software Foundation License"
+      ],
+      "bundled_license_files": [
+        "matplotlib-3.11.2.dist-info/LICENSE",
+        "matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU",
+        "matplotlib/mpl-data/fonts/ttf/LICENSE_STIX"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": "3.11.0",
+      "version_drift": true
+    },
+    {
+      "name": "numpy",
+      "norm": "numpy",
+      "fresh_version": "2.5.5",
+      "role": "runtime",
+      "license": "BSD-3-Clause",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "numpy-2.5.5.dist-info/licenses/LICENSE.txt",
+        "numpy-2.5.5.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt",
+        "numpy-2.5.5.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING",
+        "numpy-2.5.5.dist-info/licenses/numpy/_core/src/highway/LICENSE"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": "1.26.4",
+      "version_drift": true
+    },
+    {
+      "name": "packaging",
+      "norm": "packaging",
+      "fresh_version": "26.4",
+      "role": "runtime",
+      "license": "Apache-2.0 OR BSD-2-Clause (dual)",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "packaging-26.4.dist-info/licenses/LICENSE",
+        "packaging-26.4.dist-info/licenses/LICENSE.APACHE",
+        "packaging-26.4.dist-info/licenses/LICENSE.BSD",
+        "packaging/licenses/__init__.py"
+      ],
+      "notice_coverage": "covered-summary",
+      "prior_snapshot_version": "26.3",
+      "version_drift": true
+    },
+    {
+      "name": "pillow",
+      "norm": "pillow",
+      "fresh_version": "13.0.0",
+      "role": "runtime",
+      "license": "MIT-CMU (HPND-family PIL license)",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "pillow-13.0.0.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "covered-summary",
+      "prior_snapshot_version": "10.4.0",
+      "version_drift": true
+    },
+    {
+      "name": "pluggy",
+      "norm": "pluggy",
+      "fresh_version": "1.7.0",
+      "role": "test-tooling",
+      "license": "MIT",
+      "license_verification": "metadata",
+      "license_metadata_field": "MIT",
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "bundled_license_files": [
+        "pluggy-1.7.0.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "missing",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "psims",
+      "norm": "psims",
+      "fresh_version": "1.4.0",
+      "role": "runtime",
+      "license": "Apache-2.0",
+      "license_verification": "metadata",
+      "license_metadata_field": null,
+      "license_classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "bundled_license_files": [
+        "psims-1.4.0.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "pyabf",
+      "norm": "pyabf",
+      "fresh_version": "2.3.8",
+      "role": "runtime",
+      "license": "MIT",
+      "license_verification": "metadata",
+      "license_metadata_field": "MIT License",
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "bundled_license_files": [
+        "pyabf-2.3.8.dist-info/LICENSE"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "Pygments",
+      "norm": "pygments",
+      "fresh_version": "2.21.0",
+      "role": "test-tooling",
+      "license": "BSD-2-Clause",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "pygments-2.21.0.dist-info/licenses/AUTHORS",
+        "pygments-2.21.0.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "missing",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "pymzml",
+      "norm": "pymzml",
+      "fresh_version": "2.6.1",
+      "role": "runtime",
+      "license": "MIT",
+      "license_verification": "metadata",
+      "license_metadata_field": "The MIT license",
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "bundled_license_files": [
+        "pymzml-2.6.1.dist-info/licenses/AUTHORS.txt",
+        "pymzml-2.6.1.dist-info/licenses/LICENSE.txt"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "pyparsing",
+      "norm": "pyparsing",
+      "fresh_version": "3.3.4",
+      "role": "runtime",
+      "license": "MIT",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "pyparsing-3.3.4.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "covered-summary",
+      "prior_snapshot_version": "3.3.3",
+      "version_drift": true
+    },
+    {
+      "name": "pyteomics",
+      "norm": "pyteomics",
+      "fresh_version": "5.0.2",
+      "role": "runtime",
+      "license": "Apache-2.0",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "pyteomics-5.0.2.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "pytest",
+      "norm": "pytest",
+      "fresh_version": "9.2.0",
+      "role": "test-tooling",
+      "license": "MIT",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "pytest-9.2.0.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "missing",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "python-dateutil",
+      "norm": "python-dateutil",
+      "fresh_version": "4.0.0",
+      "role": "runtime",
+      "license": "Apache-2.0",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "python_dateutil-4.0.0.dist-info/licenses/AUTHORS.md",
+        "python_dateutil-4.0.0.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "covered-summary",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "python-lzf",
+      "norm": "python-lzf",
+      "fresh_version": "0.2.6",
+      "role": "runtime",
+      "license": "BSD (OSI BSD)",
+      "license_verification": "metadata",
+      "license_metadata_field": "BSD",
+      "license_classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "bundled_license_files": [
+        "python_lzf-0.2.6.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "rainbow-api",
+      "norm": "rainbow-api",
+      "fresh_version": "1.10.0",
+      "role": "runtime",
+      "license": "LGPL-3.0-or-later",
+      "license_verification": "metadata",
+      "license_metadata_field": "LGPL-3.0-or-later",
+      "license_classifiers": [
+        "License :: OSI Approved :: GNU Lesser General Public License v3 (LGPLv3)"
+      ],
+      "bundled_license_files": [
+        "rainbow_api-1.10.0.dist-info/licenses/COPYING",
+        "rainbow_api-1.10.0.dist-info/licenses/COPYING.LESSER"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "regex",
+      "norm": "regex",
+      "fresh_version": "2026.12.10",
+      "role": "runtime",
+      "license": "Apache-2.0 (additions/alterations); core derived from CPython `re` under CNRI Python 1.6 license",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "regex-2026.12.10.dist-info/licenses/LICENSE.txt"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "six",
+      "norm": "six",
+      "fresh_version": "1.17.0",
+      "role": "runtime",
+      "license": "MIT",
+      "license_verification": "metadata",
+      "license_metadata_field": "MIT",
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "bundled_license_files": [
+        "six-1.17.0.dist-info/LICENSE"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "SQLAlchemy",
+      "norm": "sqlalchemy",
+      "fresh_version": "2.1.10",
+      "role": "runtime",
+      "license": "MIT",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "sqlalchemy-2.1.10.dist-info/licenses/AUTHORS",
+        "sqlalchemy-2.1.10.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    },
+    {
+      "name": "typing_extensions",
+      "norm": "typing-extensions",
+      "fresh_version": "4.16.0",
+      "role": "runtime",
+      "license": "PSF-2.0",
+      "license_verification": "bundled-license",
+      "license_metadata_field": null,
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "typing_extensions-4.16.0.dist-info/licenses/LICENSE"
+      ],
+      "notice_coverage": "covered",
+      "prior_snapshot_version": null,
+      "version_drift": null,
+      "notice_entry": "psims/SQLAlchemy transitive summary; PSF-2.0, https://github.com/python/typing_extensions"
+    },
+    {
+      "name": "tzdata",
+      "norm": "tzdata",
+      "fresh_version": "2026.6",
+      "role": "runtime",
+      "license": "Apache-2.0",
+      "license_verification": "metadata",
+      "license_metadata_field": "Apache-2.0",
+      "license_classifiers": [],
+      "bundled_license_files": [
+        "tzdata-2026.6.dist-info/licenses/LICENSE",
+        "tzdata-2026.6.dist-info/licenses/licenses/LICENSE_APACHE"
+      ],
+      "notice_coverage": "covered-summary",
+      "prior_snapshot_version": null,
+      "version_drift": null
+    }
+  ],
+  "third_party_count": 26,
+  "post_fix_findings": {
+    "missing_in_notice": [
+      {
+        "name": "iniconfig",
+        "license": "MIT",
+        "role": "test-tooling",
+        "disposition": "excluded_from_notice: upstream pyabf test toolchain, not an agilent-raw runtime dependency; not shipped in agilent-raw wheel"
+      },
+      {
+        "name": "pluggy",
+        "license": "MIT",
+        "role": "test-tooling",
+        "disposition": "excluded_from_notice: upstream pyabf test toolchain, not an agilent-raw runtime dependency; not shipped in agilent-raw wheel"
+      },
+      {
+        "name": "Pygments",
+        "license": "BSD-2-Clause",
+        "role": "test-tooling",
+        "disposition": "excluded_from_notice: upstream pyabf test toolchain, not an agilent-raw runtime dependency; not shipped in agilent-raw wheel"
+      },
+      {
+        "name": "pytest",
+        "license": "MIT",
+        "role": "test-tooling",
+        "disposition": "excluded_from_notice: upstream pyabf test toolchain, not an agilent-raw runtime dependency; not shipped in agilent-raw wheel"
+      }
+    ],
+    "runtime_missing": [],
+    "copyleft": [
+      "rainbow-api"
+    ],
+    "version_drift_vs_offline_snapshot": [
+      {
+        "name": "contourpy",
+        "prior": "1.3.3",
+        "fresh": "1.4.0"
+      },
+      {
+        "name": "fonttools",
+        "prior": "4.68.0",
+        "fresh": "4.69.1"
+      },
+      {
+        "name": "lxml",
+        "prior": "6.1.3",
+        "fresh": "6.2.1"
+      },
+      {
+        "name": "matplotlib",
+        "prior": "3.11.0",
+        "fresh": "3.11.2"
+      },
+      {
+        "name": "numpy",
+        "prior": "1.26.4",
+        "fresh": "2.5.5"
+      },
+      {
+        "name": "packaging",
+        "prior": "26.3",
+        "fresh": "26.4"
+      },
+      {
+        "name": "pillow",
+        "prior": "10.4.0",
+        "fresh": "13.0.0"
+      },
+      {
+        "name": "pyparsing",
+        "prior": "3.3.3",
+        "fresh": "3.3.4"
+      }
+    ],
+    "test_tooling_not_in_notice": [
+      "iniconfig",
+      "pluggy",
+      "Pygments",
+      "pytest"
+    ],
+    "notice_resolved": [
+      "typing_extensions"
+    ]
+  },
+  "gap_notes": {
+    "typing-extensions": "Resolved: added to NOTICE psims/SQLAlchemy transitive summary. PSF-2.0, runtime dependency of SQLAlchemy in the psims chain, https://github.com/python/typing_extensions.",
+    "test_tooling": "pytest, iniconfig, pluggy, pygments enter the environment only because pyabf 2.3.8 declares pytest>=3.0.7 as a plain (non-extra) Requires-Dist. They are pyabf's upstream test toolchain, NOT agilent-raw runtime dependencies: not imported by the reader/validation path and not bundled into agilent-raw's wheel. Per project NOTICE policy they are not listed as project third-party notices; recorded here for traceability. Packaging smell to track upstream.",
+    "pillow_label": "Corrected in NOTICE to the fresh 13.0.0 LICENSE wording: MIT-CMU (HPND-family PIL license)."
+  },
+  "residual_actions": [
+    "Track upstream pyabf pytest-as-runtime-dep packaging smell; if pyabf moves pytest to an extra, the test-tooling chain drops out of a clean install.",
+    "Re-run this audit against the locked release versions before public redistribution; retain bundled LICENSE files for any shipped wheel.",
+    "If redistributing binary wheels, ship the matplotlib bundled-component notices (OFL-1.1 fonts, Qhull, FreeType dual, HarfBuzz, libraqm, CC0, etc.)."
+  ],
+  "blocking_assessment": {
+    "blocking_for_core_mit_distribution": false,
+    "copyleft_status": "Only rainbow-api (LGPL-3.0-or-later); external public-API use, not vendored; documented in NOTICE.",
+    "permissive_baseline": "All other runtime members are MIT/BSD/Apache-2.0/PSF/HPND-MIT-CMU/dual-permissive; no GPL/AGPL/strong copyleft in the runtime closure. lxml GPL test.py and pyabf pytest are test-only and not in the shipped runtime artifact."
+  },
+  "notice_changes_this_round": [
+    "Added typing-extensions 4.16.0 (PSF-2.0) to the psims/SQLAlchemy transitive summary in NOTICE.md, with upstream URL.",
+    "Corrected pillow entry to MIT-CMU (HPND-family PIL license), matching fresh pillow 13.0.0 bundled LICENSE.",
+    "pytest/iniconfig/pluggy/Pygments intentionally not added to NOTICE: pyabf upstream test toolchain, not a project runtime dependency."
+  ],
+  "audit_baseline": {
+    "start_head": "9a14151e2257ca1e1c17c35ada54c936294737b8",
+    "main_head_at_report": "f8e40b6e6714aa1e40036d7acf2af43b6da0edd2",
+    "note": "Concurrent benchmark/readers commits advanced Main; none touched packaging/NOTICE/audit. Deliverables uncommitted."
+  }
+}

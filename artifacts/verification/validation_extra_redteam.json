@@ -1,0 +1,174 @@
+{
+  "audit": "validation_extra_redteam",
+  "purpose": "Independent red-team check that the `validation` extra resolves the psims PSI controlled-vocabulary layer pyteomics needs to parse mzML on a clean runner, and that NOTICE provenance/license evidence stays consistent.",
+  "repo": "uniconvert-public",
+  "repo_path": "<workspace-root>/uniconvert-public",
+  "head_commit": "9a14151",
+  "generated_at": "2026-12-17T20:42:42+08:00",
+  "scope_constraints": {
+    "edited_by_this_audit": [
+      "tests/test_validation_extra_redteam.py",
+      "artifacts/verification/validation_extra_redteam.json",
+      "docs/VALIDATION_EXTRA_REDTEAM.md"
+    ],
+    "not_edited": [
+      "pyproject.toml",
+      "NOTICE.md",
+      ".github/workflows Main workflow",
+      "src/**",
+      "other tests"
+    ],
+    "commit": "none",
+    "remote_push": "none",
+    "xfail_or_skip_in_new_test": false,
+    "note": "pyproject.toml and NOTICE.md carry the packaging owner's uncommitted psims fix in the shared worktree; this audit read them only and did not revert, amend, or commit them."
+  },
+  "premise_and_negative_control": {
+    "mechanism": "pyteomics 5.0's mzML parser builds its PSI CV layer through psims. With psims absent, instantiating the reader raises PyteomicsError('Parsing PSI formats requires `psims`.'); a bare pyteomics install therefore cannot read back an exported mzML even though pyteomics is listed in the validation extra.",
+    "control_venv": "<scratch>/ve-no-psims",
+    "control_interpreter": "CPython 3.12.11, clean venv (no user site packages inherited)",
+    "control_installed": {
+      "pyteomics": "5.0.2",
+      "numpy": "2.5.5",
+      "lxml": "6.2.1"
+    },
+    "psims_present": false,
+    "observed_failure": {
+      "type": "PyteomicsError",
+      "message": "Pyteomics error, message: 'Parsing PSI formats requires `psims`.'",
+      "observed": true
+    },
+    "control_note": "numpy and lxml were added to reach the psims check itself; the control still deliberately excluded psims. This confirms the guard is load-bearing rather than cosmetic."
+  },
+  "static_test_suite": {
+    "file": "tests/test_validation_extra_redteam.py",
+    "runner": "pytest 9.2.0",
+    "cases": [
+      "test_validation_extra_declares_psims_at_least_1_4",
+      "test_validation_extra_keeps_reference_parsers",
+      "test_psims_is_not_a_core_dependency",
+      "test_notice_records_psims_provenance_and_license",
+      "test_notice_covers_every_validation_dependency",
+      "test_notice_psims_license_matches_upstream_classifier"
+    ],
+    "results": [
+      {
+        "environment": "shared worktree interpreter (user site)",
+        "python": "3.12.11",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "environment": "clean isolated venv",
+        "venv": "<scratch>/ve-rte",
+        "python": "3.12.11",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "clean_venv_e2e": {
+    "venv": "<scratch>/ve-rte",
+    "install_spec": ".[rainbow,lzf,validation]",
+    "install_mode": "editable (`pip install -e .[rainbow,lzf,validation]` from repo root)",
+    "install_exit_code": 0,
+    "install_log": "<scratch>/ve-rte-install.log",
+    "resolved_versions": {
+      "psims": "1.4.0",
+      "pyteomics": "5.0.2",
+      "pymzml": "2.6.1",
+      "pyabf": "2.3.8",
+      "rainbow-api": "1.10.0",
+      "python-lzf": "0.2.6",
+      "numpy": "2.5.5",
+      "lxml": "6.2.1",
+      "six": "1.17.0",
+      "SQLAlchemy": "2.1.10"
+    },
+    "psims_import": {
+      "ok": true,
+      "version": "1.4.0",
+      "license_classifier": "License :: OSI Approved :: Apache Software License"
+    },
+    "pyteomics_mzml_read": {
+      "reader": "pyteomics.mzml",
+      "artifact": "artifacts/verification/clean_clone_work/amber.mzML",
+      "artifact_exists": true,
+      "ok": true,
+      "scan_count": 500,
+      "peak_count": 103000,
+      "elapsed_seconds": 2.2922
+    },
+    "pymzml_mzml_read": {
+      "reader": "pymzml",
+      "artifact": "artifacts/verification/clean_clone_work/amber.mzML",
+      "ok": true,
+      "scan_count": 500
+    },
+    "baseline_compare": {
+      "baseline_report": "artifacts/verification/amber_evidence.json",
+      "baseline_scan_count": 500,
+      "baseline_peak_count": 103000,
+      "counts_match_baseline": true,
+      "artifact_size_note": "clean_clone_work/amber.mzML is 2,184,384 bytes; baseline record lists 2,184,378 bytes for the now-missing artifacts/verification/amber.mzML. Readback spectrum/peak counts match the baseline; the byte delta was not triaged in this audit."
+    },
+    "warnings_observed": [
+      "pyteomics/psims emitted 'term not found (MS:1000031)' and 'No index found and build_index_from_scratch is False'; readback still completed over all 500 scans. Treated as an offline CV-index note, not a read failure."
+    ]
+  },
+  "packaging_claims_checked": {
+    "validation_extra_specs": [
+      "pymzml>=2.6",
+      "pyteomics>=5.0",
+      "pyabf>=2.3",
+      "psims>=1.4"
+    ],
+    "psims_lower_bound": ">=1.4",
+    "psims_in_core_dependencies": false,
+    "core_dependencies": [
+      "numpy>=1.26,<3"
+    ],
+    "notice_psims_entry": "- psims 1.4.0: Apache-2.0 (validation only; supplies the PSI controlled-vocabulary layer that pyteomics requires to parse mzML), https://github.com/mobiusklein/psims. Its own transitive dependencies (lxml, six, SQLAlchemy, NumPy) retain their upstream licenses.",
+    "notice_covers_all_validation_packages": true,
+    "notice_license_matches_upstream_classifier": true
+  },
+  "full_suite_snapshot": {
+    "command": "python3 -m pytest tests/ -q",
+    "passed": 986,
+    "failed": 7,
+    "skipped": 9,
+    "failed_tests": [
+      "tests/test_convert_error_contract.py::test_writer_without_staging_file_classified_as_format_error[mzml]",
+      "tests/test_convert_error_contract.py::test_writer_without_staging_file_classified_as_format_error[abf]",
+      "tests/test_convert_error_contract.py::test_missing_stage_error_names_writer_and_paths",
+      "tests/test_convert_error_contract.py::test_abf_missing_staged_file_leaves_no_committed_sidecar",
+      "tests/test_darwin_static_portability.py::test_casefold_dir_variant_resolves[agilent_raw.readers.masshunter_rainbow]",
+      "tests/test_darwin_static_portability.py::test_casefold_dir_variant_resolves[agilent_raw.readers.masshunter_openaraw]",
+      "tests/test_docs_license.py::test_docs_do_not_claim_other_vendor_formats"
+    ],
+    "note": "These 7 failures were observed in the shared worktree where other agents are still fixing code. They are outside the validation-extra scope of this audit, were not reproduced against a clean checkout, and are not attributed to the psims guard. The 9 skips are pre-existing real-fixture/large-bundle skips, not pass evidence."
+  },
+  "open_items": [
+    "The psims>=1.4 declaration and NOTICE entry live in the packaging owner's uncommitted worktree changes; this audit did not commit them. Whether they land in Main is owned by that worker.",
+    "Byte-size delta between clean_clone_work/amber.mzML and the recorded baseline mzML was not investigated.",
+    "No wheel/sdist build or macOS runner execution was performed in this audit."
+  ],
+  "reproduce_commands": [
+    "# Static guard (shared interpreter or any clean env with pytest):",
+    "cd <workspace-root>/uniconvert-public",
+    "python -m pytest tests/test_validation_extra_redteam.py -v",
+    "",
+    "# Clean isolated venv E2E:",
+    "python3.12 -m venv <scratch>/ve-rte",
+    "<scratch>/ve-rte/bin/pip install -e '.[rainbow,lzf,validation]'",
+    "<scratch>/ve-rte/bin/python -c \"import psims, importlib.metadata as m; print(m.version('psims'))\"",
+    "<scratch>/ve-rte/bin/python -c \"from pyteomics import mzml; s=list(mzml.read('artifacts/verification/clean_clone_work/amber.mzML')); print(len(s), sum(len(x['m/z array']) for x in s))\"",
+    "",
+    "# Negative control (psims deliberately absent):",
+    "python3.12 -m venv <scratch>/ve-no-psims",
+    "<scratch>/ve-no-psims/bin/pip install pyteomics numpy lxml",
+    "<scratch>/ve-no-psims/bin/python -c \"from pyteomics import mzml; list(mzml.read('artifacts/verification/clean_clone_work/amber.mzML'))\""
+  ]
+}
