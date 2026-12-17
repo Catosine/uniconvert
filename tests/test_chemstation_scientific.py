@@ -704,12 +704,6 @@ def test_open_raw_directory_reaches_chemstation_legacy_reader() -> None:
         reader.close()
 
 
-@pytest.mark.xfail(
-    reason="ChemStation reader labels the recording source metadata "
-           "'source_file'; the manifest/test selector splits on "
-           "'native_file'. Standardize one key. See audit G3.",
-    strict=False,
-)
 @pytest.mark.real
 def test_source_recording_metadata_key_matches_manifest_selector() -> None:
     bundle = _require_yellow()

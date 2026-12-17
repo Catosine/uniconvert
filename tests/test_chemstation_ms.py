@@ -434,12 +434,15 @@ def test_directory_keeps_all_channels_by_default_with_filters():
         finally:
             reader.close()
 
-        # main_only drops the SIM companion.
+        # main_only drops the SIM companion, but the kept channel still
+        # carries its source label (G5).
         reader = ChemStationMSReader(bundle, main_only=True)
         try:
             assert reader.metadata.scan_count == 1
             assert reader.metadata.extra["channels"] == ["data.ms"]
-            assert list(reader)[0].metadata.get("source_file") is None
+            main_spec = list(reader)[0]
+            assert main_spec.metadata["source_file"] == "data.ms"
+            assert main_spec.metadata["native_file"] == "data.ms"
         finally:
             reader.close()
 
