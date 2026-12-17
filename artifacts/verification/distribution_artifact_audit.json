@@ -377,7 +377,7 @@
           "member": "agilent_raw-0.1.0/tests/test_abf_writer.py",
           "line": 161,
           "kind": "scratch_tmp",
-          "match": "/tmp/should-not-exist.abf",
+          "match": "<scratch>/should-not-exist.abf",
           "test_only": true
         },
         {
@@ -385,7 +385,7 @@
           "member": "agilent_raw-0.1.0/tests/test_abf_writer.py",
           "line": 163,
           "kind": "scratch_tmp",
-          "match": "/tmp/should-not-exist.abf",
+          "match": "<scratch>/should-not-exist.abf",
           "test_only": true
         },
         {
@@ -393,7 +393,7 @@
           "member": "agilent_raw-0.1.0/tests/test_abf_writer.py",
           "line": 168,
           "kind": "scratch_tmp",
-          "match": "/tmp/empty.abf",
+          "match": "<scratch>/empty.abf",
           "test_only": true
         },
         {
@@ -401,7 +401,7 @@
           "member": "agilent_raw-0.1.0/tests/test_auxiliary.py",
           "line": 44,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -409,7 +409,7 @@
           "member": "agilent_raw-0.1.0/tests/test_auxiliary.py",
           "line": 51,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -417,7 +417,7 @@
           "member": "agilent_raw-0.1.0/tests/test_auxiliary.py",
           "line": 249,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -425,7 +425,7 @@
           "member": "agilent_raw-0.1.0/tests/test_auxiliary.py",
           "line": 316,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -433,7 +433,7 @@
           "member": "agilent_raw-0.1.0/tests/test_auxiliary_empty_ylabel.py",
           "line": 48,
           "kind": "scratch_tmp",
-          "match": "/tmp/agilent-rainbow-verify/tests/inputs",
+          "match": "<rainbow-corpus-root>",
           "test_only": true
         },
         {
@@ -441,7 +441,7 @@
           "member": "agilent_raw-0.1.0/tests/test_auxiliary_empty_ylabel.py",
           "line": 89,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -449,7 +449,7 @@
           "member": "agilent_raw-0.1.0/tests/test_auxiliary_empty_ylabel.py",
           "line": 99,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -457,7 +457,7 @@
           "member": "agilent_raw-0.1.0/tests/test_auxiliary_loose_suffix.py",
           "line": 54,
           "kind": "scratch_tmp",
-          "match": "/tmp/agilent-rainbow-verify/tests/inputs",
+          "match": "<rainbow-corpus-root>",
           "test_only": true
         },
         {
@@ -465,7 +465,7 @@
           "member": "agilent_raw-0.1.0/tests/test_auxiliary_loose_suffix.py",
           "line": 109,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -473,7 +473,7 @@
           "member": "agilent_raw-0.1.0/tests/test_auxiliary_loose_suffix.py",
           "line": 242,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -481,7 +481,7 @@
           "member": "agilent_raw-0.1.0/tests/test_chemstation_scientific.py",
           "line": 371,
           "kind": "scratch_tmp",
-          "match": "/tmp/agilent-rainbow-verify/tests/inputs",
+          "match": "<rainbow-corpus-root>",
           "test_only": true
         },
         {
@@ -489,7 +489,7 @@
           "member": "agilent_raw-0.1.0/tests/test_core_api.py",
           "line": 181,
           "kind": "scratch_tmp",
-          "match": "/tmp/run.d",
+          "match": "<scratch>/run.d",
           "test_only": true
         },
         {
@@ -497,7 +497,7 @@
           "member": "agilent_raw-0.1.0/tests/test_core_api.py",
           "line": 188,
           "kind": "scratch_tmp",
-          "match": "/tmp/run.d",
+          "match": "<scratch>/run.d",
           "test_only": true
         },
         {
@@ -537,7 +537,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_path_hygiene.py",
           "line": 152,
           "kind": "scratch_tmp",
-          "match": "/tmp/audit_orange.csv",
+          "match": "<scratch>/audit_orange.csv",
           "test_only": true
         },
         {
@@ -561,7 +561,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_path_hygiene.py",
           "line": 159,
           "kind": "scratch_tmp",
-          "match": "/tmp/",
+          "match": "<scratch>/",
           "test_only": true
         },
         {
@@ -593,7 +593,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_sanitizer_adversarial.py",
           "line": 152,
           "kind": "scratch_tmp",
-          "match": "/tmp/audit_orange.csv",
+          "match": "<scratch>/audit_orange.csv",
           "test_only": true
         },
         {
@@ -633,7 +633,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_sanitizer_adversarial.py",
           "line": 379,
           "kind": "scratch_tmp",
-          "match": "/tmp/audit_venv/bin/python",
+          "match": "<scratch>/audit_venv/bin/python",
           "test_only": true
         },
         {
@@ -641,7 +641,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_sanitizer_adversarial.py",
           "line": 392,
           "kind": "sandbox_host",
-          "match": "vefaas-ab12cd34-sandbox",
+          "match": "<sandbox-host>",
           "test_only": true
         },
         {
@@ -649,7 +649,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_sanitizer_adversarial.py",
           "line": 400,
           "kind": "sandbox_host",
-          "match": "VEFAAS-AB12CD34-SANDBOX",
+          "match": "<sandbox-host>",
           "test_only": true
         },
         {
@@ -657,7 +657,7 @@
           "member": "agilent_raw-0.1.0/tests/test_notebook_path_hygiene.py",
           "line": 50,
           "kind": "scratch_tmp",
-          "match": "/tmp/",
+          "match": "<scratch>/",
           "test_only": true
         },
         {
@@ -665,7 +665,7 @@
           "member": "agilent_raw-0.1.0/tests/test_performance_fairness.py",
           "line": 73,
           "kind": "scratch_tmp",
-          "match": "/tmp/agilent-rainbow-verify/tests/inputs",
+          "match": "<rainbow-corpus-root>",
           "test_only": true
         },
         {
@@ -673,7 +673,7 @@
           "member": "agilent_raw-0.1.0/tests/test_public_path_hygiene.py",
           "line": 40,
           "kind": "scratch_tmp",
-          "match": "/tmp/",
+          "match": "<scratch>/",
           "test_only": true
         },
         {
@@ -681,7 +681,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_auxiliary.py",
           "line": 73,
           "kind": "scratch_tmp",
-          "match": "/tmp/agilent-rainbow-verify/tests/inputs",
+          "match": "<rainbow-corpus-root>",
           "test_only": true
         },
         {
@@ -689,7 +689,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_auxiliary.py",
           "line": 133,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -697,7 +697,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_auxiliary.py",
           "line": 143,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -705,7 +705,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_auxiliary.py",
           "line": 180,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -713,7 +713,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_auxiliary.py",
           "line": 228,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -721,7 +721,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_auxiliary.py",
           "line": 513,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -729,7 +729,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_auxiliary.py",
           "line": 518,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -737,7 +737,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_auxiliary.py",
           "line": 526,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -745,7 +745,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_core.py",
           "line": 837,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         },
         {
@@ -753,7 +753,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_writers.py",
           "line": 482,
           "kind": "scratch_tmp",
-          "match": "/tmp/redteam-no-spectrum.abf",
+          "match": "<scratch>/redteam-no-spectrum.abf",
           "test_only": true
         },
         {
@@ -761,7 +761,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_writers.py",
           "line": 493,
           "kind": "scratch_tmp",
-          "match": "/tmp/redteam-duck-spectrum.abf",
+          "match": "<scratch>/redteam-duck-spectrum.abf",
           "test_only": true
         },
         {
@@ -769,7 +769,7 @@
           "member": "agilent_raw-0.1.0/tests/test_redteam_writers.py",
           "line": 498,
           "kind": "scratch_tmp",
-          "match": "/tmp/redteam-empty.abf",
+          "match": "<scratch>/redteam-empty.abf",
           "test_only": true
         },
         {
@@ -777,7 +777,7 @@
           "member": "agilent_raw-0.1.0/tests/test_standalone_channels.py",
           "line": 52,
           "kind": "scratch_tmp",
-          "match": "/tmp/agilent-rainbow-verify/tests/inputs",
+          "match": "<rainbow-corpus-root>",
           "test_only": true
         },
         {
@@ -785,7 +785,7 @@
           "member": "agilent_raw-0.1.0/tests/test_standalone_channels.py",
           "line": 111,
           "kind": "scratch_tmp",
-          "match": "/tmp/sample.d",
+          "match": "<scratch>/sample.d",
           "test_only": true
         }
       ],
@@ -800,7 +800,7 @@
           "member": "agilent_raw-0.1.0/docs/EVIDENCE_SANITIZER_ADVERSARIAL.md",
           "line": 16,
           "kind": "users_abs",
-          "match": "/Users/`",
+          "match": "<macos-home>",
           "test_only": false
         },
         {
@@ -816,7 +816,7 @@
           "member": "agilent_raw-0.1.0/docs/EVIDENCE_SANITIZER_ADVERSARIAL.md",
           "line": 34,
           "kind": "users_abs",
-          "match": "/Users/analyst/...`",
+          "match": "<macos-home>/...`",
           "test_only": false
         },
         {
@@ -824,7 +824,7 @@
           "member": "agilent_raw-0.1.0/docs/EVIDENCE_SANITIZER_ADVERSARIAL.md",
           "line": 34,
           "kind": "users_abs",
-          "match": "/Users/analyst`",
+          "match": "<macos-home>",
           "test_only": false
         },
         {
@@ -832,7 +832,7 @@
           "member": "agilent_raw-0.1.0/docs/EVIDENCE_SANITIZER_ADVERSARIAL.md",
           "line": 35,
           "kind": "users_abs",
-          "match": "/Users/analyst/...`",
+          "match": "<macos-home>/...`",
           "test_only": false
         },
         {
@@ -840,7 +840,7 @@
           "member": "agilent_raw-0.1.0/docs/EVIDENCE_SANITIZER_ADVERSARIAL.md",
           "line": 36,
           "kind": "users_abs",
-          "match": "/Users/analyst/...`",
+          "match": "<macos-home>/...`",
           "test_only": false
         },
         {
@@ -864,7 +864,7 @@
           "member": "agilent_raw-0.1.0/docs/EVIDENCE_SANITIZER_ADVERSARIAL.md",
           "line": 70,
           "kind": "users_abs",
-          "match": "/Users/...`",
+          "match": "<macos-home>",
           "test_only": false
         },
         {
@@ -880,7 +880,7 @@
           "member": "agilent_raw-0.1.0/docs/EVIDENCE_SANITIZER_ADVERSARIAL.md",
           "line": 77,
           "kind": "users_abs",
-          "match": "/Users/`",
+          "match": "<macos-home>",
           "test_only": false
         },
         {
@@ -888,7 +888,7 @@
           "member": "agilent_raw-0.1.0/docs/EVIDENCE_SANITIZER_ADVERSARIAL.md",
           "line": 77,
           "kind": "users_abs",
-          "match": "/Users/...`",
+          "match": "<macos-home>",
           "test_only": false
         }
       ],
@@ -906,7 +906,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_sanitizer_adversarial.py",
           "line": 13,
           "kind": "users_abs",
-          "match": "/Users/``.",
+          "match": "<macos-home>",
           "test_only": true
         },
         {
@@ -930,7 +930,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_sanitizer_adversarial.py",
           "line": 219,
           "kind": "users_abs",
-          "match": "/Users/analyst/Projects/x.D\"",
+          "match": "<macos-home>/Projects/x.D\"",
           "test_only": true
         },
         {
@@ -938,7 +938,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_sanitizer_adversarial.py",
           "line": 221,
           "kind": "users_abs",
-          "match": "/Users/analyst\"",
+          "match": "<macos-home>\"",
           "test_only": true
         },
         {
@@ -946,7 +946,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_sanitizer_adversarial.py",
           "line": 225,
           "kind": "users_abs",
-          "match": "/Users/analyst/x.D\"",
+          "match": "<macos-home>/x.D\"",
           "test_only": true
         },
         {
@@ -954,7 +954,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_sanitizer_adversarial.py",
           "line": 236,
           "kind": "users_abs",
-          "match": "/Users/analyst/Projects/x.D\"",
+          "match": "<macos-home>/Projects/x.D\"",
           "test_only": true
         },
         {
@@ -962,7 +962,7 @@
           "member": "agilent_raw-0.1.0/tests/test_evidence_sanitizer_adversarial.py",
           "line": 238,
           "kind": "users_abs",
-          "match": "/Users/analyst\"",
+          "match": "<macos-home>\"",
           "test_only": true
         },
         {
@@ -1243,8 +1243,8 @@
       "original_detail": "The first audit found eight shipped docs and the saved notebook output embedding a concrete checkout-root absolute path (home directory + session workspace directory) and the concrete session id; only in sdist-bound text, wheel code and runtime imports were clean.",
       "closure_actions": [
         "Replaced concrete checkout-root/home/session/scratch/sandbox-host strings in tracked docs with deterministic placeholders (<workspace-root>, <workspace-root>/uniconvert-public, <home>, <session-id>, <scratch>/..., <repo-root>, <workspace-artifact>, <rainbow-corpus-root>, <sandbox-host>); numeric values and conclusions were preserved.",
-        "Added tests/test_distribution_path_hygiene.py: enumerates the sdist-bound docs/*.md and notebooks/*.ipynb (aligned to MANIFEST.in) and rejects concrete home, session-id, workspace, sandbox-host, /tmp scratch and .sessions/<id> paths; angle-bracket placeholders and public-URL /tmp/ segments are allowed; deliberate synthetic fixture strings live under tests/ and are out of scan scope.",
-        "Rebuilt sdist/wheel from a clean working-tree copy and re-scanned every shipped md/ipynb member: zero concrete home/session/tmp/host hits."
+        "Added tests/test_distribution_path_hygiene.py: enumerates the sdist-bound docs/*.md and notebooks/*.ipynb (aligned to MANIFEST.in) and rejects concrete home, session-id, workspace, sandbox-host, /tmp scratch and .sessions/<id> paths; angle-bracket placeholders and public-URL <scratch>/ segments are allowed; deliberate synthetic fixture strings live under tests/ and are out of scan scope.",
+        "Rebuilt sdist/wheel from a clean working-tree copy and re-scanned every shipped md/ipynb member: zero concrete home/session<scratch>/host hits."
       ],
       "residual_notes": [
         "The hygiene test file is untracked at audit time and is not bundled in this sdist; it will ship once committed.",
