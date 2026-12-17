@@ -102,6 +102,22 @@ def _esc(value: Any) -> str:
     return escape(str(value), {'"': "&quot;"})
 
 
+def _portable_source_location(path: Path) -> str:
+    """Return a stable, non-absolute directory reference for ``sourceFile``.
+
+    The mzML ``location`` attribute must not embed a checkout/home absolute
+    path: exports produced from the same input bundle checked out under two
+    different roots must stay byte-identical. A source supplied relatively
+    keeps its POSIX parent; an absolute source is reduced to the neutral
+    relative URI ``./``. The source bundle itself is still identified by the
+    ``name`` attribute, which this helper does not touch.
+    """
+    if not path.is_absolute():
+        parent = path.parent.as_posix()
+        return parent if parent not in ("", ".") else "./"
+    return "./"
+
+
 def _fmt_float(value: float) -> str:
     return repr(float(value))
 
@@ -283,7 +299,7 @@ class _MzmlWriter:
 
         if source_path is not None:
             path = Path(str(source_path))
-            location = str(path.parent) if str(path.parent) not in ("", ".") else "./"
+            location = _portable_source_location(path)
             parts.append("    <sourceFileList count=\"1\">\n")
             parts.append(
                 f'      <sourceFile id="sf1" name="{_esc(path.name)}" '
@@ -641,7 +657,9 @@ def write_mzml(
             friends). Consumed one at a time.
         output: Filesystem path or a writable binary stream. A caller-owned
             stream is flushed but never closed.
-        source: Optional source file path recorded in ``sourceFileList``.
+        source: Optional source file path recorded in ``sourceFileList``. Only the
+            source name is preserved verbatim; the directory is written as a
+            stable relative URI so exports do not depend on the checkout root.
         metadata: Optional ``RunMetadata``-like object or mapping; recognised
             keys: ``source``, ``instrument``, ``acquisition_time``.
         compression: ``"zlib"`` or ``"none"``.
