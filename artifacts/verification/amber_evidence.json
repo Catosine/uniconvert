@@ -17,6 +17,6 @@
   "mzml_spectra_written": 500,
   "mzml_spectra_read_back": 500,
   "mzml_peaks_read_back": 103000,
-  "elapsed_seconds": 5.38149548399997,
+  "elapsed_seconds": 4.408126945000049,
   "scope_note": "These checks prove fixture identity, adapter transparency, and lossless mzML conversion. Vendor-instrument accuracy is assessed separately using upstream Agilent BioConfirm ground-truth tests; this script alone does not prove scientific correctness for every Agilent variant."
 }

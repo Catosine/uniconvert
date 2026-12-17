@@ -66,14 +66,14 @@ PYTHONPATH=src python3 -m pytest -v tests/test_linux_compat.py
 ### 结果
 
 > 计数口径：套件通过 / 失败数量以集成者最终复跑回填的
-> `logs/integration_latest.log` 为准；本节以下为 2026-12-17 开发窗口内的
+> `logs/acceptance_full_suite_20261217.log` 为准；本节以下为 2026-12-17 开发窗口内的
 > **历史快照**，不复用为当前状态，复跑后以最新日志与 `docs/TROUBLESHOOTING.md`
 > 阻断台账为准。
 
 - 归属套件 `tests/test_linux_compat.py`：历史快照见 `logs/linux_compat_20261217_174510.log`。
 - 全量套件历史快照：`logs/full_suite_20261217_174406.log`（早期 125 passed / 8 failed
   的快照记录，失败位于并行开发中的 reader/CLI 模块，非 Linux 平台兼容问题）。
-  最新通过 / 失败计数见 `logs/integration_latest.log`，不在本文固化数字。
+  最新通过 / 失败计数见 `logs/acceptance_full_suite_20261217.log`，不在本文固化数字。
 
 ## 4. Linux 行为约定（供 reader/writer 实现参考）
 

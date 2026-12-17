@@ -10,7 +10,7 @@
 
 | 方向 | 内容 |
 | --- | --- |
-| 读取 | ChemStation legacy `.ms` / `MSD1.MS`；MassHunter `.d/AcqData`；`.ch` 等非 MS 色谱通道 |
+| 读取 | ChemStation legacy `.ms` / `MSD1.MS`；MassHunter `.d/AcqData`；目录内或独立 `.ch` / `.uv` 等非 MS 色谱通道；无 MS payload 的 DAD-only AcqData |
 | 转换输出 | mzML；MS1 / MS2 / MGF / MSP / CSV 峰表；ABF1 色谱通道导出 |
 | 调用方式 | Python API 或命令行；流式逐条读取与写出，不整批载入内存 |
 
@@ -76,22 +76,43 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 | --- | --- |
 | ChemStation `.ms` / `MSD1.MS` | mzML、MS1、MS2、MGF、MSP、CSV |
 | MassHunter `.d/AcqData`（OpenARaw 优先，rainbow 兜底） | mzML、MS1、MS2、MGF、MSP、CSV |
-| `.ch` / UV / FLD / FID / CAD / ELSD / RID 色谱通道 | ABF1（通道或派生 TIC） |
+| 目录内或独立 `.ch` / `.uv`；UV / FLD / FID / CAD / ELSD / RID；DAD-only AcqData | ABF1（通道或派生 TIC，signed-int16 量化；严格模式不重采样，显式 `resample=True` 才线性插值） |
 
 ## 如何验收
 
-1. 运行测试套件：
+1. 公开分支不携带权利未决的真实 `.D` 或派生信号。需要真实样本测试时，从固定上游 commit 下载并逐文件校验 SHA-256；文件进入 gitignored 的 `tests/fixtures/`：
 
    ```bash
-   PYTHONPATH=src python3 -m pytest tests/ -q -m "not external and not slow"
+   python scripts/fetch_rainbow_fixtures.py --fixtures amber orange copper gold
    ```
 
-   通过 / 失败计数以集成者最终复跑回填的 `logs/integration_latest.log` 为准；本 README 不固化任何快照计数，历史快照日志仅作追溯。
+   不下载也可以运行默认单元测试，但对应真实 fixture 用例会明确 skip；合成样本不得被表述成真实样本通过。
 
-2. 真实采集比对以 `tests/golden_manifest.json` 为基准，参考值来自独立的 rainbow 1.10.0 读取结果；外部大包默认跳过，按清单环境变量定位。
-3. 已留存的单次无损转换证据：`artifacts/verification/amber_evidence.json`（amber.D，500 张谱图、103000 个峰；适配器与 rainbow 逐点一致，mzML 往返经 pyteomics 读回逐点一致；Linux x86_64、Python 3.12.11，记录于 2026-12-17）。该证据只证明该切片上的夹具一致性与无损转换，**不证明覆盖所有 Agilent 变体的科学正确性**。
+2. 运行同一默认全套，或运行带稳定日志原子落盘与独立证据核对的 wrapper：
+
+   ```bash
+   PYTHONPATH=src python3 -m pytest tests/ -q
+   bash scripts/run_acceptance.sh
+   ```
+
+   最终通过 / 失败 / 跳过计数与 HEAD 记录在 `docs/CEO_ACCEPTANCE.md`，完整日志为 `logs/acceptance_full_suite_20261217.log`。
+
+3. 外部全语料扩展套件（包括 green 四通道 587,680 条记录，不是缺失样本跳过）：
+
+   ```bash
+   PYTHONPATH=src \
+     AGILENT_RAW_SAMPLE_ROOT=/path/to/rainbow/tests/inputs \
+     AGILENT_RAW_SAMPLE_INCLUDE_ALL=1 \
+     python3 -m pytest tests/test_real_samples.py -q -ra
+   ```
+
+4. `notebooks/quickstart.ipynb` 默认在无 fixture 时使用明确标注的合成数据，保证 clean clone 可执行；设置 `AGILENT_RAW_NOTEBOOK_FETCH=1` 才会调用上述下载器。公开 Notebook 不嵌入真实谱图，真实路径由独立测试和 JSON 证据验收。
+
+5. amber 证据为 500 张谱、103,000 个峰，适配器与 rainbow 逐点一致，mzML 经 pyteomics 回读一致。该证据只证明此切片的适配器透明度与 mzML 保真，**不证明所有 Agilent 变体的仪器科学正确性**。
 
 ## 当前状态
+
+测试代码 HEAD：`0292c5dff157c6cb2af7ab0c31b166d1acd2f9de`。Linux 默认全套：**941 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**；真实样本 include-all 扩展：**15 passed / 0 failed / 0 skipped**。详细证据见 `docs/CEO_ACCEPTANCE.md`。
 
 能力按四个层次标注，避免把“已写代码”说成“已验证”：
 
@@ -102,7 +123,7 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 | 记录性实测 | 对真实采集做过独立比对，证据留存可查 |
 | CI 待验 | 流程已在 CI 配置中定义，但本环境尚未实际跑通 |
 
-已知边界与当前未通过项见 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。macOS 矩阵已写入 CI，但本环境只在 Linux 上实跑过；在 macOS 实际通过之前，不表述为“macOS 已验证”。性能方面仅有流式内存边界的兼容检查，没有厂商规模基准，不提供任何提速倍数宣传。
+科学边界与发布阻断见 [docs/BLOCKERS.md](docs/BLOCKERS.md) 和 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。macOS 矩阵已写入 CI，但本环境只在 Linux 上实跑过；在 macOS 实际通过之前，不表述为“macOS 已验证”。性能没有 100× 或普遍提速证据；冷缓存与 msconvert 对比未测。OpenARaw 在现有 MassHunter 变体上未成功解码，实际可用回退是 rainbow。
 
 ## 文档索引
 
@@ -113,4 +134,5 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 ## 许可证与来源
 
 - 本项目原创源码：MIT License，见 [LICENSE](LICENSE)。
-- 可选后端与测试夹具的第三方许可、来源与免责声明见 [NOTICE.md](NOTICE.md)：OpenARaw（Apache-2.0）、rainbow-api 上游源码（LGPL-3.0-or-later）、NumPy（BSD-3-Clause）；测试夹具**数据**未取得单独许可授权，再分发状态以 NOTICE.md 记录为准。验证工具 pymzML / pyteomics / pyabf 仅用于校验，不是核心运行依赖。
+- 可选后端与验证工具的许可和来源见 [NOTICE.md](NOTICE.md)：OpenARaw（Apache-2.0）、rainbow-api 上游源码（LGPL-3.0-or-later）、NumPy（BSD-3-Clause）；pymzML / pyteomics / pyabf 仅用于校验，不是核心运行依赖。
+- 真实测量数据不因上游源码许可证而自动获得再分发权。公开树只保留下载器、校验清单和说明；本地真实样本、派生信号与临时输出均 gitignore。B34 只有在公开分支及全部历史完成清理、且干净克隆按文档下载并复验后才能关闭。

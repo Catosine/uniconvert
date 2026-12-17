@@ -62,23 +62,24 @@ CI 日常任务只跑入库夹具；外部大样本由手动触发的 `large-cor
 
 样本缺失或可选依赖缺失时，对应用例**跳过并给出原因**，不会用合成谱图顶替；比对失败则如实报错。参考值来自独立的 rainbow 1.10.0 读取结果，容差与字段见清单。
 
-## 当前已知未通过项（Alpha 开发快照，集成阶段）
+## 当前验收状态与未覆盖边界（Alpha 开发快照）
 
-套件尚未全绿。当前未通过类别（不固化计数，数量以最终复跑为准）：
+最终同一默认全套的通过 / 失败 / 跳过计数与测试 HEAD 以
+`docs/CEO_ACCEPTANCE.md` 为准；原子落盘的完整日志是
+`logs/acceptance_full_suite_20261217.log`。早期 `integration_latest.log`、
+`full_suite_20261217_174406.log` 和 `linux_compat_*.log` 仅用于追溯，不能当作当前结果。
 
-- 部分真实采集与 rainbow 参考值的逐点比对（m/z、强度等）尚未对齐；
-- 个别二进制边界 / 畸形输入的拒绝路径与打包检查用例未通过；
-- mzML 写出的时间戳格式有 1 项用例未通过。
-
-最新通过 / 失败计数以集成者最终复跑回填的 `logs/integration_latest.log` 为准；
-`logs/full_suite_20261217_174406.log`、`logs/linux_compat_*.log` 仅为 2026-12-17
-开发窗口的历史快照，不作为当前状态。复跑命令：
+复跑命令：
 
 ```bash
-PYTHONPATH=src python3 -m pytest tests/ -q -m "not external and not slow"
+PYTHONPATH=src python3 -m pytest tests/ -q
+bash scripts/run_acceptance.sh
 ```
 
-在上述比对通过之前，文档与对外表述不得把对应样本称为“已验证无损转换”。
+工程回归通过不等于所有科学校验边界都已解除：macOS 尚无实际 runner 证据；
+B34 仍需清理公开历史并完成 clean-clone 下载复验；OpenARaw 对现有 MassHunter
+变体未成功解码；100×、冷缓存和 msconvert 对比未测；ABF1 的 signed-int16
+量化与可选线性插值均为 lossy，不得称为原始强度或无损导出。
 
 ### 已留存的记录性证据
 

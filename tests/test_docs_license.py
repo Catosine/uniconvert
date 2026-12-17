@@ -470,14 +470,12 @@ def test_top_level_readme_declares_alpha_snapshot_not_stable() -> None:
     )
 
 
-def test_status_docs_defer_counts_to_canonical_integration_log() -> None:
-    """Suite pass/fail counts must not be frozen as current status in the
-    reader-facing docs; the canonical latest run is logs/integration_latest.log."""
+def test_status_docs_point_to_stable_acceptance_log() -> None:
+    """Status documents must use the atomically written stable acceptance log."""
     for path in (README, LINUX_DOC, TROUBLESHOOTING):
         text = _read(path)
-        assert "integration_latest.log" in text, (
-            f"{path.name}: must point to logs/integration_latest.log as the "
-            "canonical source for current suite counts"
+        assert "acceptance_full_suite_20261217.log" in text, (
+            f"{path.name}: must point to the stable acceptance log for current counts"
         )
 
 

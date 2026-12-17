@@ -1,115 +1,77 @@
 # Changelog
 
-All notable changes to `agilent-raw` are recorded here. The project follows
-Semantic Versioning; entries are grouped as Added / Changed / Known gaps.
-
 ## [Unreleased] — 0.1.0 Alpha development snapshot (2026-12-17)
 
-**Status: pre-release development snapshot.** No tag, GitHub release, or
-package-index upload exists. The routine test suite is **not all green**; open
-decoder, red-team and documentation gaps are tracked in
-[`docs/BLOCKERS.md`](docs/BLOCKERS.md) and are not claimed as fixed here.
+**Status:** Alpha development snapshot, not a stable release. Tested code HEAD:
+`0292c5dff157c6cb2af7ab0c31b166d1acd2f9de`. The final Linux default suite is **941 passed / 0 failed /
+5 skipped / 0 xfailed / 0 xpassed**; canonical evidence is
+`logs/acceptance_full_suite_20261217.log` and `docs/CEO_ACCEPTANCE.md`.
 
 ### Added
 
-- PEP 517 build configuration (`pyproject.toml`) with a `src/` layout and
-  setuptools backend; package discovered under `src/agilent_raw`.
-- Core runtime dependency: `numpy>=1.26,<3`. Python floor: `>=3.10` for the
-  core legacy ChemStation self-built path, data model, writers and CLI.
-- Optional extras:
-  - `masshunter`: `openaraw>=2.0` (Apache-2.0 wheel), plus `rainbow-api>=1.10`
-    on Python 3.11+ only.
-  - `rainbow`: `rainbow-api>=1.10`, conditional on
-    `python_version >= "3.11"` (upstream rainbow-api 1.10 itself requires
-    Python 3.11; the core package remains installable on 3.10).
-  - `lzf`: `python-lzf` for LZF-compressed `MSProfile.bin` profile segments.
-  - `validation`: `pymzml>=2.6`, `pyteomics>=5.0`, `pyabf>=2.3` — reference
-    parsers for round-trip validation only, not core runtime dependencies.
-  - `notebook`: the `validation` extras plus `jupyter>=1.0`,
-    `nbconvert>=7.0`, `matplotlib>=3.6` for `notebooks/quickstart.ipynb`.
-  - `all`: convenience aggregate of the extras above.
-- Console script `agilent-raw = agilent_raw.cli:main`; equivalent module
-  entry `python -m agilent_raw`.
-- `LICENSE` and `NOTICE.md` carried into wheel dist-info and sdist; the
-  `tests/fixtures/README.md` provenance note ships in the sdist.
-- Distribution exclusions: `.research/`, `tests/data/`, generated
-  `artifacts/`, `benchmarks/`, logs, caches, generated egg-info metadata and
-  fixture binary payloads are not packaged.
-- `tests/test_packaging.py`: static checks for metadata, Python floor,
-  optional-dependency markers, entry point, notice files and manifest
-  exclusions.
+- Pure Python/NumPy ChemStation legacy MS reader; MassHunter AcqData adapter
+  with optional OpenARaw and working rainbow fallback.
+- Directory and standalone `.ch`/`.uv` auxiliary-channel reading, including
+  exact target-channel selection and DAD-only AcqData routing.
+- mzML, MS1, MS2, MGF, MSP and CSV writers; independent pyteomics/pymzML
+  readback evidence, native empty-scan preservation and MS-level boundaries.
+- ABF1 chromatogram/TIC export with strict uniform-grid validation and explicit
+  `resample=True` interpolation. Both modes disclose signed-int16 quantization
+  as lossy/non-raw; sidecars carry grid, scaling, clipping and quantization data.
+- Executable quickstart Notebook with offline synthetic fallback and opt-in
+  real-fixture download; committed outputs contain no embedded real PNG.
+- `scripts/fetch_rainbow_fixtures.py`: pinned-commit, SHA-256-verified opt-in
+  downloads into gitignored `tests/fixtures/`.
+- Public archive guards preventing unresolved raw fixtures, derived signals and
+  embedded real plots from entering the public tree.
+- `scripts/run_acceptance.sh`: complete-suite temporary log, atomic stable-log
+  placement, then independent report/log count verification.
+- src-layout/setuptools packaging, console entry point, optional extras,
+  Linux/macOS CI configuration and MIT/NOTICE files.
 
-### Changed
+### Changed and fixed
 
-- Release note (`docs/RELEASE.md`) reconciled with the checked-in notebook:
-  the quickstart notebook is included in the sdist and the `notebook` extra
-  installs its runtime and validation stack.
-- Fixture-data wording aligned with `NOTICE.md`: the rainbow upstream
-  *source code* is LGPL-3.0-or-later, but no separate license grant for the
-  fixture *data* was found; data redistribution must not be inferred from the
-  source license, and the fixture binaries are excluded from built
-  distributions pending redistribution review.
-- Provenance audit (B34, 2026-12-17): reviewed the rainbow upstream license
-  files (`COPYING` GPLv3, `COPYING.LESSER` LGPL-3.0) and README; they scope to
-  the library source code, and no data-license grant for the bundled Agilent
-  acquisitions was located. Wheel/sdist exclude fixture binaries; external
-  validation stays opt-in through `AGILENT_RAW_SAMPLE_ROOT` /
-  `AGILENT_RAW_TEST_BUNDLE` and the gitignored `tests/data/` directory.
+- Preserved ChemStation descending-axis intensities by stable synchronized
+  sorting, mixed Scan/SIM streams, per-source channel selection and silver's
+  three native `-1` intensities.
+- MassHunter centroid/profile selection no longer duplicates scans; corrupt
+  native payloads raise classified errors rather than silently changing channel.
+- mzML writer validates public numeric schema, preserves legal empty scans,
+  backfills counts on non-seekable streams and emits valid activation metadata.
+- Convert classifies failures, closes readers, cleans partials, forwards run
+  metadata to text writers and atomically pairs ABF sidecars with final names.
+- Decode benchmarks record actual delegate backends and source bytes; invalid
+  cold-cache runs have null timings; same-backend and cross-peak-basis ratios
+  are not comparable; RSS provenance is explicit.
+- Acceptance tests no longer require a permanent failure statement or compare
+  current reports with the historical 785/1/9 snapshot.
+- B01–B33, B35 and B37 are closed by integrated commits and ordinary passing
+  tests; see `docs/BLOCKERS.md` for per-row commits and evidence.
 
-### Resolved in integration commits
+### Verification
 
-The documentation/license, notebook-statement, benchmark-note, release-evidence,
-smoke-ignore and auxiliary-channel blockers below closed on the integrated
-commits listed in [`docs/BLOCKERS.md`](docs/BLOCKERS.md); they are not open
-gaps in this snapshot:
+- Default suite: **941 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**.
+- Full real-sample extension with `AGILENT_RAW_SAMPLE_INCLUDE_ALL=1`:
+  **15 passed / 0 failed / 0 skipped**, including green's four SIM/monitoring
+  channels and 587,680 total records.
+- Five-sample real-output evidence: 25 exports ok, 5 expected format boundaries,
+  0 blocked, 0 findings.
+- Seven-variant audit: 7/7 readers, 7/7 dual-reader mzML matches; MS1 6 matches
+  plus one correct MS2 rejection; ABF 4 quantized matches plus 3 strict
+  non-uniform rejections, 0 errors.
+- Notebook implementation and independent acceptance: 14 passed.
+- Benchmark groups: 57 passed, 1 intentional large-bundle skip, 0 xfail/xpass.
+- Wheel/sdist build and isolated install/import/CLI smoke passed.
 
-- `B21` README fixture-data wording — closed `68ae480`.
-- `B22` NOTICE `python-lzf` entry — closed `68ae480`.
-- `B23` notebook shipping statement reconciled — closed `68ae480`.
-- `B24` benchmark-directory note corrected — closed `68ae480`.
-- `B25` RELEASE verification evidence filled — closed `68ae480`.
-- `B26` smoke virtualenvs (`.venv-smoke/`, `.venv-sdist/`) git-ignored —
-  closed `68ae480`.
-- `B27` bulk source/test/doc/CI/packaging/notebook/benchmark archive landed —
-  integrated `68ae480`; a final clean-tree check remains a release gate.
-- `B28` auxiliary empty wavelength labels — closed `9a3e248`, `7040708`.
+### Open release boundaries
 
-### Currently open
-
-Open decoder, writer, red-team, benchmark and legal rows are tracked in
-[`docs/BLOCKERS.md`](docs/BLOCKERS.md) with their owners and evidence; this
-changelog does not duplicate that ledger or claim any of them fixed.
-
-- `B34` — fixture measurement-data redistribution rights are unconfirmed.
-  Built artifacts exclude the binaries, but the fixtures are already tracked
-  in git history; history removal/replacement and any public redistribution
-  are main-Agent/CEO decisions. The packaging worker does not rewrite history,
-  push, or force-push. Do not describe the fixture data as LGPL or authorized.
-- Remaining open engineering rows (`B02`–`B14`, `B16`–`B18`, `B20`, `B29`–`B33`
-  and any newer entry) stay with their respective owners; see the ledger for
-  current state and failing evidence.
-
-### Verification snapshot
-
-Captured on Linux x86_64, Python 3.12.11. Reproducible commands are in
-`docs/RELEASE.md` §5.
-
-- `python -m build`: wheel and sdist built successfully.
-- Isolated wheel install smoke: `agilent-raw 0.1.0` + NumPy installed in a
-  fresh venv; no optional backend pulled into the core install.
-- Isolated sdist install smoke: imports `0.1.0`; console entry point runs.
-- `agilent-raw --help` and `python -m agilent_raw --help` both exit 0;
-  `agilent-raw formats` lists the seven registered formats.
-- `tests/test_packaging.py`: 21 passed (static packaging/metadata/manifest
-  checks; does not build artifacts itself).
-- Full routine suite (`-m "not external and not slow"`): **not all green** in
-  this parallel-development snapshot; counts and the failing set move between
-  runs. Current open rows and their evidence are in `docs/BLOCKERS.md`; the
-  latest captured full-suite log is referenced from `docs/CEO_ACCEPTANCE.md`.
-  Remaining failures are not masked as passes.
-
-### Release boundaries
-
-- No remote push and no PyPI upload were performed from this worker.
-- Public release, tagging and any redistribution of fixture data require
-  separate maintainer review.
+- **B34:** branch-tip cleanup is prepared, but the public branch and all history
+  must be purged of unresolved measurement data, derived signals and historical
+  real Notebook plots, then verified from a clean clone after documented
+  download. The maintainer will rebuild history; wheel/sdist exclusion alone is
+  not closure.
+- **B36:** no real macOS runner/job evidence. The CI YAML matrix is not a pass.
+- OpenARaw did not decode the available MassHunter variants; rainbow is the
+  working fallback. Same-backend agreement is not independent instrument truth.
+- No 100× or general speed-up claim, no cold-cache measurement and no msconvert
+  comparison. ABF2 and spectrum-to-ABF conversion are unsupported.

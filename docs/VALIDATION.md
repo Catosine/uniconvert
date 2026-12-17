@@ -178,13 +178,15 @@ OpenARaw 状态为本机绑定实测记录：MassHunter 样本中 amber/copper/c
 
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
-| copper.D / gold.D 参考值 | 阻塞 | rainbow 解码 LZF 段需要可选依赖 `python-lzf`，本机未安装；两条目无 MS 参考，测试 skip。安装 `agilent-raw[lzf]` 后需补捕获参考值（对应 BLOCKERS B02/B03）。 |
-| green.D 大 bundle | 默认关闭 | 约 39 MB、四段 MS 轨迹；`AGILENT_RAW_SAMPLE_INCLUDE_ALL=1` 才运行，本次未在默认门禁内执行。 |
-| 公网可复现下载 | 未配置 | manifest 暂无样本直链与归档 sha256；下载/缓存代码就位，待样本研究 Agent 提供带许可的公开 URL 后接通。 |
-| fixture 数据许可 | 未决 | 上游 rainbow 源码为 LGPL-3.0-or-later，但 bundled 测量数据**没有**单独的数据许可或许可授予；公开发布前需重新许可审查，见 `tests/fixtures/README.md` 与 NOTICE。 |
+| copper.D / gold.D 独立数值真值 | 未覆盖 | 适配器与 rainbow 的 same-backend 透明度和 mzML 回读已通过，但没有厂商独立数值参考；不得外推为仪器科学正确性。 |
+| green.D 大 bundle | 扩展已执行 | 默认套件 4 项按非默认规则 skip；`AGILENT_RAW_SAMPLE_INCLUDE_ALL=1` 扩展为 15 passed / 0 skipped，green 四 SIM/monitoring 通道合计 587,680 条。 |
+| 真实样本下载 | opt-in | 4 个小型 fixture 由 `scripts/fetch_rainbow_fixtures.py` 按固定 commit + SHA-256 下载；完整外部语料通过 `AGILENT_RAW_SAMPLE_ROOT` 定位。 |
+| fixture 数据公开历史 | B34 未关闭 | 分支 tip 已移除权利未决数据和派生信号；全部公开历史清理及 clean-clone 下载复验仍由主维护者完成。 |
 | macOS 执行 | 未验证 | 本证据全部来自 Linux 沙箱；macOS 行为未执行。 |
-| -1 缺失码判定 | 证据不足 | 无厂商证据表明 silver 的 -1 是缺失值码；如后续取得厂商格式文档，需复核 §6.3。 |
-| 全量套件联动 | 外部分区 | 本次全量套件另有 11 个失败，均位于 docs/license、red-team auxiliary/binary、notebook、performance 等其他分区，不在本分区修改；本文件仅记录本分区测试结果。 |
+| -1 缺失码判定 | 证据不足 | 无厂商规范表明 silver 的 -1 是缺失值码；厂商 CSV 佐证这些原始值应保留，后续取得规范需复核。 |
+| 全量套件联动 | 0 failed | 最终 Linux 默认全套：941 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，稳定日志为 `logs/acceptance_full_suite_20261217.log`。 |
+| 通道元数据键 G3 | 已闭合 | `source_file` / `native_file` 别名已统一，green/yellow 选择器按来源文件与 Scan/SIM 语义精确筛选。 |
+| 过滤视图色谱图 G4 | 已闭合 | TIC 视图随谱流过滤，每通道点数对应该通道帧数；不再拿整流扫描数套单通道 TIC。 |
 
 ## 9. 证据边界
 
