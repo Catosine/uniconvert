@@ -20,15 +20,20 @@ redistributed test fixtures retain their own licenses.
 
 ## Real `.D` test fixtures
 
-Unmodified fixtures under `tests/fixtures/` come from the rainbow-api public
-test corpus and remain LGPL-3.0-or-later. See `tests/fixtures/README.md` for
-provenance and scope. No Agilent proprietary DLL, SDK, executable, or vendor
-binary blob is included.
+Unmodified local validation fixtures under `tests/fixtures/` come from the
+rainbow-api public test corpus. The upstream source code is LGPL-3.0-or-later,
+but no separate license grant for the fixture **data** was found; source-code
+licensing is not automatically evidence of data redistribution permission.
+These copies require redistribution review before a public release. See
+`tests/fixtures/README.md` for provenance. No Agilent proprietary DLL, SDK,
+executable, or vendor binary blob is included.
 
 ## Runtime and validation libraries
 
 - NumPy: BSD-3-Clause, https://github.com/numpy/numpy
-- pymzml: GNU GPL v3 (validation only), https://github.com/pymzml/pymzML
+- python-lzf 0.2.6 (`lzf` extra): BSD, https://github.com/teepark/python-lzf;
+  installed distribution metadata declares `License: BSD` and the OSI BSD classifier.
+- pymzml: MIT (current upstream; validation only), https://github.com/pymzml/pymzML
 - pyteomics: Apache-2.0 (validation only), https://github.com/levitsky/pyteomics
 - pyabf: MIT (validation only), https://github.com/swharden/pyABF
 

@@ -1,0 +1,1483 @@
+{
+  "schema_version": "1.0",
+  "description": "Golden real-sample manifest for agilent_raw end-to-end validation. Reference values are captured observations from the independent rainbow reader; they pin expected scan counts, RT ranges, first peaks and TICs. No synthetic spectrum is used as a real-sample substitute.",
+  "sample_root_default": "/home/user/Doubao/chats/38461044007572994/artifacts/samples",
+  "sample_root_env": "AGILENT_RAW_SAMPLE_ROOT",
+  "per_sample_env_prefix": "AGILENT_RAW_SAMPLE_",
+  "cache_dir_env": "AGILENT_RAW_SAMPLE_CACHE",
+  "provenance": {
+    "source": "rainbow public repository test fixtures",
+    "repo_url": "https://github.com/evanyeyeye/rainbow",
+    "commit": "64d45b034f74b3f004f6419ca54057178a37a2f2",
+    "license": "LGPL-3.0-or-later (rainbow); bundled data files retain their original provenance",
+    "captured_at": "2026-12-17",
+    "caveats": [
+      "Fixtures are reduced slices or m/z windows of real Agilent acquisitions, not full original runs.",
+      "Original full acquisitions are not redistributed in this repository; large bundles stay outside git.",
+      "These fixtures exercise a limited set of instrument/firmware variants; absence of failure here is not format-wide coverage."
+    ],
+    "reference_backend": {
+      "name": "rainbow",
+      "version": "1.10.0",
+      "commit": "64d45b034f74b3f004f6419ca54057178a37a2f2"
+    },
+    "secondary_backend": {
+      "name": "openaraw",
+      "version": "2.0.0",
+      "note": "Statuses below were observed from the installed Python binding on 2026-12-17; failures are recorded as evidence only and must not be marked as passing."
+    }
+  },
+  "samples": [
+    {
+      "id": "orange-chemstation-ms",
+      "directory": "orange.D",
+      "family": "chemstation",
+      "note": "LC/MSD full-scan ChemStation .MS; ELSD channel ADC1A.CH alongside.",
+      "default": true,
+      "roundtrip": true,
+      "bundle_reference": {
+        "n_scans_total": 469,
+        "rt_min_first": 0.023666666666666666,
+        "rt_min_last": 2.9767333333333332
+      },
+      "ms_recordings": [
+        {
+          "name": "MSD1.MS",
+          "selector": null,
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 469,
+            "rt_min_first": 0.023666666666666666,
+            "rt_min_last": 2.9767333333333332,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 1530353.0,
+            "tic_max_scan_index": 390,
+            "tic_total": 415735340.0,
+            "first_scan_nonzero_peak": {
+              "mz": 150.2,
+              "intensity": 3083.0,
+              "mz_source": "decoded ChemStation MSD1.MS binary (0.05 Da grid)",
+              "rainbow_bin_label": 150.0,
+              "bin_note": "rainbow reports a nominal 1 Da m/z bin; discrepancy is binning, not decode error"
+            },
+            "mz_axis": "shared_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.5,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            }
+          }
+        }
+      ],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow chemstation parser, MSD1.MS"
+        },
+        "openaraw": {
+          "status": "unsupported_format",
+          "detail": "OpenARaw targets MassHunter AcqData only; no AcqData directory"
+        }
+      },
+      "files": {
+        "ACQ.M/ACQ.MS": {
+          "sha256": "62a2fe50154d22c9a976af28a76144795354d87fe5c14ad038f800adf66f7e32",
+          "size": 4741
+        },
+        "ACQ.M/ACQ.TXT": {
+          "sha256": "c2d5355568baf0f83e6ecb2cce827c3eeb5769d8db2934c18a7a87cd4056ba79",
+          "size": 12950
+        },
+        "ACQ.M/ADC1.MTH": {
+          "sha256": "9a6129ad452b5947bcfd69510b7d8b175198233e9f0434d351879e29d58a4b34",
+          "size": 247
+        },
+        "ACQ.M/DAMETHOD.REG": {
+          "sha256": "9f53cb06a32ddfe297e57ebe1dca104b69fdfa816aba2c865d0c9ffecdb774ab",
+          "size": 48762
+        },
+        "ACQ.M/EZXSMETH.INI": {
+          "sha256": "f2b42f9d964d6705f2e647a042601ab93ddba6e70811729995477a73ef3ca386",
+          "size": 132
+        },
+        "ACQ.M/FIA.REG": {
+          "sha256": "ff1c4833c674eb427d66f0546db211609b5f1215c7951bfe8eb00f591154a082",
+          "size": 1070
+        },
+        "ACQ.M/INFO.MTH": {
+          "sha256": "720d1bedef0c3c701b74605526ead605fe5399a3e9ba003405176953dbba4caf",
+          "size": 472
+        },
+        "ACQ.M/LDAD1.REG": {
+          "sha256": "e97387a860c819b3948f0ec4d7cb9c66cf3323a92c69279742cd14dd53ab1e64",
+          "size": 4216
+        },
+        "ACQ.M/LPMP1.REG": {
+          "sha256": "43551a44e8e371b50f97a5c6e7295c0046d6e4129b675f14d73cf9e5a740dfa5",
+          "size": 4628
+        },
+        "ACQ.M/LTHM1.REG": {
+          "sha256": "f4fb831a6df0b6dc5922ea36150436d80007947dd9757ba8ef91e275035fdada",
+          "size": 1311
+        },
+        "ACQ.M/LWLS1.REG": {
+          "sha256": "6a5fdf33867368ffe0b5f49af2ef4983a9b4e474ecc9b4e2be5bfa49e6d7a70c",
+          "size": 2652
+        },
+        "ACQ.M/RECALIB.MTH": {
+          "sha256": "67abc9c2d230066ba534f94fc0ed4c5bebda8ad31e52f602354e5832d4835f57",
+          "size": 22
+        },
+        "ACQ.M/rpthead.txt": {
+          "sha256": "31e555f78aeadddee223efe071ba348b781725f8612f049d738acd89631d27d2",
+          "size": 2808
+        },
+        "ACQ.M/smpl_pur.mth": {
+          "sha256": "a42f71088b8a42f43ad38d1904144a1e84b6edd6733b774984dbc16cae2279c1",
+          "size": 1169
+        },
+        "ACQRES.REG": {
+          "sha256": "3953ad5e24b8d0c650f5d4a3dd5b5adeecb5787da9a0bed19a0cf24284e8fa59",
+          "size": 4370
+        },
+        "ADC1A.CH": {
+          "sha256": "e1048a93753a0696b3a20eab3edb2d6de3e35ef8dc3d58a3248cf74178bf9ba4",
+          "size": 9792
+        },
+        "DA.M/ACQ.MS": {
+          "sha256": "62a2fe50154d22c9a976af28a76144795354d87fe5c14ad038f800adf66f7e32",
+          "size": 4741
+        },
+        "DA.M/ADC1.MTH": {
+          "sha256": "9a6129ad452b5947bcfd69510b7d8b175198233e9f0434d351879e29d58a4b34",
+          "size": 247
+        },
+        "DA.M/DAMETHOD.REG": {
+          "sha256": "9f53cb06a32ddfe297e57ebe1dca104b69fdfa816aba2c865d0c9ffecdb774ab",
+          "size": 48762
+        },
+        "DA.M/EZXSMETH.INI": {
+          "sha256": "f2b42f9d964d6705f2e647a042601ab93ddba6e70811729995477a73ef3ca386",
+          "size": 132
+        },
+        "DA.M/FIA.REG": {
+          "sha256": "ff1c4833c674eb427d66f0546db211609b5f1215c7951bfe8eb00f591154a082",
+          "size": 1070
+        },
+        "DA.M/INFO.MTH": {
+          "sha256": "720d1bedef0c3c701b74605526ead605fe5399a3e9ba003405176953dbba4caf",
+          "size": 472
+        },
+        "DA.M/LDAD1.REG": {
+          "sha256": "e97387a860c819b3948f0ec4d7cb9c66cf3323a92c69279742cd14dd53ab1e64",
+          "size": 4216
+        },
+        "DA.M/LPMP1.REG": {
+          "sha256": "43551a44e8e371b50f97a5c6e7295c0046d6e4129b675f14d73cf9e5a740dfa5",
+          "size": 4628
+        },
+        "DA.M/LTHM1.REG": {
+          "sha256": "f4fb831a6df0b6dc5922ea36150436d80007947dd9757ba8ef91e275035fdada",
+          "size": 1311
+        },
+        "DA.M/LWLS1.REG": {
+          "sha256": "6a5fdf33867368ffe0b5f49af2ef4983a9b4e474ecc9b4e2be5bfa49e6d7a70c",
+          "size": 2652
+        },
+        "DA.M/RECALIB.MTH": {
+          "sha256": "67abc9c2d230066ba534f94fc0ed4c5bebda8ad31e52f602354e5832d4835f57",
+          "size": 22
+        },
+        "DA.M/rpthead.txt": {
+          "sha256": "31e555f78aeadddee223efe071ba348b781725f8612f049d738acd89631d27d2",
+          "size": 2808
+        },
+        "DA.M/smpl_pur.mth": {
+          "sha256": "a42f71088b8a42f43ad38d1904144a1e84b6edd6733b774984dbc16cae2279c1",
+          "size": 1169
+        },
+        "LCDIAG.REG": {
+          "sha256": "71e950596648617b12333750fe3f6380024e6457acd1dcdc6a217ecdc46d979c",
+          "size": 18209
+        },
+        "MSACQINF.REG": {
+          "sha256": "713f58d979c63e8dcc8b4a73b61c4402bd64e70a2b552c2732a9baa6717d38a0",
+          "size": 9773
+        },
+        "MSD1.MS": {
+          "sha256": "535057d697204766e4ef8b580b16b493ec53c9132adff78fff32487121aa83dc",
+          "size": 1150174
+        },
+        "MSDIAG.REG": {
+          "sha256": "59f2c446e4f429d1aa88e404190903722703437d8865516f42cb85b9f5d34df1",
+          "size": 7223
+        },
+        "MSPARMS.txt": {
+          "sha256": "bd7f9d38bf0ddad8615eeeeacc45ce7570a71604bd02409305bfa3a2ed6e7e37",
+          "size": 12298
+        },
+        "RUN.LOG": {
+          "sha256": "0458a9842f348ce6e7a7afec8b933a14e2f512826289782149412a453804387f",
+          "size": 2082
+        },
+        "SAMPLE.MAC": {
+          "sha256": "fbff7540dedbdeb95b5fa8a9afbdaea52fabd2fff7a4c3ca22ca4eb6b84bb40a",
+          "size": 300
+        },
+        "SAMPLE.MAC.bak": {
+          "sha256": "fbff7540dedbdeb95b5fa8a9afbdaea52fabd2fff7a4c3ca22ca4eb6b84bb40a",
+          "size": 300
+        },
+        "tgtmass.ini": {
+          "sha256": "bf8bcedca00758c1d121485d561936d424b28f355e72c7c0ce26788590adb4c7",
+          "size": 54
+        }
+      }
+    },
+    {
+      "id": "yellow-chemstation-gc-ms",
+      "directory": "yellow.D",
+      "family": "chemstation",
+      "note": "GC-MS simultaneous Scan/SIM run; FID1A.ch analog channel. AcqData copy is the same scans.",
+      "default": true,
+      "roundtrip": false,
+      "bundle_reference": {
+        "n_scans_total": 2616,
+        "rt_min_first": 0.09353333333333333,
+        "rt_min_last": 8.504666666666667
+      },
+      "ms_recordings": [
+        {
+          "name": "data.ms",
+          "selector": {
+            "all_of": {
+              "scan_type": "Scan",
+              "monitoring": false
+            }
+          },
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 1307,
+            "rt_min_first": 0.09555,
+            "rt_min_last": 8.493833333333333,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 700220.0,
+            "tic_max_scan_index": 403,
+            "tic_total": 307807852.0,
+            "first_scan_nonzero_peak": {
+              "mz": 101.0,
+              "intensity": 1080.0
+            },
+            "mz_axis": "shared_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.5,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            }
+          }
+        },
+        {
+          "name": "dataSim.ms",
+          "selector": {
+            "all_of": {
+              "scan_type": "SIM",
+              "monitoring": true
+            }
+          },
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 1309,
+            "rt_min_first": 0.09353333333333333,
+            "rt_min_last": 8.504666666666667,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 18409.0,
+            "tic_max_scan_index": 403,
+            "tic_total": 8924134.0,
+            "first_scan_nonzero_peak": {
+              "mz": 131.0,
+              "intensity": 10243.0
+            },
+            "mz_axis": "shared_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.5,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            }
+          }
+        }
+      ],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow chemstation parser; data.ms Scan + dataSim.ms SIM; AcqData centroid copy readable with centroid=True"
+        },
+        "openaraw": {
+          "status": "fails",
+          "detail": "Cannot determine record stride for payload len 481344 (AcqData/MSScan.bin copy)"
+        }
+      },
+      "files": {
+        "AcqData-CumulativeAuditTrail.xml": {
+          "sha256": "834ce89fc4ae334a2596e9521a7ad471e9c258e86b39dbf0ea58dfe76daed08a",
+          "size": 637
+        },
+        "AcqData/Contents.xml": {
+          "sha256": "35c14ab0c4c255ef763f5399a853ce6de3553da477a7e212a88251948343ebe6",
+          "size": 933
+        },
+        "AcqData/Devices.xml": {
+          "sha256": "a5f4965186929a5ac045adda75092b4a74e71172d17036131badafe5d2b45990",
+          "size": 757
+        },
+        "AcqData/FID1.cd": {
+          "sha256": "c7b0eb984fc4a14158157b24f893e5ee2dfed113ed5da10a9a728818431fecdb",
+          "size": 174
+        },
+        "AcqData/FID1.cg": {
+          "sha256": "d9ce87d111ed3ee13cf7138962e9ad621d2916b5213330d4e0903eafed275396",
+          "size": 81660
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/7890Method.bin": {
+          "sha256": "f62cc9c6688cc5bc14eb05bcd50d90037319aa8c1e3dfa967c7f4db643c77015",
+          "size": 121188
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/Acq.Monitors.xml": {
+          "sha256": "42a3b414f7f30f3cc92ac079b0bfbe0802ae8ce31551524c8088dbc0c1856607",
+          "size": 4030
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/Acq.RTP.xml": {
+          "sha256": "868cb35dd009ce479437b3ae33f90ff60dec8b71d10e9271fae5e8fc7ddcb284",
+          "size": 1603
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/Acq.RTPGC.xml": {
+          "sha256": "9ea88676fb2630932db0d031045349468d3c80cbca89c4830e1d00afa5876289",
+          "size": 1009
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/Audit.txt": {
+          "sha256": "b7fc1e8975624dd29f15d0571bb7611c23d146aa37704b4bb6a52f4e286f401c",
+          "size": 12018
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/CTC.PMX": {
+          "sha256": "d3cd32953a757739eb37f803e00d1e83af89f2eceb410968c1147318d9e57354",
+          "size": 4856
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/CumulativeAuditTrail.xml": {
+          "sha256": "096060f55fda370eafa2277bc71f36f49adf388df04d01b92f175054749dc092",
+          "size": 652
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/LastData.mac": {
+          "sha256": "d6e254338c92d2c5f72f965bcdf64fcd6203bf18900cdb92918f91243cf40705",
+          "size": 191
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/acq.ctl": {
+          "sha256": "09f06223616286d732f302bb690f691b27ad4d1f3e4dddf789ed70b50220a056",
+          "size": 115
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/acq.ms": {
+          "sha256": "19e2219b2f1dc03b190a4ae2abdefd43fa4c609238713408d9754a87ac304543",
+          "size": 1862
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/acqmeth.txt": {
+          "sha256": "020434f099a1b4cbbdf9525cc366098373b49f8601d2191a2293ad776390e1ec",
+          "size": 20166
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/bfb.val": {
+          "sha256": "40f3a0858a67e87776ac0b470735403281b83e8e23707bd0c6bb8eaf90df4085",
+          "size": 431
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/cc.val": {
+          "sha256": "db84ff732b51b81efe2a0077067f7494ac6d241aa5869087dcc04d6a1c4ee492",
+          "size": 1151
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/checksum.xml": {
+          "sha256": "b8cabb1a0c655ad809025d35beda1a9577e8386c34c2076834aac6cc751bd174",
+          "size": 576
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/cqual.mac": {
+          "sha256": "255623fbd7347e23b6bd3aa4b328079d34daf0494ffa0386762f933dae87cda2",
+          "size": 213
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/ctc.mth": {
+          "sha256": "338632f5dea5e1191eb48a5b99975075dfe6579ccfb3d16a1d32ffbd2e344ac8",
+          "size": 1372
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/custparm.mac": {
+          "sha256": "3f6855d7cb49e9b5fdad7ffa87f56b891b5919537dfed7c7f42e0af6e7679e6b",
+          "size": 57
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/deuser.mac": {
+          "sha256": "999bc1983a583a6dbefd4b38f783f99460be9897ab77793d0b9a0a4514cd44e2",
+          "size": 108
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/dftpp.val": {
+          "sha256": "f2148075d9bb01f29edf472f0bc242c002d86ea0aae08a8390807cbf4834bf2e",
+          "size": 584
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/envdaver.mac": {
+          "sha256": "95edaca8eb89c17a456ab6bb6497bb0dc7e710ce94eb97d85d46c153409a2e7c",
+          "size": 126
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/epa.val": {
+          "sha256": "6aafd15f4a32c92f70c9900c44b7a96a23463d667752fbd025089500c9163b0f",
+          "size": 1813
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/events.e": {
+          "sha256": "c1b5fdc04c3d75bd0ec515b8c3f11a2d3c7e79104e04939ab4c14312e6d4c502",
+          "size": 125
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/events2.e": {
+          "sha256": "c1b5fdc04c3d75bd0ec515b8c3f11a2d3c7e79104e04939ab4c14312e6d4c502",
+          "size": 125
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/events3.e": {
+          "sha256": "c1b5fdc04c3d75bd0ec515b8c3f11a2d3c7e79104e04939ab4c14312e6d4c502",
+          "size": 125
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/genie.e": {
+          "sha256": "4c289f1a2c3c95e2ced7d4b444c723043479433099d088f63b7479d54e778962",
+          "size": 125
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/lscint.e": {
+          "sha256": "4c289f1a2c3c95e2ced7d4b444c723043479433099d088f63b7479d54e778962",
+          "size": 125
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/lscint.p": {
+          "sha256": "fb12c5385f66314ab949e3e31d55a415d6a91f37990f4cbbe85fbe27e0dbe38b",
+          "size": 83
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/method.ini": {
+          "sha256": "15e8549dd86b4ce36a23475ecdd22b82fd768c05052c0c082ab51d89953880ac",
+          "size": 1676
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/method.mac": {
+          "sha256": "e73376743c182d03cdcecc71e5682011bbce4e77c6ef7517c846852d9d2a9b6e",
+          "size": 195
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/method.txt": {
+          "sha256": "48ac8e254bedc760f56fee5179dbec90a968f9f7dc488a32bd54803349b3355a",
+          "size": 1433
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/method.xml": {
+          "sha256": "2a2f53177d9a993ae44e0b1a9b590b0c4aa0dd9813efb8c03e3248b36ca1c530",
+          "size": 122
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/methver.mac": {
+          "sha256": "03da4bfab37dfbc2026e29ab18f179f09cad6ced01050a68438240b779341567",
+          "size": 79
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/msdamisc.mac": {
+          "sha256": "bf45590feb64bc4366dd3f6a6e917ac776671377033ef10136dba3ca3501a09b",
+          "size": 396
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/pbmstrat.mac": {
+          "sha256": "f42ae454eb382b62b5e674881af9c519c66732ae44cc9484c418f88ee219a095",
+          "size": 75
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/qdb.mth": {
+          "sha256": "991b1334775b3b348c665d7d8228dad014d49b690fa56e5c9164db59f0735d17",
+          "size": 2048
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/qqqacqmethod.xml": {
+          "sha256": "e837e371551dda5eced2743f0962a92ed11960ef0f9206c8cf779eac4b8999bd",
+          "size": 1874
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/quant.val": {
+          "sha256": "abf177d5de5e245eb9b68c8666fbaebba3ce35a31151a208db0a51521df0dff6",
+          "size": 116
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/rptdef.xls": {
+          "sha256": "9e10918ad098a6c53bd75e3f248f727d0546267ff41074b46106b7ab5707d05e",
+          "size": 938
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/rteint.p": {
+          "sha256": "83e80f5aca0a9bb38b3fa30a08540d16dd910f8dca18de273bfb1b06f72243e3",
+          "size": 80
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/rtlrep.txt": {
+          "sha256": "0d59911f40b29fd68620f420c134dd10ea98992850becca5d94a5a29ead8f1c1",
+          "size": 1464
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/tic.val": {
+          "sha256": "69ce04cff1314d526cc539f2a60e86b4f0f1a1e2533dad0ea5ba92d50f487978",
+          "size": 784
+        },
+        "AcqData/HP-5MS_HTAchiral_da_100-300_simscan.M/win.pos": {
+          "sha256": "ae07c454ca4a2c25f28dc984c08e32d5633a70db73bd041e1a4e829581d32825",
+          "size": 939
+        },
+        "AcqData/MSPeak.bin": {
+          "sha256": "ecd5c5583b12e86290d3ac1f54529bbe8889257c77847eb59d6f9034d29e1e72",
+          "size": 3198612
+        },
+        "AcqData/MSScan.bin": {
+          "sha256": "54b9e798513262fd6705d36fcb8ecd7c6f18d5e203b429d6863e7aad7c1163d3",
+          "size": 481504
+        },
+        "AcqData/MSScan.xsd": {
+          "sha256": "91fee6be43bad338c1fa91aedc2f1b5c840753babcdd916d3abc8d2820ed0569",
+          "size": 4275
+        },
+        "AcqData/MSTS.xml": {
+          "sha256": "16694a9183d8b764261e5c0f42b261ed802deace10a206d41c7efc28024545c7",
+          "size": 442
+        },
+        "AcqData/sample_info.xml": {
+          "sha256": "7868d8c4240735e9c8c9d8beb4037cddbcad7d685d42cddde2c84c96a57c5f8e",
+          "size": 5770
+        },
+        "FID1A.ch": {
+          "sha256": "84ef1861ab6f627c72bee25604a7056cce0a0054cf2918c3aebbacb6c25d6b87",
+          "size": 87720
+        },
+        "GC.ini": {
+          "sha256": "6d606a8a4cf01aace89a8e382cabe76d2834a4ac3e0bfe90e504cf7db41939bd",
+          "size": 9762
+        },
+        "PRE_POST.INI": {
+          "sha256": "6505768fd60de544bbf727458298c3f32dc02c12c0db89659c144056bee7a989",
+          "size": 2302
+        },
+        "Results/Qual/Version3/QualResult.bin": {
+          "sha256": "4683aa41190bd46965ec43fd33089354b2b39c6de6ba19f9888d397bb0f6639e",
+          "size": 302078
+        },
+        "Results/Qual/Version3/default.m/DaMethod/Qual/info.xml": {
+          "sha256": "b87c8215f1b478eef46f08d33a8a6fd4e071ef3d1137b39f8c60c8d025a2e7c6",
+          "size": 465
+        },
+        "Results/Qual/Version3/default.m/DaMethod/Qual/qualitative.xml": {
+          "sha256": "6229777654c65958165c853633ba89e3c594dc8afbceb76c039b7123b43f63cf",
+          "size": 87022
+        },
+        "TEMPBASE": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        "acqmeth.txt": {
+          "sha256": "9906bc10716ebf6f552c123c7d7718d598354b9362f658debc191c0a33bdf1db",
+          "size": 20166
+        },
+        "checksum.xml": {
+          "sha256": "f4abb796526de738dce3b0dc930a77a80ba40126879333a4f67a9addc330bbcf",
+          "size": 577
+        },
+        "data.ms": {
+          "sha256": "5d3b9135243672c72bc2c62296f88a24cf26edb2e75858f852c11f77665f94d5",
+          "size": 847212
+        },
+        "dataSim.ms": {
+          "sha256": "aa9220103cf759c58f1259c77899a478140cf5e170ab0f308a58b40ed2ac8650",
+          "size": 68600
+        },
+        "runstart.txt": {
+          "sha256": "0f629b05c56e856d1f8ce203dcf47ddd864998aae07bd0a17580e48d008cdb68",
+          "size": 1927
+        },
+        "tic_front.csv": {
+          "sha256": "b7bcedc5d7a5a7519c26af2875b3a9ba6c75fb71b502da6b3967df371a896af8",
+          "size": 39440
+        },
+        "tic_front.tsv": {
+          "sha256": "b2e30eaa32a130b5e2378dc504b35af4b2c088b63dc7887960ce79839be66b5a",
+          "size": 39440
+        }
+      }
+    },
+    {
+      "id": "green-chemstation-multi-ms",
+      "directory": "green.D",
+      "family": "chemstation",
+      "note": "Large bundle (~39 MB); four partial MS traces plus DAD1.UV. Excluded from default run.",
+      "default": false,
+      "roundtrip": false,
+      "bundle_reference": {
+        "n_scans_total": 587680,
+        "rt_min_first": 0.04725,
+        "rt_min_last": 147.8274
+      },
+      "ms_recordings": [
+        {
+          "name": "MSD1.MS",
+          "selector": {
+            "all_of": {
+              "scan_type": "Scan",
+              "monitoring": false
+            }
+          },
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 147192,
+            "rt_min_first": 0.04725,
+            "rt_min_last": 147.69308333333333,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 70968.0,
+            "tic_max_scan_index": 18574,
+            "tic_total": 1745722104.0,
+            "first_scan_nonzero_peak": {
+              "mz": 204.0,
+              "intensity": 207.0
+            },
+            "mz_axis": "shared_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.5,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            }
+          }
+        },
+        {
+          "name": "MSD2.MS",
+          "selector": {
+            "all_of": {
+              "scan_type": "Scan",
+              "monitoring": false
+            }
+          },
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 147217,
+            "rt_min_first": 0.047466666666666664,
+            "rt_min_last": 147.71841666666666,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 912256.0,
+            "tic_max_scan_index": 52254,
+            "tic_total": 10759976038.0,
+            "first_scan_nonzero_peak": {
+              "mz": 162.0,
+              "intensity": 196.0
+            },
+            "mz_axis": "shared_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.5,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            }
+          }
+        },
+        {
+          "name": "MSD3.MS",
+          "selector": {
+            "all_of": {
+              "scan_type": "Scan",
+              "monitoring": false
+            }
+          },
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 147251,
+            "rt_min_first": 0.04766666666666667,
+            "rt_min_last": 147.7528,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 1776640.0,
+            "tic_max_scan_index": 2549,
+            "tic_total": 4405248999.0,
+            "first_scan_nonzero_peak": {
+              "mz": 223.0,
+              "intensity": 184.0
+            },
+            "mz_axis": "shared_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.5,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            }
+          }
+        },
+        {
+          "name": "MSD4.MS",
+          "selector": {
+            "all_of": {
+              "scan_type": "Scan",
+              "monitoring": false
+            }
+          },
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 146020,
+            "rt_min_first": 1.0712166666666667,
+            "rt_min_last": 147.8274,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 124136.0,
+            "tic_max_scan_index": 61021,
+            "tic_total": 578969734.0,
+            "first_scan_nonzero_peak": {
+              "mz": 588.0,
+              "intensity": 949.0
+            },
+            "mz_axis": "shared_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.5,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            }
+          }
+        }
+      ],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow chemstation parser, MSD1..4.MS"
+        },
+        "openaraw": {
+          "status": "unsupported_format",
+          "detail": "OpenARaw targets MassHunter AcqData only; no AcqData directory"
+        }
+      },
+      "files": {
+        "CSlbk.ini": {
+          "sha256": "80b7385101a7533479759c31d1fb96399a5b4e39c71a56db5c19052832962522",
+          "size": 135
+        },
+        "DAD1.UV": {
+          "sha256": "71f7f6229a172d3000927e24b28b64bcb68a98ca6409195691e79c265bbd97ca",
+          "size": 12977186
+        },
+        "Limsinf.xml": {
+          "sha256": "3ef4b11608188b122c912a065a9de4b2830b2dfe8a4c671c96f5aecce786b7e1",
+          "size": 446
+        },
+        "MSD1.MS": {
+          "sha256": "5f387a5382a66a3a4241b03e3312a8431af59d3830903ff77ed0583d17e4f526",
+          "size": 4710898
+        },
+        "MSD2.MS": {
+          "sha256": "bcbbc6885096aa3d285c3ecbca7d4aa6b76006307a5916daba97a999591b5f1c",
+          "size": 4711698
+        },
+        "MSD3.MS": {
+          "sha256": "94f6e365105ad356e163006e96b20c8ff33058449a3a93eadfc7edf89ec8f4ed",
+          "size": 4712786
+        },
+        "MSD4.MS": {
+          "sha256": "dbbc606d032a6a361f33fb7d56b26e77ce86ffe8f583e065512be83bd1c8a0fe",
+          "size": 4673394
+        },
+        "RUN.LOG": {
+          "sha256": "56f328eac696fc03c8f20565fc5c62b658aef580dca825af0869f214e85ecb9f",
+          "size": 1042
+        },
+        "SAMPLE.XML": {
+          "sha256": "21b4ff8ae2ed8f86d08cd182f50c8af9976a58381166771e0996ece104f6663c",
+          "size": 920
+        },
+        "SAMPLE.XML.bak": {
+          "sha256": "a48331be94deaa39aaa2857614915add5e8c91a25c5981c459eab9463431fb2a",
+          "size": 742
+        },
+        "TEMPDIR1": {
+          "sha256": "8634b8d90a7769467b605b6c40f11de3a70ad2271c6a164bdbb0842839a6d3a8",
+          "size": 1767300
+        },
+        "TEMPDIR2": {
+          "sha256": "4d5899ba84da4c0b07999f43831c05b6d2f12fbc698f1a5c4de163fed928c838",
+          "size": 1767732
+        },
+        "TEMPDIR3": {
+          "sha256": "9c038af74e23a5d89beac8c8d2745d1e59c096ce7ff1e3fec55e61924401bc4c",
+          "size": 1768284
+        },
+        "TEMPDIR4": {
+          "sha256": "655fc0f813589e54709da3db746d7e47025dacd0d5f356428eafb26f1e6d0264",
+          "size": 1751784
+        },
+        "WLS1.Sampler.scml": {
+          "sha256": "01dc09cafd1e85008ddd83189673148d5137846aa1046f9defcee124d9ad515c",
+          "size": 11413
+        }
+      }
+    },
+    {
+      "id": "amber-masshunter-profile",
+      "directory": "amber.D",
+      "family": "masshunter_acqdata",
+      "note": "500-scan m/z-windowed slice of a real Q-TOF acquisition; see scripts/make_amber_fixture.py upstream.",
+      "default": true,
+      "roundtrip": true,
+      "bundle_reference": {
+        "n_scans_total": 500,
+        "rt_min_first": 0.04086666666666667,
+        "rt_min_last": 4.202566666666667
+      },
+      "ms_recordings": [
+        {
+          "name": "MSProfile.bin",
+          "selector": null,
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 500,
+            "rt_min_first": 0.04086666666666667,
+            "rt_min_last": 4.202566666666667,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 89375600.0,
+            "tic_max_scan_index": 346,
+            "tic_total": 603543213.0,
+            "first_scan_nonzero_peak": {
+              "mz": 823.8042349246224,
+              "intensity": 137.0
+            },
+            "mz_axis": "per_scan_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.01,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            }
+          }
+        }
+      ],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow MassHunter HRMS profile, hrms=True, per-scan m/z axis"
+        },
+        "openaraw": {
+          "status": "fails",
+          "detail": "Cannot determine record stride for payload len 96000"
+        }
+      },
+      "files": {
+        "AcqData/DefaultMassCal.xml": {
+          "sha256": "b6986d0b32bb475d681cc8d940e50e653c4573af1a3e70eeb1bcca91808f64b8",
+          "size": 2772
+        },
+        "AcqData/MSMassCal.bin": {
+          "sha256": "c09c3c7677599e5065c9d3feb7fa77263e765bcc64949daca0ccc54d8caca9a7",
+          "size": 105576
+        },
+        "AcqData/MSProfile.bin": {
+          "sha256": "d4a48a0e09d996f23f77e4b7b7e261d6f19b2b65da6a349d05afe48d9af9f169",
+          "size": 423704
+        },
+        "AcqData/MSScan.bin": {
+          "sha256": "f60c1647469b64fb5f241fa4ae69002f8d9476f8b2751a803054e542df100859",
+          "size": 96228
+        },
+        "AcqData/MSScan.xsd": {
+          "sha256": "8f0dcaf911c440167f03c94972ac8ae18d7f0c2a1f504f05097164ae14992772",
+          "size": 2964
+        }
+      }
+    },
+    {
+      "id": "cyan-masshunter-profile",
+      "directory": "cyan.D",
+      "family": "masshunter_acqdata",
+      "note": "3-scan Q-TOF profile slice, same source acquisition as amber/magenta.",
+      "default": true,
+      "roundtrip": false,
+      "bundle_reference": {
+        "n_scans_total": 3,
+        "rt_min_first": 2.912316666666667,
+        "rt_min_last": 2.92895
+      },
+      "ms_recordings": [
+        {
+          "name": "MSProfile.bin",
+          "selector": null,
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 3,
+            "rt_min_first": 2.912316666666667,
+            "rt_min_last": 2.92895,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 710420594.0,
+            "tic_max_scan_index": 2,
+            "tic_total": 1790171457.0,
+            "first_scan_nonzero_peak": {
+              "mz": 599.9839608938131,
+              "intensity": 333.0
+            },
+            "mz_axis": "per_scan_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.01,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            }
+          }
+        }
+      ],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow MassHunter HRMS profile, hrms=True, per-scan m/z axis"
+        },
+        "openaraw": {
+          "status": "fails",
+          "detail": "Cannot determine record stride for payload len 576"
+        }
+      },
+      "files": {
+        "AcqData/DefaultMassCal.xml": {
+          "sha256": "b6986d0b32bb475d681cc8d940e50e653c4573af1a3e70eeb1bcca91808f64b8",
+          "size": 2772
+        },
+        "AcqData/MSMassCal.bin": {
+          "sha256": "c05a34426b51d7b62b7536ec1ad12dcff234543a6c480b8087f46d2fb2392180",
+          "size": 328
+        },
+        "AcqData/MSProfile.bin": {
+          "sha256": "294362000a4a36a435b007cdcd4806c22da3d4d6cc0723040b07d24fe8a0f232",
+          "size": 635865
+        },
+        "AcqData/MSScan.bin": {
+          "sha256": "a2922a49c03973b273f0e0a64c072b6f9c9aa81cfe29a5e4573c74d3b025a0b5",
+          "size": 804
+        },
+        "AcqData/MSScan.xsd": {
+          "sha256": "8f0dcaf911c440167f03c94972ac8ae18d7f0c2a1f504f05097164ae14992772",
+          "size": 2964
+        }
+      }
+    },
+    {
+      "id": "magenta-masshunter-profile",
+      "directory": "magenta.D",
+      "family": "masshunter_acqdata",
+      "note": "3-scan Q-TOF profile slice. OpenARaw rejects its LZF segment.",
+      "default": true,
+      "roundtrip": false,
+      "bundle_reference": {
+        "n_scans_total": 3,
+        "rt_min_first": 3.2565666666666666,
+        "rt_min_last": 3.2888
+      },
+      "ms_recordings": [
+        {
+          "name": "MSProfile.bin",
+          "selector": null,
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 3,
+            "rt_min_first": 3.2565666666666666,
+            "rt_min_last": 3.2888,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 96850008.0,
+            "tic_max_scan_index": 1,
+            "tic_total": 267484370.0,
+            "first_scan_nonzero_peak": {
+              "mz": 399.9941090894337,
+              "intensity": 206.0
+            },
+            "mz_axis": "per_scan_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.01,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            }
+          }
+        }
+      ],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow MassHunter HRMS profile, hrms=True, per-scan m/z axis"
+        },
+        "openaraw": {
+          "status": "fails",
+          "detail": "scanId=195402: profile block: parse error: LZF: invalid back reference"
+        }
+      },
+      "files": {
+        "AcqData/DefaultMassCal.xml": {
+          "sha256": "73a4dc15a7df17dd19123d22ef1e7522ced919f952be81ef939c2051cb083c53",
+          "size": 2769
+        },
+        "AcqData/MSMassCal.bin": {
+          "sha256": "bf593aa5a59a35c2f7b714d611ff56fa24756c706a1b409adf49177a6f5b2976",
+          "size": 328
+        },
+        "AcqData/MSProfile.bin": {
+          "sha256": "9b8e7236101d6ed10eb33e5a114beb849a38bb44f2cf6efd3ea503a31b24c624",
+          "size": 659424
+        },
+        "AcqData/MSScan.bin": {
+          "sha256": "a82c3c5b89524624c1077e82473485ca321d6fc73020f36bc25eadc520f72a69",
+          "size": 888
+        },
+        "AcqData/MSScan.xsd": {
+          "sha256": "2f1d3de114d7b1ef0ba6e133d7326420d6c487450b598c3e27e9bc421582177c",
+          "size": 4394
+        }
+      }
+    },
+    {
+      "id": "silver-masshunter-icpms",
+      "directory": "silver.D",
+      "family": "masshunter_acqdata",
+      "note": "Agilent 8900 ICP-MS, two monitored m/z channels; uncompressed profile.",
+      "default": true,
+      "roundtrip": false,
+      "bundle_reference": {
+        "n_scans_total": 1861,
+        "rt_min_first": 0.0070495,
+        "rt_min_last": 12.5002355
+      },
+      "ms_recordings": [
+        {
+          "name": "MSProfile.bin",
+          "selector": null,
+          "reference": {
+            "backend": "rainbow 1.10.0 @ 64d45b0",
+            "captured_at": "2026-12-17",
+            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "n_scans": 1861,
+            "rt_min_first": 0.0070495,
+            "rt_min_last": 12.5002355,
+            "rt_monotonic_nondecreasing": true,
+            "tic_max": 174875621.76,
+            "tic_max_scan_index": 176,
+            "tic_total": 1359818249.4591217,
+            "first_scan_nonzero_peak": {
+              "mz": 12.0,
+              "intensity": 204242.6875
+            },
+            "mz_axis": "shared_mz",
+            "tolerances": {
+              "scan_count": "exact",
+              "rt_sec_atol": 0.05,
+              "mz_atol_da": 0.5,
+              "mz_rtol": 2e-05,
+              "intensity_rtol": 0.05
+            },
+            "negative_peaks": [
+              {
+                "scan_index": 174,
+                "mz": 12.0,
+                "intensity": -1.0
+              },
+              {
+                "scan_index": 177,
+                "mz": 12.0,
+                "intensity": -1.0
+              },
+              {
+                "scan_index": 178,
+                "mz": 12.0,
+                "intensity": -1.0
+              }
+            ]
+          }
+        }
+      ],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow MassHunter parser, shared m/z axis DataFile"
+        },
+        "openaraw": {
+          "status": "fails",
+          "detail": "Cannot determine record stride for payload len 253096"
+        }
+      },
+      "files": {
+        "AcqData/MSProfile.bin": {
+          "sha256": "fe1f5c01c626baf9641683e2742de64fd721ec34bbe6368cab30981c75518631",
+          "size": 104284
+        },
+        "AcqData/MSScan.bin": {
+          "sha256": "270ac424c580bb917728e644dc73c19cfe86ab16aff16793eaee56613dbe7021",
+          "size": 253304
+        },
+        "AcqData/MSScan.xsd": {
+          "sha256": "620153cfa9ebdf25a939de4d96a85c02fbe17c306d1c4ca51081b996d47be64e",
+          "size": 4533
+        },
+        "AcqData/MSScan_XSpecific.bin": {
+          "sha256": "4f4d8c593670eea4bb4430338ec02dca1eec623ba51ad5410997d95394af5726",
+          "size": 44736
+        },
+        "AcqData/MSScan_XSpecific.xsd": {
+          "sha256": "c3fc5051f36c565c90ec2ee681844d9fc2f114e711cd505a4e4e8414e80c271d",
+          "size": 1083
+        },
+        "AcqData/MSTS.xml": {
+          "sha256": "601635a1e646ca9b12d4a4b774d12d962273014255972bc71719840c7e25e0bc",
+          "size": 449
+        },
+        "AcqData/MSTS_XSpecific.xml": {
+          "sha256": "5bb4f7720a24a85ac8111f9a15242c7e3b6453b456f7971bd37cc30a84dc0b7e",
+          "size": 817
+        },
+        "AcqData/sample_info.xml": {
+          "sha256": "17b8e841108cf433997eaa2dc4ed485496b80bce3142278f8c647368ee8d2d65",
+          "size": 5450
+        },
+        "MSTS_XAddition.xml": {
+          "sha256": "9a99a5b20497d04fec5533776042120f4da145da235a0041bfe9e6ab71c81619",
+          "size": 822
+        }
+      }
+    },
+    {
+      "id": "copper-masshunter-centroid",
+      "directory": "copper.D",
+      "family": "masshunter_acqdata",
+      "note": "Centroid (MSPeak.bin) + profile bundle. Reference numbers not captured: blocked on python-lzf.",
+      "default": false,
+      "roundtrip": false,
+      "bundle_reference": null,
+      "ms_recordings": [],
+      "backend_status": {
+        "rainbow": {
+          "status": "blocked_dependency",
+          "detail": "rainbow needs python-lzf for the LZF-compressed MSProfile.bin; optional dependency absent"
+        },
+        "openaraw": {
+          "status": "fails",
+          "detail": "Cannot determine record stride for payload len 1024"
+        }
+      },
+      "files": {
+        "AcqData/DefaultMassCal.xml": {
+          "sha256": "d866f30adf539e625bce1e50073b724e358959be8df1ece6114be5fbfa5b08de",
+          "size": 2798
+        },
+        "AcqData/MSPeak.bin": {
+          "sha256": "cba0d1a2ea1794588406ac5285b9570799f9a71327eb8fdc0e25c57b5e77f6a4",
+          "size": 1412
+        },
+        "AcqData/MSProfile.bin": {
+          "sha256": "f212057b0ecd370587395b88089879d7615b58194bd00e1079e6daafed1af465",
+          "size": 256493
+        },
+        "AcqData/MSScan.bin": {
+          "sha256": "abc6c38b73749824905168a953969f567fcda419def84971a28bb87cf75eb8e1",
+          "size": 1252
+        },
+        "AcqData/MSScan.xsd": {
+          "sha256": "0662339fecc71b7c48b65da1e00436da5229f8cfb8b8143ab82b92557db64dd8",
+          "size": 3998
+        },
+        "AcqData/MSTS.xml": {
+          "sha256": "26c9b89e9899aa90befe84df43826b2a8495e126c1709684a9ef7d93f02e0bf9",
+          "size": 456
+        }
+      }
+    },
+    {
+      "id": "gold-masshunter-centroid",
+      "directory": "gold.D",
+      "family": "masshunter_acqdata",
+      "note": "Centroid (MSPeak.bin) + profile bundle. Reference numbers not captured: blocked on python-lzf.",
+      "default": false,
+      "roundtrip": false,
+      "bundle_reference": null,
+      "ms_recordings": [],
+      "backend_status": {
+        "rainbow": {
+          "status": "blocked_dependency",
+          "detail": "rainbow needs python-lzf for the LZF-compressed MSProfile.bin; optional dependency absent"
+        },
+        "openaraw": {
+          "status": "fails",
+          "detail": "Cannot determine record stride for payload len 768"
+        }
+      },
+      "files": {
+        "AcqData/DefaultMassCal.xml": {
+          "sha256": "d866f30adf539e625bce1e50073b724e358959be8df1ece6114be5fbfa5b08de",
+          "size": 2798
+        },
+        "AcqData/MSPeak.bin": {
+          "sha256": "cba0d1a2ea1794588406ac5285b9570799f9a71327eb8fdc0e25c57b5e77f6a4",
+          "size": 1412
+        },
+        "AcqData/MSProfile.bin": {
+          "sha256": "f212057b0ecd370587395b88089879d7615b58194bd00e1079e6daafed1af465",
+          "size": 256493
+        },
+        "AcqData/MSScan.bin": {
+          "sha256": "4329b198e27a5baa1bda8abd3d17c3223f3d081e297456d264c55c1dae40bf18",
+          "size": 996
+        },
+        "AcqData/MSScan.xsd": {
+          "sha256": "0662339fecc71b7c48b65da1e00436da5229f8cfb8b8143ab82b92557db64dd8",
+          "size": 3998
+        },
+        "AcqData/MSTS.xml": {
+          "sha256": "3ad7d096d1dbdc69d3ef92483e5f8c39436449d6336b254587053a2686035dc3",
+          "size": 456
+        }
+      }
+    },
+    {
+      "id": "bronze-masshunter-dad",
+      "directory": "bronze.D",
+      "family": "masshunter_acqdata",
+      "note": "DAD1*.cg/.sp UV bundle; no MS spectrum. Backs chromatogram/UV reader coverage, not MS golden tests.",
+      "default": false,
+      "roundtrip": false,
+      "bundle_reference": null,
+      "ms_recordings": [],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow MassHunter DAD channels only, no MS recording"
+        },
+        "openaraw": {
+          "status": "fails",
+          "detail": "I/O error: No such file or directory (expected AcqData MS files absent)"
+        }
+      },
+      "files": {
+        "AcqData/DAD1.cd": {
+          "sha256": "bca21517443765015923a051d8f1ce63ab12dab279db03482ea5a47747610563",
+          "size": 917
+        },
+        "AcqData/DAD1.cg": {
+          "sha256": "e89747a1eb5d7a9b0fc428883ab9e9e6f79b262ece7306fdbf61b39dc416e68b",
+          "size": 548
+        },
+        "AcqData/DAD1.sd": {
+          "sha256": "97473b54f4c8ddeccca7f729799796d5ae8d43e8e3c9ab618e2cf7349d42eef4",
+          "size": 484
+        },
+        "AcqData/DAD1.sp": {
+          "sha256": "6ecd664ea0e2347248f267bf18f6b7a5df6cf9b1f03d2f5fc45e9f67a778e897",
+          "size": 5924
+        }
+      }
+    },
+    {
+      "id": "brown-chemstation-uv",
+      "directory": "brown.D",
+      "family": "chemstation",
+      "note": "31-version UV bundle; no MS.",
+      "default": false,
+      "roundtrip": false,
+      "bundle_reference": null,
+      "ms_recordings": [],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow chemstation UV channels only"
+        },
+        "openaraw": {
+          "status": "unsupported_format",
+          "detail": "OpenARaw targets MassHunter AcqData only; no AcqData directory"
+        }
+      },
+      "files": {
+        "dad1.uv": {
+          "sha256": "6690fd91e5d68d56c3892d7b0be8d93939ead99aaf1c7b9af2eaad96c47b86da",
+          "size": 674740
+        },
+        "dad1A.ch": {
+          "sha256": "d5e6c08e68526e35e43820ed22477c23fb4a665cfb7d0f35e46c6f6ad9056f22",
+          "size": 4032
+        },
+        "dad1B.ch": {
+          "sha256": "f05e40c564cdecf3a7a13ee02e134c60bf2ece34e09e4ba28fcdd20680329d46",
+          "size": 4160
+        },
+        "dad1C.ch": {
+          "sha256": "d6d5ec738a1cf542bbbe4a65031fd5aca2dba9294cd39285413ccda3b16726a8",
+          "size": 4020
+        },
+        "dad1D.ch": {
+          "sha256": "c577039a1ff2cacaa2f12730955444bb7d292fee169409c4a75f04cf3c90c5c8",
+          "size": 3880
+        },
+        "dad1E.ch": {
+          "sha256": "7b1a9808b58ca1f860498e1f1b1eea28e050719e69c51d53f67bda20a6275326",
+          "size": 4020
+        }
+      }
+    },
+    {
+      "id": "pink-chemstation-uv",
+      "directory": "pink.D",
+      "family": "chemstation",
+      "note": "131/30-container DAD bundle; no MS.",
+      "default": false,
+      "roundtrip": false,
+      "bundle_reference": null,
+      "ms_recordings": [],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow chemstation UV channels only"
+        },
+        "openaraw": {
+          "status": "unsupported_format",
+          "detail": "OpenARaw targets MassHunter AcqData only; no AcqData directory"
+        }
+      },
+      "files": {
+        "DAD1.uv": {
+          "sha256": "c7f9dff69ad9b7fb7161ee04666c94fb0317af4e980da80d5df6123c02fe54c2",
+          "size": 7924106
+        },
+        "DAD1A.ch": {
+          "sha256": "47911f54fe6c119a872458f57668a954075c896ec4750c665048ad3acc06e4e9",
+          "size": 78144
+        },
+        "DAD1B.ch": {
+          "sha256": "91d4ebd50afb4fff39aa63e26bd53db896deba2eb5d8c70c027b31ac720f0a0b",
+          "size": 78144
+        },
+        "DAD1C.ch": {
+          "sha256": "9065a10f7c5bcc35582682275a479bf67658639cc66f88952823f9d985ad5026",
+          "size": 78144
+        },
+        "DAD1D.ch": {
+          "sha256": "5cdf2b49f064b8562dd0bf497d1c1c0e7e8315dbce6af43761e91a537a816e03",
+          "size": 78144
+        },
+        "DAD1E.ch": {
+          "sha256": "d1ca8a21af7f8b3cf846f78695b8f1edbcf1af204136f60d16c831ce0e171239",
+          "size": 78144
+        },
+        "DAD1F.ch": {
+          "sha256": "69aa47a2ef1cbe2133f80f9b48151169fb1b4b30ac67327ab4da830dc3ee285b",
+          "size": 78144
+        }
+      }
+    },
+    {
+      "id": "red-chemstation-uv-cad",
+      "directory": "red.D",
+      "family": "chemstation",
+      "note": "DAD spectrum/channels and CAD channel; no MS.",
+      "default": false,
+      "roundtrip": false,
+      "bundle_reference": null,
+      "ms_recordings": [],
+      "backend_status": {
+        "rainbow": {
+          "status": "parsed",
+          "detail": "rainbow chemstation UV + CAD channels only"
+        },
+        "openaraw": {
+          "status": "unsupported_format",
+          "detail": "OpenARaw targets MassHunter AcqData only; no AcqData directory"
+        }
+      },
+      "files": {
+        "ACQRES.REG": {
+          "sha256": "65f277c7149de290a7e4854a3928575c4248cc6fcf22c184c93ed117dcded47c",
+          "size": 10574
+        },
+        "ADC1A.CH": {
+          "sha256": "009d6c17764b81202daf5b8dec1e9424934e526f1b0c2b8d0425bdc3dac4fd7b",
+          "size": 14706
+        },
+        "CSlbk.ini": {
+          "sha256": "136c83a2613e87457b015987f260118fed36babeae5028a2b678a1e77e256af0",
+          "size": 136
+        },
+        "DA.M/DAMETHOD.REG": {
+          "sha256": "1b9e038508aabcb1aacdb9a1e742f7242e04badb01568c046f1e3e8c311d9cb5",
+          "size": 37493
+        },
+        "DA.M/INFO.MTH": {
+          "sha256": "bb0f112cc42c059f9c22c1d48e64794edf72b818edbae07ad13b1117c8381600",
+          "size": 430
+        },
+        "DA.M/RECALIB.MTH": {
+          "sha256": "67abc9c2d230066ba534f94fc0ed4c5bebda8ad31e52f602354e5832d4835f57",
+          "size": 22
+        },
+        "DA.M/rpthead.txt": {
+          "sha256": "31e555f78aeadddee223efe071ba348b781725f8612f049d738acd89631d27d2",
+          "size": 2808
+        },
+        "DAD1.UV": {
+          "sha256": "eff985d1ebbf2d10baa7717893eaee230c2fe719c9859106f540d84b7b716f84",
+          "size": 736046
+        },
+        "DAD1B.ch": {
+          "sha256": "19af8c99c33fae3f098bf21a60f750238d2093d1a3ea98b183079990b9e93aa8",
+          "size": 10528
+        },
+        "DAD1C.ch": {
+          "sha256": "03727fbc38be0d9544fc1db02bf2b3a265c7c4af86a82a0d8cb0b228016488fe",
+          "size": 11578
+        },
+        "DiagResults.REG": {
+          "sha256": "c162dd64eab9876204b12e7a9365b994c65a68c3c77ab34874c0dbf85ed11b4c",
+          "size": 9930
+        },
+        "Limsinf.xml": {
+          "sha256": "3ef4b11608188b122c912a065a9de4b2830b2dfe8a4c671c96f5aecce786b7e1",
+          "size": 446
+        },
+        "RUN.LOG": {
+          "sha256": "70b180caaf5dbeb719326bb079ba83b3c9495918489eaf401d845500fb148cad",
+          "size": 3122
+        },
+        "SAMPLE.XML": {
+          "sha256": "5fa859cc9e9042e13a7092961c6b35df1232f256d73f825b73cbaac610d2a77f",
+          "size": 996
+        },
+        "SAMPLE.XML.bak": {
+          "sha256": "361a9e4f5a949676d0c5854fa8a61b79a654e3a4d43f96bb78751cb7c0aa762c",
+          "size": 748
+        },
+        "WLS1.Sampler.scml": {
+          "sha256": "a055599e51738fa910c67ec9d17f9f96e6fe993a73675a0987f2171f7782700c",
+          "size": 6888
+        },
+        "acq.macaml": {
+          "sha256": "4e2949a57b1527cdf690ef728341fd494ad1023fdf0a66d73127de02eee8d07e",
+          "size": 31720
+        },
+        "acq.txt": {
+          "sha256": "6b3f0b4e76661674675e279a2ab0e72b079f078743a3986d87d0ff4f5a32fc0e",
+          "size": 17948
+        },
+        "da.macaml": {
+          "sha256": "ccb563dc30927296a587814c192b920ed9389eeba561a0e3ab776cc493c23063",
+          "size": 27841
+        },
+        "lcdiag.reg": {
+          "sha256": "7f2ae8a30264135bd0ec25ef7d3cd6721ec7db5aeeb80582c6fc2414331567e5",
+          "size": 2029348
+        },
+        "sequence.acam_": {
+          "sha256": "0e1f9cf5e39afb5393418eabf59c60505cd74b110ccc3c2e9d7b8e9fcc2e3499",
+          "size": 2924641
+        }
+      }
+    }
+  ]
+}

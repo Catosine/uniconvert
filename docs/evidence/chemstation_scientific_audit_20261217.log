@@ -1,0 +1,50 @@
+### orange/MSD1.MS
+header: {"size": 1150174, "magic": "0x1320000", "type": "MSD Spectral File", "footer_start": 1143934, "data_start": 754, "count_be": 469, "count_le": 17491, "footer_slots": 520}
+scans ours=469 rb=469
+RT min first/last ours=0.023667/2.976733 rb=0.023667/2.976733 maxdiff=4.44e-16
+RT monotonic ours=True
+TIC footer vs sum rel max=0.0004
+TIC sum vs rb rowsum rel max=0.0000
+TIC max ours idx=390=1530353 rb idx=390=1530353
+TIC sum total ours=415735340 rb=415735340
+first scan pairs=768 ascending first nonzero=(150.2,3083.0)
+pointwise nominal-bin cells=248409 rel>5%=0 maxrel=0.0000
+our types={'Scan': 469} rb scan_type={'Scan': 469} monitoring_true=0
+
+### yellow/data.ms
+header: {"size": 847212, "magic": "0x1320000", "type": "GC / MS Data File", "footer_start": 831528, "data_start": 5768, "count_be": 1307, "count_le": 1307, "footer_slots": 1307}
+scans ours=1307 rb=1307
+RT min first/last ours=0.095550/8.493833 rb=0.095550/8.493833 maxdiff=1.78e-15
+RT monotonic ours=True
+TIC footer vs sum rel max=0.0003
+TIC sum vs rb rowsum rel max=0.0000
+TIC max ours idx=403=700220 rb idx=403=700220
+TIC sum total ours=307807852 rb=307807852
+first scan pairs=164 ascending first nonzero=(101.0,1080.0)
+pointwise nominal-bin cells=196981 rel>5%=0 maxrel=0.0000
+our types={'Scan': 1307} rb scan_type={'Scan': 1307} monitoring_true=0
+
+### yellow/dataSim.ms
+header: {"size": 68600, "magic": "0x1320000", "type": "GC / MS Data File", "footer_start": 52892, "data_start": 5768, "count_be": 1309, "count_le": 1309, "footer_slots": 1309}
+scans ours=1309 rb=1309
+RT min first/last ours=0.093533/8.504667 rb=0.093533/8.504667 maxdiff=1.78e-15
+RT monotonic ours=True
+TIC footer vs sum rel max=0.0022
+TIC sum vs rb rowsum rel max=0.0000
+TIC max ours idx=403=18409 rb idx=403=18409
+TIC sum total ours=8924134 rb=8924134
+first scan pairs=2 ascending first nonzero=(131.0,10243.0)
+pointwise nominal-bin cells=2618 rel>5%=0 maxrel=0.0000
+our types={'SIM': 1309} rb scan_type={'SIM': 1309} monitoring_true=1309
+
+### yellow interleave
+Scan n=1307 range 0.09555..8.49383; SIM n=1309 range 0.09353..8.50467; sum=2616
+SIM points inside Scan span: 0.998
+### green/MSD1.MS partial: ours=147192 rb=147192 RT maxdiff=2.84e-14
+### boundary adversarial probes
+empty file -> FormatError: Source file is empty: /tmp/tmp1obrmjq3.ms
+truncated mid-pair -> FormatError: Segment at offset 754 overruns body: 2 pairs end at 790, body stops at
+oversize count 60000 -> FormatError: Segment at offset 754 overruns body: 60000 pairs end at 240782, body s
+declared=9999 body=1 -> scans: 1
+empty-pair scan arrays: (0,) (0,)
+text magic '[Sig' -> UnsupportedFormatError: Unrecognised .ms header magic 0x5B536967: /tmp/tmps3_aziyu.m

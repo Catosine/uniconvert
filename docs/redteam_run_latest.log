@@ -1,0 +1,25 @@
+....................................F..........                          [100%]
+=================================== FAILURES ===================================
+_______________________ test_truncated_mspeak_bin_raises _______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-user/pytest-241/test_truncated_mspeak_bin_rais0')
+
+    @pytest.mark.real
+    def test_truncated_mspeak_bin_raises(tmp_path: Path) -> None:
+        # RED-TEAM GAP (finding G2): a 20-byte MSPeak.bin against a 3-scan
+        # centroid bundle must fail loudly. Observed baseline: the rainbow delegate
+        # still yields scans (axes/labels come from another channel) with near-zero
+        # intensities, i.e. a silent partial decode. Expected contract:
+        # FormatError on payload shorter than the declared block byte count.
+        bundle = _copy_bundle(tmp_path, COPPER)
+        peak = bundle / "AcqData" / "MSPeak.bin"
+        peak.write_bytes(peak.read_bytes()[:20])
+    
+>       with pytest.raises((FormatError, AgilentRawError)):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE any of (FormatError, AgilentRawError)
+
+tests/test_redteam_binary.py:721: Failed
+=========================== short test summary info ============================
+FAILED tests/test_redteam_binary.py::test_truncated_mspeak_bin_raises - Faile...
+1 failed, 46 passed in 2.84s

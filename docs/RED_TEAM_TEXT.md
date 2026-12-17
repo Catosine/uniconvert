@@ -15,8 +15,8 @@ implementation file under `src/` was modified.
   parser is used; CSV is read back through the stdlib `csv` module.
 - Review date: 2026-12-17
 - Evidence log: `docs/evidence/redteam_text_suite_20261217.log`
-- Suite result: **58 passed, 4 xfailed** (the 4 xfail entries are the findings
-  below, retained as failing regressions).
+- Suite result: **61 passed, 0 xfailed**. All findings below have been fixed and
+  their regression tests kept as ordinary passing tests.
 
 ## Method
 
@@ -74,8 +74,8 @@ Checked invariants:
   accepted by the MS2 path.
 - **MS1 container carries no MS/MS vocabulary.** Even when an MS1 spectrum
   object carries precursor fields, the unified MS1 output has no `Z` line and
-  no precursor parameter in the pyteomics record (see F-TEXT-4 for the MGF/MSP
-  leak, which is the opposite direction).
+  no precursor parameter in the pyteomics record; MGF/MSP likewise omit
+  precursor fields for `ms_level == 1` (F-TEXT-4 regression).
 
 ## Findings
 
@@ -97,75 +97,51 @@ Negative m/z, NaN and infinity remain invalid.
 text writer. The independent real-silver evidence script separately checks the
 three native -1 values.
 
-### F-TEXT-2 (minor) — U+007F DEL survives identifier sanitization
+### F-TEXT-2 — resolved: U+007F DEL is stripped from identifiers
 
-**Symptom.** `_clean_text` replaces C0 controls below 0x20 with spaces but
-keeps U+007F (DEL), so a DEL byte in a `scan_id` reaches the emitted text.
+**Original symptom.** `_clean_text` replaced C0 controls below 0x20 with
+spaces but kept U+007F (DEL), so a DEL byte in a `scan_id` reached the emitted
+text.
 
-**Observed.** `scan_id="ctl\x7fDEL"` round-trips through MGF with the DEL
-byte intact in the `TITLE=` line.
+**Resolution.** The sanitizer now treats DEL like the other C0 controls and
+replaces it with a space; `scan_id="ctl\x7fDEL"` round-trips through MGF as
+`ctl DEL` with no DEL byte in the `TITLE=` line. Verified against the current
+writer for both real `Spectrum` objects and duck-typed fakes.
 
-**Expected contract.** Identifier sanitization should strip all control
-characters, including DEL, so a line-based text format cannot carry an
-invisible/control token in a record label.
+**Regression test (ordinary, passing):**
+`test_clean_text_strips_del_character`.
 
-**Regression test (xfail):** `test_clean_text_strips_del_character`.
+### F-TEXT-3 — resolved: charge-only MS2 scan omits the `Z` line
 
-**Suggested fix.** Treat `ch < " " or ch == "\x7f"` as a space, or use
-`unicodedata.category(ch)[0] == "C"` to drop all control categories.
+**Original symptom.** When an MS2 scan had charge but no precursor m/z, the
+writer emitted a one-token `Z <charge>` line. The 2004 unified MS2 dialect's
+`Z` line carries charge **and** parent mass; `pyteomics.ms2` indexed the
+missing second field and raised `IndexError: list index out of range`.
 
-### F-TEXT-3 (moderate, interop) — single-token MS2 `Z` line crashes pyteomics.ms2
+**Resolution.** The `Z` line is emitted only when both charge and precursor
+m/z are present. A charge-only scan therefore omits the `Z` line; the charge
+metadata is dropped on that unified-MS2 channel rather than producing an
+unparseable record. The fragment peak list still round-trips, and
+`pyteomics.ms2` parses the record with no `charge`/`precursor m/z` params.
 
-**Symptom.** When an MS2 scan has charge but no precursor m/z, the writer
-emits a one-token `Z <charge>` line. The 2004 unified MS2 dialect's `Z` line
-carries charge **and** parent mass; `pyteomics.ms2` indexes the missing second
-field and raises:
+**Regression test (ordinary, passing):**
+`test_ms2_charge_without_precursor_omits_z_line`.
 
-```
-IndexError: list index out of range
-  pyteomics/ms1.py:151  params.setdefault('neutral mass', []).append(float(sline[2]))
-```
+### F-TEXT-4 — resolved: MS1 precursor fields no longer leak into MGF/MSP
 
-**Observed.** `precursor_mz=None, precursor_charge=3` → `Z 3` on disk; the
-on-disk line itself is well-formed as written, but no dialect reader can parse
-the record. The implementer's own suite checks the emitted text only, not a
-reader round-trip for this case.
+**Original symptom.** An `ms_level = 1` spectrum that still carried
+`precursor_mz` / `precursor_charge` emitted an MGF `PEPMASS=`/`CHARGE=` block
+and MSP `PrecursorMZ:`/`Charge:` fields; precursor emission was not gated on
+`ms_level`.
 
-**Expected contract.** Every emitted MS2 record must be parseable by a
-compliant reader. If no parent-mass field is available, either omit the `Z`
-line entirely (charge-only metadata is then lost on that channel) or emit a
-two-token line with an explicit placeholder; do not write a token that leaves
-the reader indexing past the line.
+**Resolution.** MGF/MSP precursor fields are populated only for
+`ms_level >= 2`. An `ms_level=1` scan carrying `precursor_mz=534.04,
+precursor_charge=2` now emits neither `PEPMASS`/`CHARGE` in MGF nor
+`PrecursorMZ:`/`Charge:` in MSP. The unified MS1 path never carried these
+fields.
 
-**Regression test (xfail):**
-`test_ms2_single_token_z_reads_back_with_pyteomics`.
-
-**Suggested fix.** Gate the `Z` line on the same condition used for the mass
-field, or write `Z <charge> <precursor_mz>` only when both are present;
-document that charge-only MS2 scans lose the charge in unified MS2 output.
-
-### F-TEXT-4 (moderate, semantic leak) — MS1 precursor fields leak into MGF/MSP blocks
-
-**Symptom.** An `ms_level = 1` spectrum that still carries `precursor_mz` /
-`precursor_charge` emits an MGF `PEPMASS=`/`CHARGE=` block and MSP
-`PrecursorMZ:`/`Charge:` fields. The writer docstring states MS1 scans are
-written without a precursor block; emission is not gated on `ms_level`.
-
-**Observed.** `ms_level=1, precursor_mz=534.04, precursor_charge=2` → MGF
-`PEPMASS=534.040000` and `CHARGE=2+`; MSP `PrecursorMZ:` and `Charge: 2+`.
-The unified MS1 path does not leak these (see verified invariants), so the
-gap is specific to MGF/MSP.
-
-**Expected contract.** Precursor m/z and charge are MS/MS semantics. MGF/MSP
-writers should populate precursor fields only for `ms_level >= 2`; otherwise
-the model should reject precursor fields on MS1 at construction time.
-
-**Regression test (xfail):**
+**Regression test (ordinary, passing):**
 `test_ms1_precursor_fields_do_not_leak_into_mgf_msp`.
-
-**Suggested fix.** Gate `PEPMASS`/`CHARGE` and `PrecursorMZ`/`Charge`
-emission on `scan["ms_level"] >= 2`, or validate at the model boundary that
-precursor fields are `None` for MS1.
 
 ## Dialect limitations pinned down (documented behaviour, not defects)
 

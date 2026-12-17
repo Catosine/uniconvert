@@ -19,9 +19,9 @@ Scope (separated from the implementer suite in ``test_text_writers.py``):
   retention-time or charge-token rule; the MS2 ``Z`` second field is the
   observed precursor m/z, not a recomputed neutral parent mass.
 
-Gaps found during this pass are marked ``xfail`` with a ``RED-TEAM`` reason
-referencing ``docs/RED_TEAM_TEXT.md``. This file does not modify
-``src/``; implementation fixes are the integrator's call.
+Findings recorded in ``docs/RED_TEAM_TEXT.md`` are retained here as plain
+regression tests after their fixes landed; no ``xfail`` marker is left for a
+resolved gap. This file does not modify ``src/``.
 
 Bootstrap: this file adds ``src/`` to ``sys.path`` itself, like the other
 writer tests.
@@ -310,33 +310,28 @@ def test_ms2_second_z_field_is_observed_precursor_mz_not_neutral_mass(tmp_path: 
     # precursor_mz * charge - charge * proton_mass, not the precursor m/z.
 
 
-def test_ms2_charge_without_precursor_emits_single_token_on_disk(tmp_path: Path) -> None:
+def test_ms2_charge_without_precursor_omits_z_line(tmp_path: Path) -> None:
+    # Fixed contract (F-TEXT-3): a charge-only MS2 scan has no usable parent
+    # mass, so the writer omits the Z line instead of emitting a one-token
+    # ``Z <charge>`` record that compliant readers (pyteomics.ms2) cannot
+    # parse. The charge metadata is dropped on this channel; the fragment peak
+    # list itself must still round-trip.
     spec = _spec(scan_id="z-only", index=0, retention_time=1.0, ms_level=2,
                  precursor_mz=None, precursor_charge=3,
                  mz_array=[118.0865], intensity_array=[320.5])
     path, _ = _write_to_path(text_writer.write_ms2, [spec], tmp_path, ".ms2")
     raw = path.read_text(encoding="utf-8")
-    assert "Z 3\n" in raw
-    # No trailing whitespace / dangling second field on the Z line.
-    assert "Z 3 \n" not in raw
+    assert "\nZ " not in raw and not raw.startswith("Z ")
 
-
-@pytest.mark.xfail(reason="RED-TEAM F-TEXT-3: with precursor m/z absent the writer "
-                          "emits a single-token ``Z <charge>`` line, but the 2004 "
-                          "dialect Z line carries charge + parent mass and "
-                          "pyteomics.ms2 indexes the missing second field "
-                          "(IndexError). Either omit the Z line when no mass is "
-                          "available or pad the second field. See "
-                          "docs/RED_TEAM_TEXT.md finding F-TEXT-3.",
-                   strict=False)
-def test_ms2_single_token_z_reads_back_with_pyteomics(tmp_path: Path) -> None:
-    spec = _spec(scan_id="z-only", index=0, retention_time=1.0, ms_level=2,
-                 precursor_mz=None, precursor_charge=3,
-                 mz_array=[118.0865], intensity_array=[320.5])
-    path, _ = _write_to_path(text_writer.write_ms2, [spec], tmp_path, ".ms2")
     records = _read_ms2(path)
     assert len(records) == 1
-    assert int(records[0]["params"]["charge"][0]) == 3
+    params = records[0]["params"]
+    assert "charge" not in params
+    assert "precursor m/z" not in params
+    _assert_arrays_match(
+        records[0]["m/z array"], records[0]["intensity array"],
+        np.asarray(spec.mz_array), np.asarray(spec.intensity_array),
+    )
 
 
 def test_ms2_rejects_ms1_level() -> None:
@@ -512,16 +507,10 @@ def test_msp_and_mgf_keywords_do_not_leak(tmp_path: Path) -> None:
     assert "BEGIN IONS" not in msp_raw and "PEPMASS=" not in msp_raw
 
 
-@pytest.mark.xfail(reason="RED-TEAM F-TEXT-4: an MS1 scan that still carries "
-                          "precursor m/z/charge leaks them into the MGF "
-                          "PEPMASS/CHARGE block and the MSP PrecursorMZ/Charge "
-                          "fields. The writer docstring says MS1 scans are "
-                          "written without a precursor block; emission should "
-                          "be gated on ms_level (or the model should reject "
-                          "precursor fields on MS1). See "
-                          "docs/RED_TEAM_TEXT.md finding F-TEXT-4.",
-                   strict=False)
 def test_ms1_precursor_fields_do_not_leak_into_mgf_msp(tmp_path: Path) -> None:
+    # Regression for F-TEXT-4: precursor m/z/charge are MS/MS semantics and
+    # must not populate the MGF PEPMASS/CHARGE block or the MSP
+    # PrecursorMZ/Charge fields for an ms_level == 1 scan.
     spec = _spec(ms_level=1, precursor_mz=534.04, precursor_charge=2,
                  mz_array=[100.0], intensity_array=[1.0])
     mgf_path, _ = _write_to_path(text_writer.write_mgf, [spec], tmp_path, ".mgf")
@@ -771,7 +760,7 @@ def test_writer_rejects_non_path_non_stream() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Red-team gaps (failures recorded for the integrator; implementation not touched)
+# Red-team findings retained as regression guards (see docs/RED_TEAM_TEXT.md)
 # --------------------------------------------------------------------------- #
 
 
@@ -798,12 +787,9 @@ def test_writers_preserve_negative_intensity() -> None:
         assert "-5" in output.getvalue()
 
 
-@pytest.mark.xfail(reason="RED-TEAM F-TEXT-2: identifier sanitization replaces C0 "
-                          "controls (< 0x20) but leaves U+007F (DEL) intact; a "
-                          "DEL in a scan_id reaches the emitted text. See "
-                          "docs/RED_TEAM_TEXT.md finding F-TEXT-2.",
-                   strict=False)
 def test_clean_text_strips_del_character() -> None:
+    # Regression for F-TEXT-2: U+007F (DEL) is a control character and must
+    # be sanitized like the other C0 controls.
     spec = _spec(scan_id="ctl\x7fDEL", mz_array=[100.0], intensity_array=[1.0])
     buf = io.StringIO()
     text_writer.write_mgf([spec], buf)

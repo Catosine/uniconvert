@@ -1,0 +1,525 @@
+{
+  "schema_version": 1.0,
+  "generated_at": "2026-12-17T18:11:37+0800",
+  "platform": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+  "python": "3.12.11",
+  "package_versions": {
+    "rainbow-api": "1.10.0",
+    "pyteomics": "5.0.2",
+    "pymzml": "2.6.1",
+    "pyabf": "2.3.8",
+    "numpy": "1.26.4",
+    "lxml": "6.1.3"
+  },
+  "reader_options": {
+    "backend": "rainbow"
+  },
+  "writer_options": {
+    "overwrite": true
+  },
+  "aggregate": {
+    "variants_total": 7,
+    "reader_ok": 6,
+    "reader_error": 1,
+    "reader_missing": 0,
+    "mzml_two_reader_match": 5,
+    "ms1_match": 5,
+    "ms1_rejected_ms2": 1,
+    "abf_match": 3,
+    "abf_rejected_non_uniform": 2
+  },
+  "variants": [
+    {
+      "variant": "amber",
+      "fixture": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/amber.D",
+      "fixture_exists": true,
+      "reader_status": "ok",
+      "source": {
+        "scan_count": 500,
+        "peak_count": 103000,
+        "ms_levels": [
+          1
+        ],
+        "polarities": [
+          "negative"
+        ],
+        "representations": [
+          "profile"
+        ],
+        "rt_min_sec": 2.452,
+        "rt_max_sec": 252.154,
+        "precursor_count": 0,
+        "payload_sha256": "ee55fe7682dcf30e52a1f0028614223c6eebe2178d823a1903e84ed5b52d941f"
+      },
+      "mzml": {
+        "path": "artifacts/verification/redteam_work/amber/amber.mzML",
+        "readers": [
+          {
+            "reader": "pyteomics",
+            "status": "ok",
+            "spectra_read_back": 500,
+            "peaks_read_back": 103000,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          },
+          {
+            "reader": "pymzml",
+            "status": "ok",
+            "spectra_read_back": 500,
+            "peaks_read_back": 103000,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          }
+        ],
+        "status": "ok",
+        "errors": [],
+        "spectra_written": 500,
+        "mzml_bytes": 2184378,
+        "mzml_sha256": "f848b57aebb2dc2a9297e63f0ebef1c45845ca14cb25d86d31985f4e6c7e186d"
+      },
+      "ms1": {
+        "path": "artifacts/verification/redteam_work/amber/amber.ms1",
+        "reader": "pyteomics.ms1",
+        "status": "ok",
+        "errors": [],
+        "spectra_read_back": 500,
+        "peaks_read_back": 103000,
+        "pointwise": "match"
+      },
+      "abf": {
+        "path": "artifacts/verification/redteam_work/amber/amber.abf",
+        "reader": "pyabf",
+        "native_chromatograms": 0,
+        "source": "derived_tic",
+        "status": "rejected_non_uniform",
+        "errors": [
+          {
+            "type": "FormatError",
+            "message": "ABF channel TIC time grid is not equally spaced (max dt deviation 0.5 s vs median dt 0.499 s); ABF1 traces require a uniform sample interval."
+          }
+        ],
+        "note": "Strict ABF export rejects the non-uniform derived TIC grid; pass writer_options resample=True to interpolate onto a common uniform grid.",
+        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 384, in check_abf\n    convert(\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 111, in convert\n    chromatograms_written = writer(chromatograms, temporary, **options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 524, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 211, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.5 s vs median dt 0.499 s); ABF1 traces require a uniform sample interval.\n"
+      },
+      "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
+      "native_chromatograms": 0
+    },
+    {
+      "variant": "copper",
+      "fixture": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/copper.D",
+      "fixture_exists": true,
+      "reader_status": "ok",
+      "source": {
+        "scan_count": 4,
+        "peak_count": 112,
+        "ms_levels": [
+          1
+        ],
+        "polarities": [
+          "positive"
+        ],
+        "representations": [
+          "centroid"
+        ],
+        "rt_min_sec": 2.068,
+        "rt_max_sec": 2.37,
+        "precursor_count": 0,
+        "payload_sha256": "9571f59da92a9f935b54e155a466384f9bcf2391b328c090bc81960e0d322867"
+      },
+      "mzml": {
+        "path": "artifacts/verification/redteam_work/copper/copper.mzML",
+        "readers": [],
+        "status": "error",
+        "errors": [
+          {
+            "type": "KeyError",
+            "message": "'m/z array'"
+          }
+        ],
+        "spectra_written": 4,
+        "mzml_bytes": 10925,
+        "mzml_sha256": "d4f149831040fa82165df4e677c7b211c6294881bdbb70a3e84c03334c46d37c",
+        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 296, in check_mzml\n    report[\"readers\"].append(_check_mzml_pyteomics(out, spectra))\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 164, in _check_mzml_pyteomics\n    result[\"peaks_read_back\"] = int(sum(len(r[\"m/z array\"]) for r in records))\n                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 164, in <genexpr>\n    result[\"peaks_read_back\"] = int(sum(len(r[\"m/z array\"]) for r in records))\n                                            ~^^^^^^^^^^^^^\nKeyError: 'm/z array'\n"
+      },
+      "ms1": {
+        "path": "artifacts/verification/redteam_work/copper/copper.ms1",
+        "reader": "pyteomics.ms1",
+        "status": "ok",
+        "errors": [],
+        "spectra_read_back": 4,
+        "peaks_read_back": 112,
+        "pointwise": "match"
+      },
+      "abf": {
+        "path": "artifacts/verification/redteam_work/copper/copper.abf",
+        "reader": "pyabf",
+        "native_chromatograms": 0,
+        "source": "derived_tic",
+        "status": "rejected_non_uniform",
+        "errors": [
+          {
+            "type": "FormatError",
+            "message": "ABF channel TIC time grid is not equally spaced (max dt deviation 0.001 s vs median dt 0.101 s); ABF1 traces require a uniform sample interval."
+          }
+        ],
+        "note": "Strict ABF export rejects the non-uniform derived TIC grid; pass writer_options resample=True to interpolate onto a common uniform grid.",
+        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 384, in check_abf\n    convert(\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 111, in convert\n    chromatograms_written = writer(chromatograms, temporary, **options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 524, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 211, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.001 s vs median dt 0.101 s); ABF1 traces require a uniform sample interval.\n"
+      },
+      "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
+      "native_chromatograms": 0
+    },
+    {
+      "variant": "gold",
+      "fixture": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/gold.D",
+      "fixture_exists": true,
+      "reader_status": "ok",
+      "source": {
+        "scan_count": 3,
+        "peak_count": 112,
+        "ms_levels": [
+          1
+        ],
+        "polarities": [
+          "positive"
+        ],
+        "representations": [
+          "centroid"
+        ],
+        "rt_min_sec": 2.068,
+        "rt_max_sec": 2.2699999999999996,
+        "precursor_count": 0,
+        "payload_sha256": "22aefc45ef9a4c26c161b0886dc7e58f0ecb9505e30b3d82930263c674f6ebbd"
+      },
+      "mzml": {
+        "path": "artifacts/verification/redteam_work/gold/gold.mzML",
+        "readers": [
+          {
+            "reader": "pyteomics",
+            "status": "ok",
+            "spectra_read_back": 3,
+            "peaks_read_back": 112,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          },
+          {
+            "reader": "pymzml",
+            "status": "ok",
+            "spectra_read_back": 3,
+            "peaks_read_back": 112,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          }
+        ],
+        "status": "ok",
+        "errors": [],
+        "spectra_written": 3,
+        "mzml_bytes": 10180,
+        "mzml_sha256": "7c1c6f64644ba6433708b5b9de97dfb25920de348f01ee7bce79965a9b5c6505"
+      },
+      "ms1": {
+        "path": "artifacts/verification/redteam_work/gold/gold.ms1",
+        "reader": "pyteomics.ms1",
+        "status": "ok",
+        "errors": [],
+        "spectra_read_back": 3,
+        "peaks_read_back": 112,
+        "pointwise": "match"
+      },
+      "abf": {
+        "path": "artifacts/verification/redteam_work/gold/gold.abf",
+        "reader": "pyabf",
+        "native_chromatograms": 0,
+        "source": "derived_tic",
+        "status": "ok",
+        "errors": [],
+        "channel_count": 1,
+        "data_rate_hz": 9,
+        "points": 3,
+        "sidecar_written": false,
+        "max_abs_diff": 1.3536376953125,
+        "max_rel_diff": 3.420009187978512e-05,
+        "near_zero_rounds_to_zero": 0,
+        "tic_match": true
+      },
+      "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
+      "native_chromatograms": 0
+    },
+    {
+      "variant": "orange",
+      "fixture": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/orange.D",
+      "fixture_exists": true,
+      "reader_status": "error",
+      "source": null,
+      "mzml": null,
+      "ms1": null,
+      "abf": null,
+      "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
+      "error": {
+        "type": "TypeError",
+        "message": "ChemStationMSReader.__init__() got an unexpected keyword argument 'backend'"
+      },
+      "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 482, in audit_variant\n    with open_raw(path, **READER_OPTIONS) as reader:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/registry.py\", line 181, in open_raw\n    reader_instance = reader_cls(source, **options)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: ChemStationMSReader.__init__() got an unexpected keyword argument 'backend'\n"
+    },
+    {
+      "variant": "cyan",
+      "fixture": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/cyan.D",
+      "fixture_exists": true,
+      "reader_status": "ok",
+      "source": {
+        "scan_count": 3,
+        "peak_count": 315456,
+        "ms_levels": [
+          1
+        ],
+        "polarities": [
+          "negative"
+        ],
+        "representations": [
+          "profile"
+        ],
+        "rt_min_sec": 174.739,
+        "rt_max_sec": 175.737,
+        "precursor_count": 0,
+        "payload_sha256": "5ecfda3376cfee8a020476b9ea78ab31486f0ff6bb508e83db8d85ad69e4b900"
+      },
+      "mzml": {
+        "path": "artifacts/verification/redteam_work/cyan/cyan.mzML",
+        "readers": [
+          {
+            "reader": "pyteomics",
+            "status": "ok",
+            "spectra_read_back": 3,
+            "peaks_read_back": 315456,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          },
+          {
+            "reader": "pymzml",
+            "status": "ok",
+            "spectra_read_back": 3,
+            "peaks_read_back": 315456,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          }
+        ],
+        "status": "ok",
+        "errors": [],
+        "spectra_written": 3,
+        "mzml_bytes": 3415433,
+        "mzml_sha256": "fa58fb6ef6d28d2183224169434883d5be236c00b8bc08192e9481a854e7eff5"
+      },
+      "ms1": {
+        "path": "artifacts/verification/redteam_work/cyan/cyan.ms1",
+        "reader": "pyteomics.ms1",
+        "status": "ok",
+        "errors": [],
+        "spectra_read_back": 3,
+        "peaks_read_back": 315456,
+        "pointwise": "match"
+      },
+      "abf": {
+        "path": "artifacts/verification/redteam_work/cyan/cyan.abf",
+        "reader": "pyabf",
+        "native_chromatograms": 0,
+        "source": "derived_tic",
+        "status": "ok",
+        "errors": [],
+        "channel_count": 1,
+        "data_rate_hz": 2,
+        "points": 3,
+        "sidecar_written": false,
+        "max_abs_diff": 5172.0,
+        "max_rel_diff": 1.1671771268740764e-05,
+        "near_zero_rounds_to_zero": 0,
+        "tic_match": true
+      },
+      "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
+      "native_chromatograms": 0
+    },
+    {
+      "variant": "magenta",
+      "fixture": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/magenta.D",
+      "fixture_exists": true,
+      "reader_status": "ok",
+      "source": {
+        "scan_count": 3,
+        "peak_count": 382848,
+        "ms_levels": [
+          1
+        ],
+        "polarities": [
+          "negative"
+        ],
+        "representations": [
+          "profile"
+        ],
+        "rt_min_sec": 195.394,
+        "rt_max_sec": 197.328,
+        "precursor_count": 0,
+        "payload_sha256": "d53e7916237240527e86628586ee2155be2fcf5d0a29edf0a6ef4a08585afc34"
+      },
+      "mzml": {
+        "path": "artifacts/verification/redteam_work/magenta/magenta.mzML",
+        "readers": [
+          {
+            "reader": "pyteomics",
+            "status": "ok",
+            "spectra_read_back": 3,
+            "peaks_read_back": 382848,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          },
+          {
+            "reader": "pymzml",
+            "status": "ok",
+            "spectra_read_back": 3,
+            "peaks_read_back": 382848,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          }
+        ],
+        "status": "ok",
+        "errors": [],
+        "spectra_written": 3,
+        "mzml_bytes": 3962680,
+        "mzml_sha256": "df6305b1f4b2de80c34fbdb0e56c1d5a208950cb7b548a80aa8fccf154406e55"
+      },
+      "ms1": {
+        "path": "artifacts/verification/redteam_work/magenta/magenta.ms1",
+        "reader": "pyteomics.ms1",
+        "status": "ok",
+        "errors": [],
+        "spectra_read_back": 3,
+        "peaks_read_back": 382848,
+        "pointwise": "match"
+      },
+      "abf": {
+        "path": "artifacts/verification/redteam_work/magenta/magenta.abf",
+        "reader": "pyabf",
+        "native_chromatograms": 0,
+        "source": "derived_tic",
+        "status": "ok",
+        "errors": [],
+        "channel_count": 1,
+        "data_rate_hz": 1,
+        "points": 3,
+        "sidecar_written": false,
+        "max_abs_diff": 921.0,
+        "max_rel_diff": 1.2012484688810063e-05,
+        "near_zero_rounds_to_zero": 0,
+        "tic_match": true
+      },
+      "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
+      "native_chromatograms": 0
+    },
+    {
+      "variant": "silver",
+      "fixture": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/silver.D",
+      "fixture_exists": true,
+      "reader_status": "ok",
+      "source": {
+        "scan_count": 1861,
+        "peak_count": 3722,
+        "ms_levels": [
+          2
+        ],
+        "polarities": [
+          "positive"
+        ],
+        "representations": [
+          "profile"
+        ],
+        "rt_min_sec": 0.42297,
+        "rt_max_sec": 750.01413,
+        "precursor_count": 0,
+        "payload_sha256": "5cb6352ab1114c95dcfb20fe9914a0abf56f9f217278727f6be2b388fc7e1f33"
+      },
+      "mzml": {
+        "path": "artifacts/verification/redteam_work/silver/silver.mzML",
+        "readers": [
+          {
+            "reader": "pyteomics",
+            "status": "ok",
+            "spectra_read_back": 1861,
+            "peaks_read_back": 3722,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          },
+          {
+            "reader": "pymzml",
+            "status": "ok",
+            "spectra_read_back": 1861,
+            "peaks_read_back": 3722,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          }
+        ],
+        "status": "ok",
+        "errors": [],
+        "spectra_written": 1861,
+        "mzml_bytes": 3778118,
+        "mzml_sha256": "4f9b518b770c818825e120093c8a0136c9fdb804a0b7c75ad716f10f143881e3"
+      },
+      "ms1": {
+        "path": "artifacts/verification/redteam_work/silver/silver.ms1",
+        "reader": "pyteomics.ms1",
+        "status": "rejected_ms2",
+        "errors": [],
+        "note": "MS1 writer only accepts MS1 scans; MS2 fixture must be rejected."
+      },
+      "abf": {
+        "path": "artifacts/verification/redteam_work/silver/silver.abf",
+        "reader": "pyabf",
+        "native_chromatograms": 0,
+        "source": "derived_tic",
+        "status": "error",
+        "errors": [
+          "derived TIC exceeds int16 quantization tolerance"
+        ],
+        "channel_count": 1,
+        "data_rate_hz": 2,
+        "points": 1861,
+        "sidecar_written": false,
+        "max_abs_diff": 15255.590087890625,
+        "max_rel_diff": 1.0,
+        "near_zero_rounds_to_zero": 2,
+        "tic_match": false
+      },
+      "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
+      "native_chromatograms": 0
+    }
+  ],
+  "amber_audit": {
+    "source_script": "scripts/verify_amber_evidence.py",
+    "source_report": "artifacts/verification/amber_evidence.json",
+    "observations": [
+      "mzML readback uses pyteomics only; pymzML second reader is absent.",
+      "No MS1 text or ABF independent readback is performed.",
+      "Checks cover m/z, intensity and RT but not MS level, polarity, profile/centroid representation, or precursor m/z/charge.",
+      "Only MSScan.bin is hashed; other AcqData payloads are not pinned.",
+      "Writer/reader/dependency versions and writer options are not recorded in the report."
+    ],
+    "amber_result_is_not_extrapolated": true
+  },
+  "elapsed_seconds": 42.94127022700013
+}

@@ -1,0 +1,188 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/user/Doubao/chats/38461044007572994/agilent-raw
+configfile: pytest.ini
+plugins: anyio-4.16.0, libtmux-0.62.0, platformdirs-4.14.5
+collecting ... collected 33 items
+
+tests/test_redteam_auxiliary.py::test_reader_concrete_raw_reader_subclass PASSED [  3%]
+tests/test_redteam_auxiliary.py::test_backwards_compatible_alias_is_identical PASSED [  6%]
+tests/test_redteam_auxiliary.py::test_run_metadata_contract_fields PASSED [  9%]
+tests/test_redteam_auxiliary.py::test_context_manager_opens_and_closes PASSED [ 12%]
+tests/test_redteam_auxiliary.py::test_reads_after_close_fail_loudly PASSED [ 15%]
+tests/test_redteam_auxiliary.py::test_close_is_idempotent PASSED         [ 18%]
+tests/test_redteam_auxiliary.py::test_backend_is_opened_eagerly_in_constructor PASSED [ 21%]
+tests/test_redteam_auxiliary.py::test_iter_spectra_empty_and_iterable_alias_emit_no_spectrum PASSED [ 24%]
+tests/test_redteam_auxiliary.py::test_uv_single_channel_times_in_seconds_and_intensities_match_native PASSED [ 27%]
+tests/test_redteam_auxiliary.py::test_uv_cube_emits_one_chromatogram_per_wavelength_in_order PASSED [ 30%]
+tests/test_redteam_auxiliary.py::test_fld_keeps_ex_em_in_metadata_and_leaves_scalar_wavelength_unset PASSED [ 33%]
+tests/test_redteam_auxiliary.py::test_fid_channel_maps_to_fid_without_wavelength PASSED [ 36%]
+tests/test_redteam_auxiliary.py::test_non_specific_detectors_map_to_other_with_label_preserved[CAD] PASSED [ 39%]
+tests/test_redteam_auxiliary.py::test_non_specific_detectors_map_to_other_with_label_preserved[ELSD] PASSED [ 42%]
+tests/test_redteam_auxiliary.py::test_non_specific_detectors_map_to_other_with_label_preserved[RID] PASSED [ 45%]
+tests/test_redteam_auxiliary.py::test_detector_allowlist_is_case_insensitive PASSED [ 48%]
+tests/test_redteam_auxiliary.py::test_unstated_detector_skipped_by_default_and_included_on_opt_in PASSED [ 51%]
+tests/test_redteam_auxiliary.py::test_ms_datafiles_are_skipped_auxiliary_channels_are_not PASSED [ 54%]
+tests/test_redteam_auxiliary.py::test_missing_backend_raises_classified_dependency_error PASSED [ 57%]
+tests/test_redteam_auxiliary.py::test_non_directory_path_raises_unsupported_format PASSED [ 60%]
+tests/test_redteam_auxiliary.py::test_standalone_ch_file_fails_loudly_instead_of_empty PASSED [ 63%]
+tests/test_redteam_auxiliary.py::test_non_finite_signal_is_rejected PASSED [ 66%]
+tests/test_redteam_auxiliary.py::test_time_row_length_mismatch_is_rejected PASSED [ 69%]
+tests/test_redteam_auxiliary.py::test_yaxis_column_mismatch_is_rejected PASSED [ 72%]
+tests/test_redteam_auxiliary.py::test_retention_time_axis_must_be_one_dimensional PASSED [ 75%]
+tests/test_redteam_auxiliary.py::test_backend_decode_failure_is_wrapped_as_format_error PASSED [ 78%]
+tests/test_redteam_auxiliary.py::test_backend_returning_no_datadir_is_format_error PASSED [ 81%]
+tests/test_redteam_auxiliary.py::test_datafiles_missing_attribute_yields_empty_iterator_not_error PASSED [ 84%]
+tests/test_redteam_auxiliary.py::test_regression_non_numeric_empty_ylabel_channel_decodes FAILED [ 87%]
+tests/test_redteam_auxiliary.py::test_brown_d_matches_rainbow_native PASSED [ 90%]
+tests/test_redteam_auxiliary.py::test_pink_d_matches_rainbow_native PASSED [ 93%]
+tests/test_redteam_auxiliary.py::test_repo_orange_fixture_elds_channel_regression FAILED [ 96%]
+tests/test_redteam_auxiliary.py::test_public_yellow_fid_channel_regression FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_regression_non_numeric_empty_ylabel_channel_decodes ___________
+
+    def test_regression_non_numeric_empty_ylabel_channel_decodes() -> None:
+        # RED-TEAM GAP (see docs/RED_TEAM_AUXILIARY.md, finding G1): rainbow
+        # emits a single empty-string y-label for FID / ELSD / CAD / RID / bare
+        # analog channels (`np.array([''])`). The reader coerces y-labels to
+        # float64 and crashes with a bare `ValueError: could not convert string
+        # to float: ''` before the channel is classified. Observed on real
+        # orange.D/ADC1A.CH (ELSD) and yellow.D/FID1A.ch (FID).
+        #
+        # Expected contract: a non-optical channel has no wavelength; its empty
+        # label must be tolerated, the trace emitted with `wavelength=None` and
+        # the vendor detector label preserved in metadata. A classified
+        # AgilentRawError is acceptable for a genuinely unreadable file; a bare
+        # ValueError leaking outside the exception hierarchy is not.
+        df = FakeDataFile(
+            "FID1A.ch", "FID",
+            xlabels=[0.0, 1.0],
+            ylabels=[""],
+            data=[[0.1], [0.9]],
+            metadata={"unit": "pA", "signal": "Front Signal"},
+        )
+        reader = make_reader([df])
+>       chroms = list(reader.iter_chromatograms())
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_redteam_auxiliary.py:550: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/agilent_raw/readers/auxiliary.py:298: in iter_chromatograms
+    yield from self._chromatograms_from_file(datafile, detector)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <agilent_raw.readers.auxiliary.AgilentChromatographyReader object at 0x7f00ac517ec0>
+datafile = <test_redteam_auxiliary.FakeDataFile object at 0x7f00ac517aa0>
+detector = 'FID'
+
+    def _chromatograms_from_file(
+        self, datafile: Any, detector: Optional[str]
+    ) -> Iterator[Chromatogram]:
+        name = str(getattr(datafile, "name", getattr(datafile, "path", "channel")))
+    
+        xlabels = np.asarray(getattr(datafile, "xlabels", None), dtype=np.float64)
+        ylabels_raw = getattr(datafile, "ylabels", None)
+>       ylabels = np.atleast_1d(np.asarray(ylabels_raw, dtype=np.float64))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: could not convert string to float: ''
+
+src/agilent_raw/readers/auxiliary.py:309: ValueError
+_______________ test_repo_orange_fixture_elds_channel_regression _______________
+
+    @pytest.mark.real
+    def test_repo_orange_fixture_elds_channel_regression() -> None:
+        # RED-TEAM GAP G1 (checked-in copy): tests/fixtures/orange.D/ADC1A.CH is
+        # an ELSD trace with an empty y-label. The MS file beside it must be
+        # skipped; the auxiliary channel must still decode.
+        path = REPO_FIXTURES / "orange.D"
+        if not path.is_dir():
+            pytest.skip(f"fixture bundle absent: {path}")
+        if not _rainbow_available():
+            pytest.skip("rainbow-api backend not installed")
+    
+        import rainbow as rb
+    
+        datadir = rb.read(str(path))
+        native_aux = [f for f in datadir.datafiles if f.detector != "MS"]
+        assert [f.name for f in native_aux] == ["ADC1A.CH"]
+    
+        reader = aux.AgilentChromatographyReader(str(path))
+        try:
+>           _compare_reader_to_native(reader, datadir)
+
+tests/test_redteam_auxiliary.py:657: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_redteam_auxiliary.py:572: in _compare_reader_to_native
+    chroms = list(reader.iter_chromatograms())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/agilent_raw/readers/auxiliary.py:298: in iter_chromatograms
+    yield from self._chromatograms_from_file(datafile, detector)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <agilent_raw.readers.auxiliary.AgilentChromatographyReader object at 0x7f00ac556c30>
+datafile = ADC1A.CH, detector = 'ELSD'
+
+    def _chromatograms_from_file(
+        self, datafile: Any, detector: Optional[str]
+    ) -> Iterator[Chromatogram]:
+        name = str(getattr(datafile, "name", getattr(datafile, "path", "channel")))
+    
+        xlabels = np.asarray(getattr(datafile, "xlabels", None), dtype=np.float64)
+        ylabels_raw = getattr(datafile, "ylabels", None)
+>       ylabels = np.atleast_1d(np.asarray(ylabels_raw, dtype=np.float64))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: could not convert string to float: ''
+
+src/agilent_raw/readers/auxiliary.py:309: ValueError
+__________________ test_public_yellow_fid_channel_regression ___________________
+
+    @pytest.mark.real
+    @pytest.mark.external
+    def test_public_yellow_fid_channel_regression() -> None:
+        # RED-TEAM GAP G1 (public large bundle): yellow.D/FID1A.ch is a GC-FID
+        # trace in pA with an empty y-label; the two ``.ms`` files are MS and must
+        # be skipped. Bundles mixing MS and auxiliary channels are routed to the
+        # MS reader by the registry, so the auxiliary reader is opened directly
+        # here to isolate its contract.
+        path = _require_sample("yellow.D")
+        import rainbow as rb
+    
+        datadir = rb.read(str(path))
+        native_aux = [f for f in datadir.datafiles if f.detector != "MS"]
+        assert [f.name for f in native_aux] == ["FID1A.ch"]
+    
+        reader = aux.AgilentChromatographyReader(str(path))
+        try:
+>           _compare_reader_to_native(reader, datadir)
+
+tests/test_redteam_auxiliary.py:683: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_redteam_auxiliary.py:572: in _compare_reader_to_native
+    chroms = list(reader.iter_chromatograms())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/agilent_raw/readers/auxiliary.py:298: in iter_chromatograms
+    yield from self._chromatograms_from_file(datafile, detector)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <agilent_raw.readers.auxiliary.AgilentChromatographyReader object at 0x7f00ac2ea7b0>
+datafile = FID1A.ch, detector = 'FID'
+
+    def _chromatograms_from_file(
+        self, datafile: Any, detector: Optional[str]
+    ) -> Iterator[Chromatogram]:
+        name = str(getattr(datafile, "name", getattr(datafile, "path", "channel")))
+    
+        xlabels = np.asarray(getattr(datafile, "xlabels", None), dtype=np.float64)
+        ylabels_raw = getattr(datafile, "ylabels", None)
+>       ylabels = np.atleast_1d(np.asarray(ylabels_raw, dtype=np.float64))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: could not convert string to float: ''
+
+src/agilent_raw/readers/auxiliary.py:309: ValueError
+=========================== short test summary info ============================
+FAILED tests/test_redteam_auxiliary.py::test_regression_non_numeric_empty_ylabel_channel_decodes
+FAILED tests/test_redteam_auxiliary.py::test_repo_orange_fixture_elds_channel_regression
+FAILED tests/test_redteam_auxiliary.py::test_public_yellow_fid_channel_regression
+========================= 3 failed, 30 passed in 4.20s =========================

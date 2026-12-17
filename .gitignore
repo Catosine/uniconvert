@@ -8,8 +8,12 @@ htmlcov/
 build/
 dist/
 .venv/
+.venv-smoke/
+.venv-sdist/
 
 # Local research and downloaded raw acquisitions
 .research/
 tests/data/
+artifacts/progress/
+logs/
 *.partial

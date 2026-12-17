@@ -1,0 +1,50 @@
+# env snapshot 2026-12-17T18:13:34+08:00
+Python 3.12.11
+numpy 1.26.4 | pytest 9.2.0 | rainbow-api 1.10.0 | openaraw 2.0.0
+sample root: $AGILENT_RAW_SAMPLE_ROOT or manifest sample_root_default
+
+# focused real-sample suite: pytest tests/test_real_samples.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/user/Doubao/chats/38461044007572994/agilent-raw
+configfile: pytest.ini
+plugins: anyio-4.16.0, libtmux-0.62.0, platformdirs-4.14.5
+collecting ... collected 15 items
+
+tests/test_real_samples.py::test_real_sample_read_and_invariants[orange-chemstation-ms:MSD1.MS] PASSED [  6%]
+tests/test_real_samples.py::test_real_sample_read_and_invariants[yellow-chemstation-gc-ms:data.ms] PASSED [ 13%]
+tests/test_real_samples.py::test_real_sample_read_and_invariants[yellow-chemstation-gc-ms:dataSim.ms] PASSED [ 20%]
+tests/test_real_samples.py::test_real_sample_read_and_invariants[green-chemstation-multi-ms:MSD1.MS] SKIPPED [ 26%]
+tests/test_real_samples.py::test_real_sample_read_and_invariants[green-chemstation-multi-ms:MSD2.MS] SKIPPED [ 33%]
+tests/test_real_samples.py::test_real_sample_read_and_invariants[green-chemstation-multi-ms:MSD3.MS] SKIPPED [ 40%]
+tests/test_real_samples.py::test_real_sample_read_and_invariants[green-chemstation-multi-ms:MSD4.MS] SKIPPED [ 46%]
+tests/test_real_samples.py::test_real_sample_read_and_invariants[amber-masshunter-profile:MSProfile.bin] PASSED [ 53%]
+tests/test_real_samples.py::test_real_sample_read_and_invariants[cyan-masshunter-profile:MSProfile.bin] PASSED [ 60%]
+tests/test_real_samples.py::test_real_sample_read_and_invariants[magenta-masshunter-profile:MSProfile.bin] PASSED [ 66%]
+tests/test_real_samples.py::test_real_sample_read_and_invariants[silver-masshunter-icpms:MSProfile.bin] PASSED [ 73%]
+tests/test_real_samples.py::test_mzml_roundtrip_readback[orange-chemstation-ms:MSD1.MS] PASSED [ 80%]
+tests/test_real_samples.py::test_mzml_roundtrip_readback[amber-masshunter-profile:MSProfile.bin] PASSED [ 86%]
+tests/test_real_samples.py::test_manifest_does_not_pinned_failing_backend_as_pass PASSED [ 93%]
+tests/test_real_samples.py::test_rainbow_oracle_matches_manifest_snapshot PASSED [100%]
+
+=========================== short test summary info ============================
+SKIPPED [4] tests/test_real_samples.py:230: green-chemstation-multi-ms is non-default (large/secondary); enable with AGILENT_RAW_SAMPLE_INCLUDE_ALL=1
+======================== 11 passed, 4 skipped in 6.94s =========================
+
+# missing-sample behavior: AGILENT_RAW_SAMPLE_ROOT=/nonexistent-root
+.ssssss.sss....                                                          [100%]
+=========================== short test summary info ============================
+SKIPPED [2] tests/test_real_samples.py:196: sample yellow-chemstation-gc-ms not present and no manifest source URL configured
+SKIPPED [4] tests/test_real_samples.py:230: green-chemstation-multi-ms is non-default (large/secondary); enable with AGILENT_RAW_SAMPLE_INCLUDE_ALL=1
+SKIPPED [1] tests/test_real_samples.py:196: sample cyan-masshunter-profile not present and no manifest source URL configured
+SKIPPED [1] tests/test_real_samples.py:196: sample magenta-masshunter-profile not present and no manifest source URL configured
+SKIPPED [1] tests/test_real_samples.py:196: sample silver-masshunter-icpms not present and no manifest source URL configured
+6 passed, 9 skipped in 4.88s
+
+# opt-out: AGILENT_RAW_RUN_REAL=0
+sssssssssssss..                                                          [100%]
+=========================== short test summary info ============================
+SKIPPED [11] tests/test_real_samples.py:475: AGILENT_RAW_RUN_REAL disables real-sample tests
+SKIPPED [2] tests/test_real_samples.py:532: AGILENT_RAW_RUN_REAL disables real-sample tests
+2 passed, 13 skipped in 1.14s

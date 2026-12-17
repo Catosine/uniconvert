@@ -1,0 +1,167 @@
+{
+  "schema": "agilent-raw-bench-decode/1",
+  "environment": {
+    "python": "3.12.11",
+    "platform": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+    "machine": "x86_64",
+    "numpy": "1.26.4",
+    "benchmark_module": "bench_decode.py",
+    "cpu_count": 2
+  },
+  "fairness_notes": [
+    "Same fixture and same machine for every backend in one report.",
+    "Decode arrays stay float64; no precision reduction for timing.",
+    "Every yielded spectrum is validated and counted; drops are errors.",
+    "rainbow bins m/z to a 1 Da grid by default, so peak counts are not pointwise comparable with raw-pair readers; only scan count and RT range are cross-checked there.",
+    "openaraw results count only samples its wheel can decode; blocked samples carry the backend reason.",
+    "Synthetic figures measure harness plumbing only and are flagged provisional; they must not be quoted as vendor-file throughput."
+  ],
+  "synthetic": [
+    {
+      "backend": "synthetic-smoke",
+      "dataset": "synthetic",
+      "status": "ok",
+      "reason": null,
+      "scans": 120,
+      "peaks": 12598,
+      "source_bytes": 201568,
+      "open_s": 0.0,
+      "decode_s": 0.0016914679999899818,
+      "e2e_s": 0.0016914679999899818,
+      "spectra_per_s": 70944.29217739309,
+      "peaks_per_s": 7447968.273756651,
+      "payload_mb_per_s": 113.646976833445,
+      "source_mb_per_s": 113.646976833445,
+      "spectra_per_s_e2e": 70944.29217739309,
+      "peaks_per_s_e2e": 7447968.273756651,
+      "payload_mb_per_s_e2e": 113.646976833445,
+      "source_mb_per_s_e2e": 113.646976833445,
+      "peak_basis": "raw-pairs",
+      "peak_rss_mb": 19.5234375,
+      "cache": "warm",
+      "stage_separable": true,
+      "equivalence": null,
+      "runs": [
+        0.0016914679999899818
+      ],
+      "provisional": true
+    }
+  ],
+  "real": [
+    {
+      "backend": "agilent",
+      "dataset": "orange.D",
+      "status": "ok",
+      "reason": null,
+      "scans": 469,
+      "peaks": 282512,
+      "source_bytes": 1159656,
+      "open_s": 0.04324875299994346,
+      "decode_s": 0.06693546199994671,
+      "e2e_s": 0.11018421499989017,
+      "spectra_per_s": 7006.749277391607,
+      "peaks_per_s": 4220662.583911424,
+      "payload_mb_per_s": 64.40220007189062,
+      "source_mb_per_s": 16.52239500591311,
+      "spectra_per_s_e2e": 4256.508066971911,
+      "peaks_per_s_e2e": 2563997.0298856474,
+      "payload_mb_per_s_e2e": 39.1234898359016,
+      "source_mb_per_s_e2e": 10.037137743074256,
+      "peak_basis": "raw-pairs",
+      "peak_rss_mb": 25.1484375,
+      "cache": "warm",
+      "stage_separable": true,
+      "equivalence": {
+        "status": "not_comparable",
+        "comparable_with": "raw-pair readers",
+        "detail": "arrays are released after the timed pass; see tests/test_benchmarks.py for pointwise equivalence checks."
+      },
+      "runs": [
+        0.06693546199994671
+      ],
+      "provisional": false,
+      "source_files": {
+        "ACQ.M/ACQ.MS": 4741,
+        "DA.M/ACQ.MS": 4741,
+        "MSD1.MS": 1150174
+      }
+    },
+    {
+      "backend": "rainbow",
+      "dataset": "orange.D",
+      "status": "ok",
+      "reason": null,
+      "scans": 469,
+      "peaks": 248409,
+      "source_bytes": 1159656,
+      "open_s": 0.12805060400000912,
+      "decode_s": 0.01188839199994618,
+      "e2e_s": 0.1399389959999553,
+      "spectra_per_s": 39450.24693012505,
+      "peaks_per_s": 20895088.25088579,
+      "payload_mb_per_s": 318.8337440625883,
+      "source_mb_per_s": 93.02638599664387,
+      "spectra_per_s_e2e": 3351.460374920439,
+      "peaks_per_s_e2e": 1775123.4973850988,
+      "payload_mb_per_s_e2e": 27.086235006486493,
+      "source_mb_per_s_e2e": 7.902973257481135,
+      "peak_basis": "binned-grid-nonzero",
+      "peak_rss_mb": 28.01171875,
+      "cache": "warm",
+      "stage_separable": false,
+      "equivalence": {
+        "status": "not_comparable",
+        "comparable_with": [],
+        "detail": "arrays are released after the timed pass; see tests/test_benchmarks.py for pointwise equivalence checks."
+      },
+      "runs": [
+        0.01188839199994618
+      ],
+      "provisional": false,
+      "source_files": {
+        "ACQ.M/ACQ.MS": 4741,
+        "DA.M/ACQ.MS": 4741,
+        "MSD1.MS": 1150174
+      }
+    },
+    {
+      "backend": "openaraw",
+      "dataset": "orange.D",
+      "status": "blocked",
+      "reason": "RuntimeError: parse error: AcqData directory not found",
+      "scans": null,
+      "peaks": null,
+      "source_bytes": 1159656,
+      "open_s": null,
+      "decode_s": null,
+      "e2e_s": null,
+      "spectra_per_s": null,
+      "peaks_per_s": null,
+      "payload_mb_per_s": null,
+      "source_mb_per_s": null,
+      "spectra_per_s_e2e": null,
+      "peaks_per_s_e2e": null,
+      "payload_mb_per_s_e2e": null,
+      "source_mb_per_s_e2e": null,
+      "peak_basis": "raw-pairs",
+      "peak_rss_mb": null,
+      "cache": "warm",
+      "stage_separable": true,
+      "equivalence": null,
+      "runs": [],
+      "provisional": false,
+      "source_files": {
+        "ACQ.M/ACQ.MS": 4741,
+        "DA.M/ACQ.MS": 4741,
+        "MSD1.MS": 1150174
+      }
+    }
+  ],
+  "blocked": [
+    {
+      "backend": "openaraw",
+      "dataset": "orange.D",
+      "reason": "RuntimeError: parse error: AcqData directory not found"
+    }
+  ]
+}

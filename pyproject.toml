@@ -1,0 +1,114 @@
+# agilent-raw packaging configuration (PEP 517 / PEP 621, src-layout).
+#
+# Owned by the packaging/release worker. Runtime source, CI workflow and other
+# documentation are owned elsewhere and must not be edited from here.
+#
+# Build reproducibly:
+#   python -m pip install build
+#   python -m build
+#
+# Install for development:
+#   python -m pip install -e .[validation]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agilent-raw"
+# Keep this in sync with ``src/agilent_raw/__init__.py`` ``__version__``.
+version = "0.1.0"
+description = "Read and convert Agilent/MassHunter and ChemStation raw acquisitions (mzML, text peak lists, ABF)."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "agilent-raw contributors" }]
+maintainers = [{ name = "agilent-raw contributors" }]
+keywords = ["mass-spectrometry", "agilent", "masshunter", "chemstation", "raw-data", "mzml", "proteomics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+# Core reader/writer path (legacy ChemStation self-built decoder, text and
+# mzML writers) runs on Python 3.10+. Optional backends may raise the floor
+# for their own extras; see the marker on ``rainbow`` below.
+requires-python = ">=3.10"
+license-files = ["LICENSE", "NOTICE.md"]
+dependencies = [
+    "numpy>=1.26,<3",
+]
+
+# --- Optional extras ---------------------------------------------------------
+#
+# Backends are imported lazily; a missing optional dependency must not break
+# ``import agilent_raw``. Each extra below maps to a reader/writer path or a
+# validation toolchain. License provenance lives in NOTICE.md and is preserved
+# in the source distribution.
+[project.optional-dependencies]
+
+# MassHunter ``AcqData`` acceleration backend: the Apache-2.0 ``openaraw``
+# wheel (import name ``openaraw``). The rainbow fallback is included here on
+# Python 3.11+ so the generic ``[masshunter]`` install hint shown by the readers
+# resolves both backends; on Python 3.10 the rainbow dependency is excluded by
+# its environment marker.
+masshunter = [
+    "openaraw>=2.0",
+    "rainbow-api>=1.10; python_version >= '3.11'",
+]
+
+# rainbow-api backend for MassHunter ``AcqData`` and auxiliary channels
+# (import name ``rainbow``). Upstream rainbow-api 1.10 declares
+# ``Requires-Python: >=3.11``, so this extra carries the same marker: the core
+# legacy self-built path still supports 3.10, but installing rainbow on 3.10
+# would resolve an incompatible wheel.
+rainbow = [
+    "rainbow-api>=1.10; python_version >= '3.11'",
+]
+
+# LZF-compressed ``MSProfile.bin`` segments decoded through the rainbow backend.
+# Independent extra so a centroid-only install can skip the compression codecs.
+lzf = [
+    "python-lzf",
+]
+
+# Validation-only reference readers. These are not required by the core reader
+# API; they cross-check exported mzML / text / ABF artifacts against independent
+# parsers. See NOTICE.md for their upstream licenses.
+validation = [
+    "pymzml>=2.6",
+    "pyteomics>=5.0",
+    "pyabf>=2.3",
+]
+
+# Notebooks and interactive validation (rendering, execution, document
+# conversion). Pulls in the validation reference parsers plus matplotlib for
+# the quickstart notebook under ``notebooks/``.
+notebook = [
+    "agilent-raw[validation]",
+    "jupyter>=1.0",
+    "nbconvert>=7.0",
+    "matplotlib>=3.6",
+]
+
+# Convenience aggregate. Does not pin a higher Python floor than the core; the
+# rainbow constraint is re-applied through its own marker.
+all = [
+    "agilent-raw[masshunter,rainbow,lzf,validation,notebook]",
+]
+
+[project.scripts]
+agilent-raw = "agilent_raw.cli:main"
+
+# --- setuptools layout and included files ------------------------------------
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
