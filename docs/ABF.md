@@ -49,6 +49,7 @@ This mode is **lossy**: `raw_intensities: false`, `lossy: true`,
 `interpolation: "linear"`. A sidecar JSON (default `<output>.json`,
 overridable via `sidecar`) records:
 
+- `sidecar`: sidecar file name carried back into the report.
 - `target_grid`: `t_start`, `t_end`, `num_points`, `delta_t`,
   `sample_rate_hz`.
 - Per `channels[]`: `source_points`, `source_start`, `source_end`,
@@ -57,6 +58,26 @@ overridable via `sidecar`) records:
   smaller than source median step), `id`, `kind`, `unit`.
 - `scaling`: `adc_range`, `adc_resolution`, per-channel
   `instrument_scale_factor`, and `clipped_samples` per channel.
+
+### Atomicity and self-describing output
+
+For a path destination the main ABF and sidecar are committed as a paired
+transaction: both are first written to hidden `.tmp.<pid>` siblings, the
+sidecar is renamed into place, then the main file is renamed. If the main
+commit fails the sidecar is rolled back and every temporary file is
+removed; a failed export leaves neither an orphan ABF nor an orphan
+sidecar. A caller-owned binary stream has no rename stage, so its sidecar
+(only written when `sidecar` names a path) is not paired atomically.
+
+The ABF header comment fields (legacy 56-byte at offset 310, extended
+128-byte at offset 5154) carry the mode marker and the sidecar file name:
+
+- Resample: `agilent-raw: resampled linear interpolation; lossy, not raw;
+  sidecar=<name>.json`.
+- Strict: `agilent-raw: raw intensities; no resampling`.
+
+A standalone ABF therefore cannot be mistaken for a raw-intensity export,
+even if the sidecar is separated from it.
 
 Non-finite source values, single-point traces, and non-monotonic grids are
 rejected even in resample mode; the writer never fills or guesses missing
@@ -108,6 +129,8 @@ starts at block 12. Key offsets:
 | 730 | `fADCProgrammableGain` | 16f | 1.0 |
 | 922 | `fInstrumentScaleFactor` | 16f | Per-channel fit-to-range factor |
 | 1050 | `fSignalGain` | 16f | 1.0 |
+| 310 | `sFileCommentOld` | 56s | Mode marker (truncated) |
+| 5154 | `sFileCommentNew` | 128s | Mode marker + sidecar file name |
 
 Data are interleaved by time point: `[ch0_t0, ch1_t0, …, chN-1_t0,
 ch0_t1, …]`, little-endian int16. Read-back scaling matches the pyabf
@@ -130,12 +153,13 @@ targets ABF1 only.
 
 ## Verification status
 
-- `tests/test_abf_writer.py`: 24 focused tests covering magic bytes, file
+- `tests/test_abf_writer.py`: 28 focused tests covering magic bytes, file
   length, aggregate point count, channel count, sample-rate encoding,
   name/unit mapping, explicit little-endian header bytes, stream
   passthrough (no close), strict-mode rejection, resample alignment /
-  sidecar metadata / edge-hold / oversampling / clipping, and every
-  rejection path above.
+  sidecar metadata / edge-hold / oversampling / clipping, paired commit
+  and main-commit failure rollback (no orphan main or sidecar, no temp
+  leftovers), and every rejection path above.
 - Roundtrip: when `pyabf` 2.3.8 is installed, the strict and resample
   roundtrip tests reopen the file and check channel count, per-channel
   rate, labels, units, trace shape, and finiteness; strict-mode traces are
