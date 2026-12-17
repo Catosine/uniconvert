@@ -3,7 +3,8 @@
 ## [Unreleased] — 0.1.0 Alpha development snapshot (2026-12-17)
 
 **Status:** Alpha development snapshot, not a stable release. Tested code HEAD:
-`0292c5dff157c6cb2af7ab0c31b166d1acd2f9de`. The final Linux default suite is **942 passed / 0 failed /
+`5e3dff31146e2277a5dd2c5f6418d097f79f3c5a`; final acceptance-log commit:
+`737e0ded0531eb2a90d524ad69eead8012d57392`. The final Linux default suite is **942 passed / 0 failed /
 5 skipped / 0 xfailed / 0 xpassed**; canonical evidence is
 `logs/acceptance_full_suite_20261217.log` and `docs/CEO_ACCEPTANCE.md`.
 

@@ -112,7 +112,7 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 
 ## 当前状态
 
-测试代码 HEAD：`0292c5dff157c6cb2af7ab0c31b166d1acd2f9de`。Linux 默认全套：**942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**；真实样本 include-all 扩展：**15 passed / 0 failed / 0 skipped**。详细证据见 `docs/CEO_ACCEPTANCE.md`。
+产品/测试代码 HEAD：`5e3dff31146e2277a5dd2c5f6418d097f79f3c5a`；最终验收日志 commit：`737e0ded0531eb2a90d524ad69eead8012d57392`。Linux 默认全套：**942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**；真实样本 include-all 扩展：**15 passed / 0 failed / 0 skipped**。详细证据见 `docs/CEO_ACCEPTANCE.md`。
 
 能力按四个层次标注，避免把“已写代码”说成“已验证”：
 

@@ -4,7 +4,8 @@
 
 ## 1. 验收身份与最终工程计数
 
-- 测试代码 HEAD：`0292c5dff157c6cb2af7ab0c31b166d1acd2f9de`
+- 产品/测试代码 HEAD：`5e3dff31146e2277a5dd2c5f6418d097f79f3c5a`
+- 最终验收日志 commit：`737e0ded0531eb2a90d524ad69eead8012d57392`（仅加入已通过日志）
 - 平台：Linux x86_64，Python 3.12.11
 - 默认全套命令：`PYTHONPATH=src python3 -m pytest tests/ -q`
 - **默认全套：942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**
