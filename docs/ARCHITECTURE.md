@@ -37,6 +37,16 @@ CLI (cli.py)  ──►  Python API (__init__.py: open_raw / convert)
 3. 读取器实现 `RawReader` 接口：`metadata`、`iter_spectra()`、`iter_chromatograms()`、`close()`；支持上下文管理器，`__iter__` 等价于 `iter_spectra()`。
 4. 迭代器逐条产出 `Spectrum` / `Chromatogram`，不在读取侧整批缓存。
 
+### 容器判定顺序
+
+`detect_reader` 只看容器布局，按证据优先级判定：
+
+1. 顶层存在 legacy `*.ms`（`data.ms` / `MSD1.MS` / `dataSim.ms` …）→ `chemstation_ms`；legacy 证据优先于同包内并存的 `AcqData/` 副本目录。
+2. 仅有 `AcqData/` 目录、无 legacy `*.ms` → `masshunter_openaraw`。
+3. 仅有 `*.ch` 色谱通道 → `auxiliary`。
+
+混合包（legacy `.ms` 与 `AcqData/` 并存，例如 `yellow.D`）默认按 legacy 布局读取：`.ms` 是仪器原始写入的采集，`AcqData/` 可能是带自身 stride / 压缩变体的再导出副本。确需对混合包强制 MassHunter 时，用 `open_raw(path, reader="masshunter_openaraw")` 指定注册表键。注意 `reader`（容器读取器层级）与 MassHunter 读取器自身的 `backend`（`auto` / `openaraw` / `rainbow` 引擎层级）是两个不同参数，后者作为普通读取器选项透传。
+
 ### MassHunter 后端选择
 
 `MassHunterReader`（注册表键 `masshunter_openaraw`）三种模式：
