@@ -1,6 +1,6 @@
 {
   "schema_version": 1.0,
-  "generated_at": "2026-12-17T18:11:37+0800",
+  "generated_at": "2026-12-17T18:19:46+0800",
   "platform": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
   "python": "3.12.11",
   "package_versions": {
@@ -22,7 +22,7 @@
     "reader_ok": 6,
     "reader_error": 1,
     "reader_missing": 0,
-    "mzml_two_reader_match": 5,
+    "mzml_two_reader_match": 6,
     "ms1_match": 5,
     "ms1_rejected_ms2": 1,
     "abf_match": 3,
@@ -103,7 +103,7 @@
           }
         ],
         "note": "Strict ABF export rejects the non-uniform derived TIC grid; pass writer_options resample=True to interpolate onto a common uniform grid.",
-        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 384, in check_abf\n    convert(\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 111, in convert\n    chromatograms_written = writer(chromatograms, temporary, **options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 524, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 211, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.5 s vs median dt 0.499 s); ABF1 traces require a uniform sample interval.\n"
+        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 388, in check_abf\n    convert(\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 116, in convert\n    chromatograms_written = writer(chromatograms, temporary, **options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 588, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 214, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.5 s vs median dt 0.499 s); ABF1 traces require a uniform sample interval.\n"
       },
       "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
       "native_chromatograms": 0
@@ -132,18 +132,33 @@
       },
       "mzml": {
         "path": "artifacts/verification/redteam_work/copper/copper.mzML",
-        "readers": [],
-        "status": "error",
-        "errors": [
+        "readers": [
           {
-            "type": "KeyError",
-            "message": "'m/z array'"
+            "reader": "pyteomics",
+            "status": "ok",
+            "spectra_read_back": 4,
+            "peaks_read_back": 112,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
+          },
+          {
+            "reader": "pymzml",
+            "status": "ok",
+            "spectra_read_back": 4,
+            "peaks_read_back": 112,
+            "pointwise": "match",
+            "metadata": "match",
+            "precursor_check": "match",
+            "errors": []
           }
         ],
+        "status": "ok",
+        "errors": [],
         "spectra_written": 4,
         "mzml_bytes": 10925,
-        "mzml_sha256": "d4f149831040fa82165df4e677c7b211c6294881bdbb70a3e84c03334c46d37c",
-        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 296, in check_mzml\n    report[\"readers\"].append(_check_mzml_pyteomics(out, spectra))\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 164, in _check_mzml_pyteomics\n    result[\"peaks_read_back\"] = int(sum(len(r[\"m/z array\"]) for r in records))\n                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 164, in <genexpr>\n    result[\"peaks_read_back\"] = int(sum(len(r[\"m/z array\"]) for r in records))\n                                            ~^^^^^^^^^^^^^\nKeyError: 'm/z array'\n"
+        "mzml_sha256": "d4f149831040fa82165df4e677c7b211c6294881bdbb70a3e84c03334c46d37c"
       },
       "ms1": {
         "path": "artifacts/verification/redteam_work/copper/copper.ms1",
@@ -167,7 +182,7 @@
           }
         ],
         "note": "Strict ABF export rejects the non-uniform derived TIC grid; pass writer_options resample=True to interpolate onto a common uniform grid.",
-        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 384, in check_abf\n    convert(\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 111, in convert\n    chromatograms_written = writer(chromatograms, temporary, **options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 524, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 211, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.001 s vs median dt 0.101 s); ABF1 traces require a uniform sample interval.\n"
+        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 388, in check_abf\n    reader_options=READER_OPTIONS,\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 116, in convert\n    spectra_written += 1\n                    ^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 588, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 214, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.001 s vs median dt 0.101 s); ABF1 traces require a uniform sample interval.\n"
       },
       "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
       "native_chromatograms": 0
@@ -266,7 +281,7 @@
         "type": "TypeError",
         "message": "ChemStationMSReader.__init__() got an unexpected keyword argument 'backend'"
       },
-      "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 482, in audit_variant\n    with open_raw(path, **READER_OPTIONS) as reader:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/registry.py\", line 181, in open_raw\n    reader_instance = reader_cls(source, **options)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: ChemStationMSReader.__init__() got an unexpected keyword argument 'backend'\n"
+      "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 486, in audit_variant\n    report[\"source\"] = _source_summary(spectra)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/registry.py\", line 193, in open_raw\nTypeError: ChemStationMSReader.__init__() got an unexpected keyword argument 'backend'\n"
     },
     {
       "variant": "cyan",
@@ -521,5 +536,5 @@
     ],
     "amber_result_is_not_extrapolated": true
   },
-  "elapsed_seconds": 42.94127022700013
+  "elapsed_seconds": 57.27607846000001
 }

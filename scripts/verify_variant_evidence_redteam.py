@@ -161,7 +161,9 @@ def _check_mzml_pyteomics(path: Path, spectra: list[Any]) -> dict[str, Any]:
     }
     records = list(mzml.read(str(path)))
     result["spectra_read_back"] = len(records)
-    result["peaks_read_back"] = int(sum(len(r["m/z array"]) for r in records))
+    result["peaks_read_back"] = int(
+        sum(len(r.get("m/z array", [])) for r in records)
+    )
 
     pointwise = True
     metadata_ok = True
@@ -333,13 +335,15 @@ def check_ms1(variant: str, spectra: list[Any], work_dir: Path) -> dict[str, Any
 
         records = list(ms1.read(str(out)))
         report["spectra_read_back"] = len(records)
-        report["peaks_read_back"] = int(sum(len(r["m/z array"]) for r in records))
+        report["peaks_read_back"] = int(
+            sum(len(r.get("m/z array", [])) for r in records)
+        )
         # MS1 text writes m/z at 6 decimals and intensity at 6 significant
         # digits ({:.6g}); allow for that declared formatting precision.
         pointwise = True
         for index, (source, record) in enumerate(zip(spectra, records, strict=True)):
-            mz = np.asarray(record["m/z array"], dtype=float)
-            inten = np.asarray(record["intensity array"], dtype=float)
+            mz = np.asarray(record.get("m/z array", []), dtype=float)
+            inten = np.asarray(record.get("intensity array", []), dtype=float)
             if not _close(mz, np.asarray(source.mz_array, float), 1e-6, 1e-4):
                 pointwise = False
                 report["errors"].append(f"mz mismatch scan {index}")

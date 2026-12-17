@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-17T18:07:54+0800",
+  "generated_at": "2026-12-17T18:22:26+0800",
   "platform": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
   "python": "3.12.11",
   "package_versions": {
@@ -45,22 +45,8 @@
       "default": true,
       "roundtrip_flag": false,
       "provenance": {
-        "selected_path": "/tmp/agilent-rainbow-verify/tests/inputs/cyan.D",
+        "selected_path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/cyan.D",
         "copies": [
-          {
-            "root": "/tmp/agilent-rainbow-verify/tests/inputs",
-            "path": "/tmp/agilent-rainbow-verify/tests/inputs/cyan.D",
-            "file_count": 5,
-            "total_bytes": 642733,
-            "file_sha256": {
-              "AcqData/DefaultMassCal.xml": "b6986d0b32bb475d681cc8d940e50e653c4573af1a3e70eeb1bcca91808f64b8",
-              "AcqData/MSMassCal.bin": "c05a34426b51d7b62b7536ec1ad12dcff234543a6c480b8087f46d2fb2392180",
-              "AcqData/MSProfile.bin": "294362000a4a36a435b007cdcd4806c22da3d4d6cc0723040b07d24fe8a0f232",
-              "AcqData/MSScan.bin": "a2922a49c03973b273f0e0a64c072b6f9c9aa81cfe29a5e4573c74d3b025a0b5",
-              "AcqData/MSScan.xsd": "8f0dcaf911c440167f03c94972ac8ae18d7f0c2a1f504f05097164ae14992772"
-            },
-            "bundle_sha256": "f4cb8dd8f4c9fcba0e8211b4ae8ed28ca2836d16462ba16b4be7c82f8718fb9c"
-          },
           {
             "root": "/home/user/Doubao/chats/38461044007572994/artifacts/samples",
             "path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/cyan.D",
@@ -159,7 +145,7 @@
           },
           "scan_count": null
         },
-        "adapter_profile_stream": {
+        "adapter_default_stream": {
           "status": "parsed",
           "exception": null,
           "backend_name": "rainbow",
@@ -190,7 +176,7 @@
             }
           ]
         },
-        "adapter_centroid_stream": {
+        "adapter_centroid_forced_stream": {
           "status": "parsed",
           "exception": null,
           "backend_name": "rainbow",
@@ -223,7 +209,7 @@
         }
       },
       "comparisons": {
-        "adapter_profile_vs_direct_rainbow": {
+        "adapter_default_vs_direct_rainbow": {
           "available": true,
           "evidence_type": "same_backend_transparency",
           "equal": true,
@@ -234,7 +220,7 @@
           "payload_sha256": "5ecfda3376cfee8a020476b9ea78ab31486f0ff6bb508e83db8d85ad69e4b900",
           "scope_note": "Adapter and direct call both decode through rainbow-api; agreement proves the adapter passes arrays through unchanged. It is not an independent decoder cross-check."
         },
-        "adapter_centroid_vs_direct_rainbow": {
+        "adapter_centroid_forced_vs_direct_rainbow": {
           "available": true,
           "evidence_type": "same_backend_transparency",
           "equal": true,
@@ -332,12 +318,13 @@
         "status": "parsed",
         "spectra_written": 3,
         "spectra_read_back": 3,
+        "empty_readback_scans": [],
         "equal": true,
         "mismatches": [],
         "source_payload_sha256": "5ecfda3376cfee8a020476b9ea78ab31486f0ff6bb508e83db8d85ad69e4b900",
         "readback_payload_sha256": "5ecfda3376cfee8a020476b9ea78ab31486f0ff6bb508e83db8d85ad69e4b900",
-        "mzml_sha256": "2e02a11e8e0905c66cd7cf8522ff09dc090ebd1b121989c5ced7b9e62c06bfa8",
-        "mzml_bytes": 3415414,
+        "mzml_sha256": "fa58fb6ef6d28d2183224169434883d5be236c00b8bc08192e9481a854e7eff5",
+        "mzml_bytes": 3415433,
         "scope_note": "pyteomics is an independent XML parser; agreement validates lossless conversion through the writer, not the vendor measurement accuracy."
       },
       "evidence_assessment": {
@@ -346,8 +333,8 @@
           "mzml_roundtrip"
         ],
         "same_backend_evidence_only": [
-          "adapter_profile_vs_direct_rainbow",
-          "adapter_centroid_vs_direct_rainbow",
+          "adapter_default_vs_direct_rainbow",
+          "adapter_centroid_forced_vs_direct_rainbow",
           "manifest_reference"
         ],
         "scientific_correctness_claim": false,
@@ -362,22 +349,8 @@
       "default": true,
       "roundtrip_flag": false,
       "provenance": {
-        "selected_path": "/tmp/agilent-rainbow-verify/tests/inputs/magenta.D",
+        "selected_path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/magenta.D",
         "copies": [
-          {
-            "root": "/tmp/agilent-rainbow-verify/tests/inputs",
-            "path": "/tmp/agilent-rainbow-verify/tests/inputs/magenta.D",
-            "file_count": 5,
-            "total_bytes": 667803,
-            "file_sha256": {
-              "AcqData/DefaultMassCal.xml": "73a4dc15a7df17dd19123d22ef1e7522ced919f952be81ef939c2051cb083c53",
-              "AcqData/MSMassCal.bin": "bf593aa5a59a35c2f7b714d611ff56fa24756c706a1b409adf49177a6f5b2976",
-              "AcqData/MSProfile.bin": "9b8e7236101d6ed10eb33e5a114beb849a38bb44f2cf6efd3ea503a31b24c624",
-              "AcqData/MSScan.bin": "a82c3c5b89524624c1077e82473485ca321d6fc73020f36bc25eadc520f72a69",
-              "AcqData/MSScan.xsd": "2f1d3de114d7b1ef0ba6e133d7326420d6c487450b598c3e27e9bc421582177c"
-            },
-            "bundle_sha256": "52396c06e31244b8d30922ca5f86db34319f0ee345634f9bc16498fef2c0453d"
-          },
           {
             "root": "/home/user/Doubao/chats/38461044007572994/artifacts/samples",
             "path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/magenta.D",
@@ -476,7 +449,7 @@
           },
           "scan_count": null
         },
-        "adapter_profile_stream": {
+        "adapter_default_stream": {
           "status": "parsed",
           "exception": null,
           "backend_name": "rainbow",
@@ -507,7 +480,7 @@
             }
           ]
         },
-        "adapter_centroid_stream": {
+        "adapter_centroid_forced_stream": {
           "status": "parsed",
           "exception": null,
           "backend_name": "rainbow",
@@ -540,7 +513,7 @@
         }
       },
       "comparisons": {
-        "adapter_profile_vs_direct_rainbow": {
+        "adapter_default_vs_direct_rainbow": {
           "available": true,
           "evidence_type": "same_backend_transparency",
           "equal": true,
@@ -551,7 +524,7 @@
           "payload_sha256": "d53e7916237240527e86628586ee2155be2fcf5d0a29edf0a6ef4a08585afc34",
           "scope_note": "Adapter and direct call both decode through rainbow-api; agreement proves the adapter passes arrays through unchanged. It is not an independent decoder cross-check."
         },
-        "adapter_centroid_vs_direct_rainbow": {
+        "adapter_centroid_forced_vs_direct_rainbow": {
           "available": true,
           "evidence_type": "same_backend_transparency",
           "equal": true,
@@ -649,12 +622,13 @@
         "status": "parsed",
         "spectra_written": 3,
         "spectra_read_back": 3,
+        "empty_readback_scans": [],
         "equal": true,
         "mismatches": [],
         "source_payload_sha256": "d53e7916237240527e86628586ee2155be2fcf5d0a29edf0a6ef4a08585afc34",
         "readback_payload_sha256": "d53e7916237240527e86628586ee2155be2fcf5d0a29edf0a6ef4a08585afc34",
-        "mzml_sha256": "e4249f7fd57994d3a734c2ce9117872625cda93069c981579867f48f9d24ccbd",
-        "mzml_bytes": 3962661,
+        "mzml_sha256": "df6305b1f4b2de80c34fbdb0e56c1d5a208950cb7b548a80aa8fccf154406e55",
+        "mzml_bytes": 3962680,
         "scope_note": "pyteomics is an independent XML parser; agreement validates lossless conversion through the writer, not the vendor measurement accuracy."
       },
       "evidence_assessment": {
@@ -663,8 +637,8 @@
           "mzml_roundtrip"
         ],
         "same_backend_evidence_only": [
-          "adapter_profile_vs_direct_rainbow",
-          "adapter_centroid_vs_direct_rainbow",
+          "adapter_default_vs_direct_rainbow",
+          "adapter_centroid_forced_vs_direct_rainbow",
           "manifest_reference"
         ],
         "scientific_correctness_claim": false,
@@ -679,23 +653,8 @@
       "default": false,
       "roundtrip_flag": false,
       "provenance": {
-        "selected_path": "/tmp/agilent-rainbow-verify/tests/inputs/gold.D",
+        "selected_path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/gold.D",
         "copies": [
-          {
-            "root": "/tmp/agilent-rainbow-verify/tests/inputs",
-            "path": "/tmp/agilent-rainbow-verify/tests/inputs/gold.D",
-            "file_count": 6,
-            "total_bytes": 266153,
-            "file_sha256": {
-              "AcqData/DefaultMassCal.xml": "d866f30adf539e625bce1e50073b724e358959be8df1ece6114be5fbfa5b08de",
-              "AcqData/MSPeak.bin": "cba0d1a2ea1794588406ac5285b9570799f9a71327eb8fdc0e25c57b5e77f6a4",
-              "AcqData/MSProfile.bin": "f212057b0ecd370587395b88089879d7615b58194bd00e1079e6daafed1af465",
-              "AcqData/MSScan.bin": "4329b198e27a5baa1bda8abd3d17c3223f3d081e297456d264c55c1dae40bf18",
-              "AcqData/MSScan.xsd": "0662339fecc71b7c48b65da1e00436da5229f8cfb8b8143ab82b92557db64dd8",
-              "AcqData/MSTS.xml": "3ad7d096d1dbdc69d3ef92483e5f8c39436449d6336b254587053a2686035dc3"
-            },
-            "bundle_sha256": "4ff265870471e4193d575789dde047171c514a63619d3b3a82868b1d8e42b5cf"
-          },
           {
             "root": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures",
             "path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/gold.D",
@@ -839,7 +798,7 @@
           },
           "scan_count": null
         },
-        "adapter_profile_stream": {
+        "adapter_default_stream": {
           "status": "parsed",
           "exception": null,
           "backend_name": "rainbow",
@@ -870,7 +829,7 @@
             }
           ]
         },
-        "adapter_centroid_stream": {
+        "adapter_centroid_forced_stream": {
           "status": "parsed",
           "exception": null,
           "backend_name": "rainbow",
@@ -903,7 +862,7 @@
         }
       },
       "comparisons": {
-        "adapter_profile_vs_direct_rainbow": {
+        "adapter_default_vs_direct_rainbow": {
           "available": true,
           "evidence_type": "same_backend_transparency",
           "equal": true,
@@ -914,7 +873,7 @@
           "payload_sha256": "22aefc45ef9a4c26c161b0886dc7e58f0ecb9505e30b3d82930263c674f6ebbd",
           "scope_note": "Adapter and direct call both decode through rainbow-api; agreement proves the adapter passes arrays through unchanged. It is not an independent decoder cross-check."
         },
-        "adapter_centroid_vs_direct_rainbow": {
+        "adapter_centroid_forced_vs_direct_rainbow": {
           "available": true,
           "evidence_type": "same_backend_transparency",
           "equal": true,
@@ -955,12 +914,13 @@
         "status": "parsed",
         "spectra_written": 3,
         "spectra_read_back": 3,
+        "empty_readback_scans": [],
         "equal": true,
         "mismatches": [],
         "source_payload_sha256": "22aefc45ef9a4c26c161b0886dc7e58f0ecb9505e30b3d82930263c674f6ebbd",
         "readback_payload_sha256": "22aefc45ef9a4c26c161b0886dc7e58f0ecb9505e30b3d82930263c674f6ebbd",
-        "mzml_sha256": "e9a878d083a6af46813980a9371287cae7ee0fad4c16bd06d382cc90ab80cff4",
-        "mzml_bytes": 10152,
+        "mzml_sha256": "7c1c6f64644ba6433708b5b9de97dfb25920de348f01ee7bce79965a9b5c6505",
+        "mzml_bytes": 10180,
         "scope_note": "pyteomics is an independent XML parser; agreement validates lossless conversion through the writer, not the vendor measurement accuracy."
       },
       "evidence_assessment": {
@@ -969,8 +929,8 @@
           "mzml_roundtrip"
         ],
         "same_backend_evidence_only": [
-          "adapter_profile_vs_direct_rainbow",
-          "adapter_centroid_vs_direct_rainbow"
+          "adapter_default_vs_direct_rainbow",
+          "adapter_centroid_forced_vs_direct_rainbow"
         ],
         "scientific_correctness_claim": false,
         "claim_reason": "Decoder agreement against a single backend, or a roundtrip through our own writer, cannot establish that the vendor measurement was decoded correctly. Only an independent decoder or a vendor-derived reference counts as independent evidence."
@@ -984,23 +944,8 @@
       "default": false,
       "roundtrip_flag": false,
       "provenance": {
-        "selected_path": "/tmp/agilent-rainbow-verify/tests/inputs/copper.D",
+        "selected_path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/copper.D",
         "copies": [
-          {
-            "root": "/tmp/agilent-rainbow-verify/tests/inputs",
-            "path": "/tmp/agilent-rainbow-verify/tests/inputs/copper.D",
-            "file_count": 6,
-            "total_bytes": 266409,
-            "file_sha256": {
-              "AcqData/DefaultMassCal.xml": "d866f30adf539e625bce1e50073b724e358959be8df1ece6114be5fbfa5b08de",
-              "AcqData/MSPeak.bin": "cba0d1a2ea1794588406ac5285b9570799f9a71327eb8fdc0e25c57b5e77f6a4",
-              "AcqData/MSProfile.bin": "f212057b0ecd370587395b88089879d7615b58194bd00e1079e6daafed1af465",
-              "AcqData/MSScan.bin": "abc6c38b73749824905168a953969f567fcda419def84971a28bb87cf75eb8e1",
-              "AcqData/MSScan.xsd": "0662339fecc71b7c48b65da1e00436da5229f8cfb8b8143ab82b92557db64dd8",
-              "AcqData/MSTS.xml": "26c9b89e9899aa90befe84df43826b2a8495e126c1709684a9ef7d93f02e0bf9"
-            },
-            "bundle_sha256": "8f098014252b0d716b36e8eb64693adab361df652297407fc88edce913182e2a"
-          },
           {
             "root": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures",
             "path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/copper.D",
@@ -1144,7 +1089,7 @@
           },
           "scan_count": null
         },
-        "adapter_profile_stream": {
+        "adapter_default_stream": {
           "status": "parsed",
           "exception": null,
           "backend_name": "rainbow",
@@ -1175,7 +1120,7 @@
             }
           ]
         },
-        "adapter_centroid_stream": {
+        "adapter_centroid_forced_stream": {
           "status": "parsed",
           "exception": null,
           "backend_name": "rainbow",
@@ -1208,7 +1153,7 @@
         }
       },
       "comparisons": {
-        "adapter_profile_vs_direct_rainbow": {
+        "adapter_default_vs_direct_rainbow": {
           "available": true,
           "evidence_type": "same_backend_transparency",
           "equal": true,
@@ -1219,7 +1164,7 @@
           "payload_sha256": "9571f59da92a9f935b54e155a466384f9bcf2391b328c090bc81960e0d322867",
           "scope_note": "Adapter and direct call both decode through rainbow-api; agreement proves the adapter passes arrays through unchanged. It is not an independent decoder cross-check."
         },
-        "adapter_centroid_vs_direct_rainbow": {
+        "adapter_centroid_forced_vs_direct_rainbow": {
           "available": true,
           "evidence_type": "same_backend_transparency",
           "equal": true,
@@ -1256,19 +1201,29 @@
         "available": true,
         "evidence_type": "independent_xml_readback",
         "mzml_path": "artifacts/verification/variant_mzml/copper.mzML",
-        "exception": {
-          "exception_type": "KeyError",
-          "exception_module": "builtins",
-          "message": "'m/z array'"
-        },
-        "status": "error"
+        "exception": null,
+        "status": "parsed",
+        "spectra_written": 4,
+        "spectra_read_back": 4,
+        "empty_readback_scans": [
+          3
+        ],
+        "equal": true,
+        "mismatches": [],
+        "source_payload_sha256": "9571f59da92a9f935b54e155a466384f9bcf2391b328c090bc81960e0d322867",
+        "readback_payload_sha256": "9571f59da92a9f935b54e155a466384f9bcf2391b328c090bc81960e0d322867",
+        "mzml_sha256": "d4f149831040fa82165df4e677c7b211c6294881bdbb70a3e84c03334c46d37c",
+        "mzml_bytes": 10925,
+        "scope_note": "pyteomics is an independent XML parser; agreement validates lossless conversion through the writer, not the vendor measurement accuracy."
       },
       "evidence_assessment": {
         "independent_evidence": [],
-        "roundtrip_evidence": [],
+        "roundtrip_evidence": [
+          "mzml_roundtrip"
+        ],
         "same_backend_evidence_only": [
-          "adapter_profile_vs_direct_rainbow",
-          "adapter_centroid_vs_direct_rainbow"
+          "adapter_default_vs_direct_rainbow",
+          "adapter_centroid_forced_vs_direct_rainbow"
         ],
         "scientific_correctness_claim": false,
         "claim_reason": "Decoder agreement against a single backend, or a roundtrip through our own writer, cannot establish that the vendor measurement was decoded correctly. Only an independent decoder or a vendor-derived reference counts as independent evidence."
@@ -1282,26 +1237,8 @@
       "default": true,
       "roundtrip_flag": false,
       "provenance": {
-        "selected_path": "/tmp/agilent-rainbow-verify/tests/inputs/silver.D",
+        "selected_path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/silver.D",
         "copies": [
-          {
-            "root": "/tmp/agilent-rainbow-verify/tests/inputs",
-            "path": "/tmp/agilent-rainbow-verify/tests/inputs/silver.D",
-            "file_count": 9,
-            "total_bytes": 415478,
-            "file_sha256": {
-              "AcqData/MSProfile.bin": "fe1f5c01c626baf9641683e2742de64fd721ec34bbe6368cab30981c75518631",
-              "AcqData/MSScan.bin": "270ac424c580bb917728e644dc73c19cfe86ab16aff16793eaee56613dbe7021",
-              "AcqData/MSScan.xsd": "620153cfa9ebdf25a939de4d96a85c02fbe17c306d1c4ca51081b996d47be64e",
-              "AcqData/MSScan_XSpecific.bin": "4f4d8c593670eea4bb4430338ec02dca1eec623ba51ad5410997d95394af5726",
-              "AcqData/MSScan_XSpecific.xsd": "c3fc5051f36c565c90ec2ee681844d9fc2f114e711cd505a4e4e8414e80c271d",
-              "AcqData/MSTS.xml": "601635a1e646ca9b12d4a4b774d12d962273014255972bc71719840c7e25e0bc",
-              "AcqData/MSTS_XSpecific.xml": "5bb4f7720a24a85ac8111f9a15242c7e3b6453b456f7971bd37cc30a84dc0b7e",
-              "AcqData/sample_info.xml": "17b8e841108cf433997eaa2dc4ed485496b80bce3142278f8c647368ee8d2d65",
-              "MSTS_XAddition.xml": "9a99a5b20497d04fec5533776042120f4da145da235a0041bfe9e6ab71c81619"
-            },
-            "bundle_sha256": "719910242349a1d13421055d2b44f7dd0a416c72075cd04e7cf543150634fec1"
-          },
           {
             "root": "/home/user/Doubao/chats/38461044007572994/artifacts/samples",
             "path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/silver.D",
@@ -1436,7 +1373,7 @@
           },
           "scan_count": null
         },
-        "adapter_profile_stream": {
+        "adapter_default_stream": {
           "status": "parsed",
           "exception": null,
           "backend_name": "rainbow",
@@ -1467,7 +1404,7 @@
             }
           ]
         },
-        "adapter_centroid_stream": {
+        "adapter_centroid_forced_stream": {
           "status": "parsed",
           "exception": null,
           "backend_name": "rainbow",
@@ -1500,7 +1437,7 @@
         }
       },
       "comparisons": {
-        "adapter_profile_vs_direct_rainbow": {
+        "adapter_default_vs_direct_rainbow": {
           "available": true,
           "evidence_type": "same_backend_transparency",
           "equal": true,
@@ -1511,7 +1448,7 @@
           "payload_sha256": "5cb6352ab1114c95dcfb20fe9914a0abf56f9f217278727f6be2b388fc7e1f33",
           "scope_note": "Adapter and direct call both decode through rainbow-api; agreement proves the adapter passes arrays through unchanged. It is not an independent decoder cross-check."
         },
-        "adapter_centroid_vs_direct_rainbow": {
+        "adapter_centroid_forced_vs_direct_rainbow": {
           "available": true,
           "evidence_type": "same_backend_transparency",
           "equal": true,
@@ -1704,12 +1641,13 @@
         "status": "parsed",
         "spectra_written": 1861,
         "spectra_read_back": 1861,
+        "empty_readback_scans": [],
         "equal": true,
         "mismatches": [],
         "source_payload_sha256": "5cb6352ab1114c95dcfb20fe9914a0abf56f9f217278727f6be2b388fc7e1f33",
         "readback_payload_sha256": "5cb6352ab1114c95dcfb20fe9914a0abf56f9f217278727f6be2b388fc7e1f33",
-        "mzml_sha256": "7ed2e4d60df11bdd41abd1b4d0d63ac2c2405a5858b25602acec95dcc7759acc",
-        "mzml_bytes": 3778099,
+        "mzml_sha256": "4f9b518b770c818825e120093c8a0136c9fdb804a0b7c75ad716f10f143881e3",
+        "mzml_bytes": 3778118,
         "scope_note": "pyteomics is an independent XML parser; agreement validates lossless conversion through the writer, not the vendor measurement accuracy."
       },
       "evidence_assessment": {
@@ -1720,8 +1658,8 @@
           "mzml_roundtrip"
         ],
         "same_backend_evidence_only": [
-          "adapter_profile_vs_direct_rainbow",
-          "adapter_centroid_vs_direct_rainbow",
+          "adapter_default_vs_direct_rainbow",
+          "adapter_centroid_forced_vs_direct_rainbow",
           "manifest_reference"
         ],
         "scientific_correctness_claim": false,
@@ -1729,5 +1667,5 @@
       }
     }
   ],
-  "elapsed_seconds": 32.91144285599967
+  "elapsed_seconds": 33.6598564049998
 }
