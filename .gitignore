@@ -1,0 +1,15 @@
+# Bytecode and test outputs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Local research and downloaded raw acquisitions
+.research/
+tests/data/
+*.partial
