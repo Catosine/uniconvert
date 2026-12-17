@@ -4,20 +4,16 @@
 
 ## 1. 验收身份与最终工程计数
 
-- 原始开发产品/测试代码 HEAD：`5e3dff31146e2277a5dd2c5f6418d097f79f3c5a`；原始最终验收日志 commit：`737e0ded0531eb2a90d524ad69eead8012d57392`。
-- 公开历史清理后的验证基点：`ffad3458a9fdef59ceafd8f4f5ede7886cb9adeb`。历史重写只移除权利未决数据并恢复无真实谱图的 Notebook，不改变产品源码。
-- 平台：Linux x86_64，Python 3.12.11
-- 默认全套命令：`PYTHONPATH=src python3 -m pytest tests/ -q`
-- **开发检出默认全套：942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**
-- **清理历史后的干净公开克隆：928 passed / 0 failed / 19 skipped**；总收集数同为 947，新增 14 个 skip 均为未显式开启的可选扩展样本/性能项。日志：`logs/public_clean_clone_suite.log`；历史扫描：`artifacts/verification/public_history_scan.json`。
-- 稳定完整日志：`logs/acceptance_full_suite_20261217.log`
-- 验收 wrapper：`bash scripts/run_acceptance.sh`
-  1. 先把完整默认套件写到本次独立临时日志；
-  2. 进程结束后原子替换稳定日志；
-  3. 再用 `AGILENT_ACCEPTANCE_LOG` 在独立进程核对报告与日志计数。
-- 5 个 skip 均为显式非默认覆盖：1 个大型性能组合、4 个 green 大样本用例。它们不在默认套件中计为通过；green 已由下方扩展套件实际执行，不是缺失样本跳过。
+- 当前产品/测试代码 HEAD：`91321bf5b81c92eac57811f97160536cbea43924`；文档状态同步提交只更新说明，不回填或伪造该 HEAD 的测试证据。
+- 平台：Linux x86_64，Python 3.12.11。
+- 复验方式：从上述纯提交建立 detached worktree，以真实目录而非目录符号链接注入本地 opt-in fixtures；PRIDE 原始 `.d` 与独立 MGF 通过 `AGILENT_RAW_SAMPLE_ROOT` 提供。
+- 默认全套命令：`PYTHONPATH=src AGILENT_RAW_SAMPLE_ROOT=<local-sample-root> python -m pytest tests/ -q`。
+- **完整套件：1472 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，106.57 秒**。原始 log、JUnit XML、真实六格式 log/JSON 与复跑脚本随本轮 CEO 小时报交付。
+- 5 个 skip 均为显式非默认覆盖：1 个大型性能组合、4 个 green 大样本用例。它们不在默认套件中计为通过；green 的历史扩展结果为 15 passed，但不与本轮默认全套相加。
+- PRIDE Q-TOF 真实集成测试包含在上述 1472 个通过项中；同提交独立脚本再次完成六格式导出、PRIDE 峰表对拍和独立回读。
+- B34 的公开历史清理验证基点仍为 `ffad3458a9fdef59ceafd8f4f5ede7886cb9adeb`；928 passed / 19 skipped 是该历史清理基点的旧结果，不是当前 HEAD 计数。
 
-历史日志中的 785/1/9、811/5、873/10/3 xfail 等均为并行修复期间的中间快照，不能作为当前结果。验收测试不再强制报告保留“未全绿”，也不再把实时报告与固定 785/1/9 比较；默认模式只检查计数可解析，真实计数比较只在 wrapper 的稳定日志模式执行。
+历史日志中的 785/1/9、811/5、873/10/3 xfail、942/928 等均为并行修复或历史清理期间的快照，不能作为当前结果。当前通过数不外推到 macOS、未执行样本、未启用扩展或未测格式变体。
 
 ## 2. 真实样本与独立科学证据
 
