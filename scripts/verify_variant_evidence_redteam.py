@@ -5,8 +5,9 @@ Scope (kept separate from the implementer-owned ``scripts/verify_amber_evidence.
 and ``artifacts/verification/amber_evidence.json``, which this script does not
 modify):
 
-* Every listed fixture is read through ``open_raw(backend="rainbow")`` and its
-  source payload is digested.
+* MassHunter bundles are read through ``open_raw(backend="rainbow")``;
+  ChemStation legacy bundles use the default ``auto`` routing, because the
+  ChemStation reader has no ``backend`` switch. The source payload is digested.
 * The converted mzML is read back through **two** independent readers —
   pyteomics **and** pymzML — and compared point-by-point against the source
   spectra (m/z, intensity, RT, MS level, polarity, profile/centroid, precursor).
@@ -49,6 +50,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from agilent_raw import convert, open_raw  # noqa: E402
 from agilent_raw.exceptions import FormatError  # noqa: E402
+from agilent_raw.registry import detect_reader  # noqa: E402
 
 FIXTURE_DIR = ROOT / "tests" / "fixtures"
 SAMPLE_DIR = ROOT.parent / "artifacts" / "samples"
@@ -56,8 +58,24 @@ EVIDENCE_DIR = ROOT / "artifacts" / "verification"
 WORK_DIR = EVIDENCE_DIR / "redteam_work"
 REPORT_PATH = EVIDENCE_DIR / "redteam_variant_evidence.json"
 
-READER_OPTIONS: dict[str, Any] = {"backend": "rainbow"}
+#: Backend pinning applies to MassHunter bundles only. The ChemStation legacy
+#: reader exposes no ``backend`` option; passing it there raises TypeError, so
+#: those bundles stay on the default ``auto`` routing.
+READER_OPTIONS_BY_FAMILY: dict[str, dict[str, Any]] = {
+    "masshunter_openaraw": {"backend": "rainbow"},
+    "chemstation_ms": {},
+    "auxiliary": {},
+}
 WRITER_OPTIONS: dict[str, Any] = {"overwrite": True}
+
+
+def _reader_options_for(path: Path) -> dict[str, Any]:
+    """Resolve reader options for one bundle by its detected container family."""
+    try:
+        family = detect_reader(path)
+    except Exception:  # noqa: BLE001 - fall back to default routing
+        return {}
+    return dict(READER_OPTIONS_BY_FAMILY.get(family, {}))
 
 # mzML is written at default precision=64 / compression=zlib; tolerances below
 # are tight enough to catch a bit-level writer regression, loose enough to
@@ -275,7 +293,10 @@ def _check_mzml_pymzml(path: Path, spectra: list[Any]) -> dict[str, Any]:
 
 
 def check_mzml(
-    variant: str, spectra: list[Any], work_dir: Path
+    variant: str,
+    spectra: list[Any],
+    work_dir: Path,
+    reader_options: dict[str, Any],
 ) -> dict[str, Any]:
     out = work_dir / f"{variant}.mzML"
     report: dict[str, Any] = {
@@ -289,7 +310,7 @@ def check_mzml(
             _VARIANT_PATHS[variant],
             out,
             "mzml",
-            reader_options=READER_OPTIONS,
+            reader_options=reader_options,
             writer_options=WRITER_OPTIONS,
         )
         report["spectra_written"] = conversion.spectra_written
@@ -310,7 +331,12 @@ def check_mzml(
 # ---------------------------------------------------------------------------
 
 
-def check_ms1(variant: str, spectra: list[Any], work_dir: Path) -> dict[str, Any]:
+def check_ms1(
+    variant: str,
+    spectra: list[Any],
+    work_dir: Path,
+    reader_options: dict[str, Any],
+) -> dict[str, Any]:
     out = work_dir / f"{variant}.ms1"
     report: dict[str, Any] = {
         "path": str(out.relative_to(ROOT)),
@@ -328,7 +354,7 @@ def check_ms1(variant: str, spectra: list[Any], work_dir: Path) -> dict[str, Any
             _VARIANT_PATHS[variant],
             out,
             "ms1",
-            reader_options=READER_OPTIONS,
+            reader_options=reader_options,
             writer_options=WRITER_OPTIONS,
         )
         from pyteomics import ms1
@@ -341,6 +367,7 @@ def check_ms1(variant: str, spectra: list[Any], work_dir: Path) -> dict[str, Any
         # MS1 text writes m/z at 6 decimals and intensity at 6 significant
         # digits ({:.6g}); allow for that declared formatting precision.
         pointwise = True
+        metadata_ok = True
         for index, (source, record) in enumerate(zip(spectra, records, strict=True)):
             mz = np.asarray(record.get("m/z array", []), dtype=float)
             inten = np.asarray(record.get("intensity array", []), dtype=float)
@@ -352,12 +379,15 @@ def check_ms1(variant: str, spectra: list[Any], work_dir: Path) -> dict[str, Any
                 report["errors"].append(f"intensity mismatch scan {index}")
             params = record["params"]
             if params.get("Polarity") != str(source.polarity):
+                metadata_ok = False
                 report["errors"].append(f"polarity mismatch scan {index}")
             expected_rep = "centroid" if bool(source.centroid) else "profile"
             if params.get("Representation") != expected_rep:
+                metadata_ok = False
                 report["errors"].append(f"representation mismatch scan {index}")
         report["pointwise"] = "match" if pointwise else "mismatch"
-        report["status"] = "ok" if pointwise else "error"
+        report["metadata"] = "match" if metadata_ok else "mismatch"
+        report["status"] = "ok" if pointwise and metadata_ok else "error"
     except Exception as exc:  # noqa: BLE001
         report["errors"].append(_exc(exc))
         report["traceback"] = traceback.format_exc(limit=5)
@@ -374,6 +404,7 @@ def check_abf(
     spectra: list[Any],
     native_chroms: int,
     work_dir: Path,
+    reader_options: dict[str, Any],
 ) -> dict[str, Any]:
     out = work_dir / f"{variant}.abf"
     report: dict[str, Any] = {
@@ -389,7 +420,7 @@ def check_abf(
             _VARIANT_PATHS[variant],
             out,
             "abf",
-            reader_options=READER_OPTIONS,
+            reader_options=reader_options,
             writer_options=WRITER_OPTIONS,
         )
         import pyabf
@@ -482,16 +513,20 @@ def audit_variant(name: str, path: Path) -> dict[str, Any]:
     work_dir = WORK_DIR / name
     work_dir.mkdir(parents=True, exist_ok=True)
 
+    reader_options = _reader_options_for(path)
     try:
-        with open_raw(path, **READER_OPTIONS) as reader:
+        with open_raw(path, **reader_options) as reader:
             spectra = list(reader.iter_spectra())
             native_chroms = len(list(reader.iter_chromatograms()))
         report["reader_status"] = "ok"
         report["source"] = _source_summary(spectra)
         report["native_chromatograms"] = native_chroms
-        report["mzml"] = check_mzml(name, spectra, work_dir)
-        report["ms1"] = check_ms1(name, spectra, work_dir)
-        report["abf"] = check_abf(name, spectra, native_chroms, work_dir)
+        report["reader_options"] = reader_options
+        report["mzml"] = check_mzml(name, spectra, work_dir, reader_options)
+        report["ms1"] = check_ms1(name, spectra, work_dir, reader_options)
+        report["abf"] = check_abf(
+            name, spectra, native_chroms, work_dir, reader_options
+        )
     except Exception as exc:  # noqa: BLE001
         report["reader_status"] = "error"
         report["error"] = _exc(exc)
@@ -524,12 +559,18 @@ def main() -> None:
             v["ms1"] is not None and v["ms1"]["status"] == "rejected_ms2"
             for v in variants
         ),
+        "ms1_error": sum(
+            v["ms1"] is not None and v["ms1"]["status"] == "error" for v in variants
+        ),
         "abf_match": sum(
             v["abf"] is not None and v["abf"]["status"] == "ok" for v in variants
         ),
         "abf_rejected_non_uniform": sum(
             v["abf"] is not None and v["abf"]["status"] == "rejected_non_uniform"
             for v in variants
+        ),
+        "abf_error": sum(
+            v["abf"] is not None and v["abf"]["status"] == "error" for v in variants
         ),
     }
 
@@ -539,7 +580,13 @@ def main() -> None:
         "platform": platform.platform(),
         "python": platform.python_version(),
         "package_versions": _versions(),
-        "reader_options": READER_OPTIONS,
+        "reader_options": {
+            "masshunter_openaraw": {"backend": "rainbow"},
+            "chemstation_ms": {},
+            "auxiliary": {},
+            "note": "backend=rainbow is pinned for MassHunter bundles only; "
+            "ChemStation/auxiliary readers use default auto routing.",
+        },
         "writer_options": WRITER_OPTIONS,
         "aggregate": summary,
         "variants": variants,
