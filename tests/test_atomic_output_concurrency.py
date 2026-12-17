@@ -24,6 +24,7 @@ import multiprocessing as mp
 import os
 import struct
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -81,8 +82,45 @@ def _leftover_stagers(directory: Path) -> list[Path]:
 # --------------------------------------------------------------------------- #
 
 
-def test_staged_sibling_names_are_unique_in_same_pid(tmp_path: Path) -> None:
+def test_staged_sibling_names_are_unique_in_same_pid(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     destination = tmp_path / "output.abf"
+    pid = str(os.getpid())
+    real_mkstemp = tempfile.mkstemp
+    sequence = 0
+
+    def pid_containing_mkstemp(*args: Any, **kwargs: Any) -> tuple[int, str]:
+        """Force the random component to contain PID digits as a substring."""
+        nonlocal sequence
+        fd, original_name = real_mkstemp(*args, **kwargs)
+        original = Path(original_name)
+        prefix = str(kwargs.get("prefix", ""))
+        suffix = str(kwargs.get("suffix", ""))
+        sequence += 1
+        renamed = original.with_name(
+            f"{prefix}random{sequence}-pid-{pid}{suffix}"
+        )
+        os.rename(original, renamed)
+        return fd, str(renamed)
+
+    monkeypatch.setattr(tempfile, "mkstemp", pid_containing_mkstemp)
+
+    def unexpected_getpid() -> int:
+        raise AssertionError("staged naming must not derive from the process ID")
+
+    # A random suffix may legitimately contain the PID's decimal digits. Ban
+    # PID lookups in the implementation modules without disabling tempfile's
+    # own fork-safe random-name reseeding.
+    class OsWithoutGetPid:
+        def __getattr__(self, attribute: str) -> Any:
+            return getattr(os, attribute)
+
+        def getpid(self) -> int:
+            return unexpected_getpid()
+
+    monkeypatch.setattr(abf_writer, "os", OsWithoutGetPid())
+    monkeypatch.setattr(convert_mod, "os", OsWithoutGetPid())
 
     abf_names = {
         abf_writer._staged_sibling(destination, "tmp").name
@@ -97,10 +135,9 @@ def test_staged_sibling_names_are_unique_in_same_pid(tmp_path: Path) -> None:
     assert len(convert_names) == _STAGED_CALLS
     assert abf_names.isdisjoint(convert_names)
 
-    pid = str(os.getpid())
     for name in abf_names | convert_names:
         assert name.startswith(".")
-        assert pid not in name, f"staged name must not embed the PID: {name}"
+        assert pid in name, "controlled random name must exercise PID-like digits"
         staged = tmp_path / name
         assert staged.parent == tmp_path, "staged file stays a same-directory sibling"
     # ABF helpers leave their empty placeholder behind; the convert helper
