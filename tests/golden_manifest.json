@@ -255,6 +255,7 @@
           "name": "data.ms",
           "selector": {
             "all_of": {
+              "source_file": "data.ms",
               "scan_type": "Scan",
               "monitoring": false
             }
@@ -288,6 +289,7 @@
           "name": "dataSim.ms",
           "selector": {
             "all_of": {
+              "source_file": "dataSim.ms",
               "scan_type": "SIM",
               "monitoring": true
             }
@@ -612,8 +614,9 @@
           "name": "MSD1.MS",
           "selector": {
             "all_of": {
-              "scan_type": "Scan",
-              "monitoring": false
+              "source_file": "MSD1.MS",
+              "scan_type": "SIM",
+              "monitoring": true
             }
           },
           "reference": {
@@ -645,8 +648,9 @@
           "name": "MSD2.MS",
           "selector": {
             "all_of": {
-              "scan_type": "Scan",
-              "monitoring": false
+              "source_file": "MSD2.MS",
+              "scan_type": "SIM",
+              "monitoring": true
             }
           },
           "reference": {
@@ -678,8 +682,9 @@
           "name": "MSD3.MS",
           "selector": {
             "all_of": {
-              "scan_type": "Scan",
-              "monitoring": false
+              "source_file": "MSD3.MS",
+              "scan_type": "SIM",
+              "monitoring": true
             }
           },
           "reference": {
@@ -711,8 +716,9 @@
           "name": "MSD4.MS",
           "selector": {
             "all_of": {
-              "scan_type": "Scan",
-              "monitoring": false
+              "source_file": "MSD4.MS",
+              "scan_type": "SIM",
+              "monitoring": true
             }
           },
           "reference": {
