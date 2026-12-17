@@ -16,7 +16,7 @@ implementation file under `src/` was modified.
 
 ## Corpus
 
-Sample root: `/tmp/agilent-rainbow-verify/tests/inputs` (override with
+Sample root: `<rainbow-corpus-root>` (override with
 `AGILENT_RAW_SAMPLE_ROOT`). The checked-in repo copy lives under
 `tests/fixtures/orange.D`.
 
@@ -188,7 +188,7 @@ python3 -m pytest tests/test_redteam_auxiliary.py -v
 python3 -m pytest tests/test_auxiliary.py -q
 ```
 
-Sample bundles resolve against `/tmp/agilent-rainbow-verify/tests/inputs` by
+Sample bundles resolve against `<rainbow-corpus-root>` by
 default; set `AGILENT_RAW_SAMPLE_ROOT` to override. The `yellow.D` test is
 marked `external` and `real`; missing samples or a missing backend skip
 cleanly rather than synthesizing data.

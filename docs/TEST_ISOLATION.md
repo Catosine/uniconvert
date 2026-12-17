@@ -12,7 +12,7 @@
    单跑通过"逐一复核后，分为三类：
    - **convert 包属性被子模块遮蔽**（3 个：1 个委托测试 + 2 个 mzML 回读）：
      当前 `agilent_raw/__init__.py` 的包装函数已经压住同名子模块属性；旧日志
-     是修复前检出物（运行环境 `/tmp/agilent-raw-verify`，该 venv 已不存在）。
+     是修复前检出物（运行环境 `<scratch>/agilent-raw-verify`，该 venv 已不存在）。
    - **旧检出物的内容/解析漂移**（9 个：docs-license ×6、auxiliary y-label ×3、
      truncated msPeak ×1）：当前树单跑全部通过，对应源码已有兼容/校验修复。
    - **已知 writer 缺陷**（1 个：ABF 单点迹线）：当前为 xfail（RED-TEAM F6），
@@ -211,7 +211,7 @@ reader 模块属于允许的新增）。
 
 ## 7. 边界与未决项
 
-- 旧日志运行于已删除的 `/tmp/agilent-raw-verify` 检出，无法逐帧回溯当时的
+- 旧日志运行于已删除的 `<scratch>/agilent-raw-verify` 检出，无法逐帧回溯当时的
   源码状态；"旧检出物漂移"结论基于当前树单跑通过 + git 历史中对应修复提交
   （如 `9a3e248` 空 y-label 兼容、`7040708` 回归测试）旁证，非当时现场复现。
 - 未对 notebook 重执行、性能基准、CLI 子进程做隔离审计；这些路径的进程内状态

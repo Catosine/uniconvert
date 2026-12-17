@@ -27,12 +27,12 @@
 | python-lzf | 0.2.6 | `pip list` |
 | pyteomics | 5.0.2；pymzml 2.6.1 | `pip list` |
 | CPU | 2 vCPU | `psutil.cpu_count()` |
-| 外部语料 | 本轮 `/tmp/agilent-rainbow-verify/tests/inputs` 未挂载；仅已提交 fixture 可测 | 目录列举 |
+| 外部语料 | 本轮 `<rainbow-corpus-root>` 未挂载；仅已提交 fixture 可测 | 目录列举 |
 
 复现本红队测试：
 
 ```bash
-cd /home/user/Doubao/chats/38461044007572994/agilent-raw
+cd <repo-root>
 PYTHONPATH=src python -m pytest tests/test_performance_fairness.py -q -rx
 ```
 

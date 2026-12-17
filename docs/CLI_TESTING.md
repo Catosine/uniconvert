@@ -132,7 +132,7 @@ fake `convert` 写出占位输出并返回对齐 `ConversionResult` 字段的对
 ## 7. 运行方式
 
 ```bash
-cd /home/user/Doubao/chats/38461044007572994/agilent-raw
+cd <repo-root>
 PYTHONPATH=src pytest tests/test_cli_e2e.py -v
 ```
 

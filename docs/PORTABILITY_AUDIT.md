@@ -1,7 +1,7 @@
 # macOS / Linux 可移植性与 CI 静态审计报告
 
 - 审计日期：2026-12-17
-- 仓库：`agilent-raw`（`/home/user/Doubao/chats/38461044007572994/agilent-raw`）
+- 仓库：`agilent-raw`（`<repo-root>`）
 - 归属文件：本报告 `docs/PORTABILITY_AUDIT.md`、静态测试 `tests/test_platform_static.py`
 - 合同基准：`INTERFACE_CONTRACT.md` —— Python 3.10+，Linux 与 macOS，仅使用文档化的公开 Python API，NumPy 1.26+，不执行下载的厂商二进制。
 
@@ -28,14 +28,14 @@
 | 沙箱已装依赖 | numpy 1.26.4、openaraw 2.0.0、rainbow-api 1.10.0、lxml、pytest 9.2.0、psutil 7.2.2、PyYAML 6.0.3 | `pip list` |
 | 包导入 | `PYTHONPATH=src python -c "import agilent_raw"` 成功；`python -m agilent_raw --help` 退出码 0 | 实测 |
 
-### 2.2 打包与 wheel 冒烟（在 `/tmp` 副本中执行，未改动仓库）
+### 2.2 打包与 wheel 冒烟（在 `<scratch>` 副本中执行，未改动仓库）
 
-为避免污染仓库，把工作树复制到 `/tmp/agcopy2` 后执行 PEP 517 构建：
+为避免污染仓库，把工作树复制到 `<scratch>/agcopy2` 后执行 PEP 517 构建：
 
-1. **wheel 构建**：`pip wheel . --no-deps -w /tmp/agwhl2` 成功，产物
+1. **wheel 构建**：`pip wheel . --no-deps -w <scratch>/agwhl2` 成功，产物
    `agilent_raw-0.1.0-py3-none-any.whl`；`WHEEL` 元数据 `Root-Is-Purelib: true`，标签 `py3-none-any`。
 2. **sdist 构建**：`python -m build --sdist` 成功，产物 `agilent_raw-0.1.0.tar.gz`。
-3. **隔离 venv 安装**：新建 `/tmp/agvenv`，安装上述 wheel（带依赖解析，得到 numpy 2.5.5）：
+3. **隔离 venv 安装**：新建 `<scratch>/agvenv`，安装上述 wheel（带依赖解析，得到 numpy 2.5.5）：
    - `import agilent_raw` 成功；
    - `python -m agilent_raw --help` 退出码 0；
    - 控制台脚本 `agilent-raw --help` 退出码 0（入口点 `agilent-raw = agilent_raw.cli:main` 已写入 wheel 的 `entry_points.txt`）。
@@ -193,7 +193,7 @@
 ## 7. 本地复现
 
 ```bash
-cd /home/user/Doubao/chats/38461044007572994/agilent-raw
+cd <repo-root>
 PYTHONPATH=src python3 -m pytest tests/test_platform_static.py -q
 ```
 

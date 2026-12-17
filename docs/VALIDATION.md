@@ -1,7 +1,7 @@
 # 真实样本端到端黄金验证（real-sample golden tests）
 
 - 验证日期：2026-12-17
-- 仓库：`agilent-raw`（`/home/user/Doubao/chats/38461044007572994/agilent-raw`）
+- 仓库：`agilent-raw`（`<repo-root>`）
 - 归属文件：`tests/test_real_samples.py`、`tests/golden_manifest.json`、本报告 `docs/VALIDATION.md`；证据日志 `docs/evidence/validation_real_samples_20261217.log`
 - 合同基准：`INTERFACE_CONTRACT.md` —— Python 3.10+，Linux/macOS，公开 Python API，NumPy 1.26+，不执行下载的厂商二进制。
 

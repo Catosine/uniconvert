@@ -46,7 +46,7 @@ PYTHONPATH=src python3 -m pytest -v tests/test_linux_compat.py
 
 ### 平台
 
-- 内核：`Linux vefaas-...-sandbox 6.6.95.bck.4-rc6-amd64 #rc6 SMP Debian ... x86_64 GNU/Linux`
+- 内核：`Linux <sandbox-host> 6.6.95.bck.4-rc6-amd64 #rc6 SMP Debian ... x86_64 GNU/Linux`
 - 平台标识：`sys.platform = linux`，`os.name = posix`，machine = `x86_64`
 - 解释器：Python 3.12.11（`/opt/python3.12/bin/python3`）
 - locale：`en_US.UTF-8`；打开文件描述符上限 `20480`
@@ -106,7 +106,7 @@ PYTHONPATH=src python3 -m pytest -v tests/test_linux_compat.py
 复现任意一次归属运行：
 
 ```bash
-cd /home/user/Doubao/chats/38461044007572994/agilent-raw
+cd <repo-root>
 bash scripts/test_linux.sh
 # 或：PYTHONPATH=src python3 -m pytest -v tests/test_linux_compat.py
 ```
