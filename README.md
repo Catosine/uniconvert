@@ -79,7 +79,7 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 | MassHunter `.d/AcqData`（OpenARaw 优先，rainbow 兜底） | mzML、MS1、MS2、MGF、MSP、CSV |
 | 目录内或独立 `.ch` / `.uv`；UV / FLD / FID / CAD / ELSD / RID；DAD-only AcqData | ABF1（通道或派生 TIC，signed-int16 量化；严格模式不重采样，显式 `resample=True` 才线性插值） |
 
-> MS2 / MGF / MSP 是已实现的文本方言。除合成谱组件测试外，PRIDE PXD030293 Sample19 已在 Linux 完成 4,616 谱（4,116 MS1 + 500 MS2）、58,753 峰的真实读取、六格式写出与独立回读；500 张 MS2 已与 PRIDE MGF 对拍。当前仍未恢复该样本的 precursor charge、完整 isolation window、activation 和 CE 单位，macOS 与其他变体也未因此自动通过。详见 [docs/FORMAT_SUPPORT.md](docs/FORMAT_SUPPORT.md) 与 [docs/MS2_PRECURSOR_GAP.md](docs/MS2_PRECURSOR_GAP.md)。
+> MS2 / MGF / MSP 是已实现的文本方言。除合成谱组件测试外，PRIDE PXD030293 Sample19 已在 Linux 完成 4,616 谱（4,116 MS1 + 500 MS2）、58,753 峰的真实读取、六格式写出与独立回读；500 张 MS2 已与 PRIDE MGF 对拍。该样本 500 个 CE 经唯一 AutoMS2 ramp 公式逐谱验证为源单位 V，但不写成标准 eV；precursor charge、完整 isolation window 和 activation 仍未恢复，macOS 与其他变体也未因此自动通过。详见 [docs/FORMAT_SUPPORT.md](docs/FORMAT_SUPPORT.md) 与 [docs/MS2_PRECURSOR_GAP.md](docs/MS2_PRECURSOR_GAP.md)。
 
 ## 如何验收
 
@@ -117,10 +117,10 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 
 ## 当前状态
 
-最近完整复验的产品/测试代码 HEAD：`91321bf5b81c92eac57811f97160536cbea43924`。从该纯提交建立 detached worktree，注入本地 opt-in fixtures 与 PRIDE Q-TOF 样本后：
+最近完整复验的产品/测试代码 HEAD：`b6822449d55be30d0a99b2e3baf1c65933825d98`。从该纯提交建立 detached worktree，注入本地 opt-in fixtures 与 PRIDE Q-TOF 样本后：
 
-- **完整套件：1472 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，106.57 秒**；5 个 skip 为 1 个非默认大型性能组合和 4 个 green 非默认大样本用例，不计为通过。
-- 真实 PRIDE Q-TOF 集成测试包含在上述全套中；同提交的六格式独立验收脚本再次通过，mzML 4,616 谱、58,753 峰逐值一致。
+- **完整套件：1477 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，279.35 秒**；5 个 skip 为 1 个非默认大型性能组合和 4 个 green 非默认大样本用例，不计为通过。耗时不是性能基准。
+- 真实 PRIDE Q-TOF 集成测试包含在上述全套中；同提交的六格式独立验收脚本再次通过，mzML 4,616 谱、58,753 峰逐值一致，500 个 CE 来源单位 V、0 个 unknown、0 个标准 eV。
 - 本轮原始日志、JUnit、结构化 JSON 与复跑脚本随 CEO 小时报交付；早期 942/928 等计数仅是历史快照，不代表当前 HEAD。
 
 详细证据见 `docs/CEO_ACCEPTANCE.md`。
