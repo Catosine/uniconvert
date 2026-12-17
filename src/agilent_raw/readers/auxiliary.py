@@ -3,10 +3,10 @@
 Scope
 -----
 This module reads the auxiliary chromatographic channels carried inside an
-Agilent ``.d`` bundle: UV/DAD (``.ch`` / ``.uv``), fluorescence (FLD), flame
-ionization (FID), CAD, ELSD and RID traces, and maps them onto the shared
-:class:`Chromatogram` model (retention time in **seconds**, intensity, kind,
-wavelength, metadata).
+Agilent ``.d`` bundle: UV/DAD (``.ch`` / ``.uv`` / ``.cg`` / ``.sp``),
+fluorescence (FLD), flame ionization (FID), CAD, ELSD and RID traces, and
+maps them onto the shared :class:`Chromatogram` model (retention time in
+**seconds**, intensity, kind, wavelength, metadata).
 
 It is *not* a mass-spectrometry decoder. MS channels (``.ms``,
 ``MSProfile.bin``, ``MSPeak.bin``) stay with the main MS reader; this module
@@ -53,6 +53,7 @@ Detector caveats recorded by rainbow itself
 from __future__ import annotations
 
 import importlib
+import re
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
@@ -89,8 +90,16 @@ _DETECTOR_TO_KIND = {
 
 _SECONDS_PER_MINUTE = 60.0
 
-#: Standalone channel extensions the reader accepts as a single-file target.
-_AUX_FILE_SUFFIXES = {".ch", ".uv"}
+#: Standalone channel extensions the reader accepts as a single-file
+#: target. MassHunter DAD ``.cg`` (chromatogram) and ``.sp`` (spectra cube)
+#: join the ChemStation ``.ch`` / ``.uv`` traces rainbow decodes.
+_AUX_FILE_SUFFIXES = {".ch", ".uv", ".cg", ".sp"}
+
+#: MassHunter DAD descriptor companions (``.cd`` indexes the matching
+#: ``.cg``; ``.sd`` indexes the matching ``.sp``). They are layout metadata,
+#: not channel data, and are rejected as loose targets with the same
+#: :class:`UnsupportedFormatError` the registry raises for them.
+_AUX_DESCRIPTOR_SUFFIXES = {".cd", ".sd"}
 
 RAINBOW_EVIDENCE: dict[str, str] = {
     "pypi": "https://pypi.org/project/rainbow-api/",
@@ -125,6 +134,25 @@ def _normalize_detector(detector: Optional[str]) -> Optional[str]:
     if detector is None:
         return None
     return str(detector).strip().upper() or None
+
+
+def _nearest_vendor_bundle(target: Path) -> Path:
+    """Locate the vendor bundle directory that owns a loose channel file.
+
+    ChemStation channels sit next to the bundle root, but MassHunter DAD
+    channels live one level deeper under ``AcqData/``; the backend reads the
+    ``.d`` bundle, not the inner AcqData folder. Walk up to the nearest
+    ancestor whose directory name carries a ``.d`` suffix. If no such
+    ancestor exists (e.g. an injected fake-backend test layout), fall back
+    to the immediate parent, preserving the original behavior.
+    """
+    parent = target.parent
+    if parent.suffix.lower() == ".d":
+        return parent
+    for ancestor in parent.parents:
+        if ancestor.suffix.lower() == ".d":
+            return ancestor
+    return parent
 
 
 def _parse_axis_label(
@@ -170,9 +198,10 @@ class AgilentChromatographyReader(RawReader):
     ----------
     path:
         Path to the Agilent ``.d`` directory, or a standalone ``.ch`` /
-        ``.uv`` channel file. In the single-file case the reader opens the
-        parent bundle through the backend and decodes only the requested
-        target channel; :attr:`metadata.source` keeps the original file path.
+        ``.uv`` / ``.cg`` / ``.sp`` channel file. In the single-file case the
+        reader opens the parent bundle through the backend and decodes only
+        the requested target channel; :attr:`metadata.source` keeps the
+        original file path.
     backend:
         Optional injectable factory ``backend(path_str) -> DataDirectory-like``.
         Production callers leave this ``None``; it exists so tests can supply
@@ -215,12 +244,19 @@ class AgilentChromatographyReader(RawReader):
     def _open_backend(self) -> Any:
         """Validate the path and decode the bundle through the backend."""
         if self._single_file:
-            if self._path.suffix.lower() not in _AUX_FILE_SUFFIXES:
+            suffix = self._path.suffix.lower()
+            if suffix in _AUX_DESCRIPTOR_SUFFIXES:
+                raise UnsupportedFormatError(
+                    f"{self._path.name!r} is a DAD descriptor companion "
+                    f"({suffix}), not a standalone auxiliary channel; open "
+                    "its matching .d bundle instead"
+                )
+            if suffix not in _AUX_FILE_SUFFIXES:
                 raise UnsupportedFormatError(
                     f"not an auxiliary channel file: {self._path!s}; "
-                    "expected a .ch/.uv file or a .d directory"
+                    "expected a .ch/.uv/.cg/.sp file or a .d directory"
                 )
-            bundle = self._path.parent
+            bundle = _nearest_vendor_bundle(self._path)
             self._target = self._path
         else:
             bundle = self._path
@@ -267,8 +303,14 @@ class AgilentChromatographyReader(RawReader):
         Exact, case-insensitive match on the resolved ``datafile.path`` when
         present (preferred), otherwise on ``datafile.name``. The rainbow
         1.10.0 ``DataFile`` exposes only ``name``; ``path`` is matched if a
-        backend variant provides it. A zero or ambiguous match, or a target
-        that decodes to no auxiliary channel, raises :class:`FormatError`.
+        backend variant provides it.
+
+        MassHunter DAD ``.cg`` files hold one block per signal on disk;
+        rainbow exposes each block as a derived ``<stem><letter>.cg`` file.
+        A loose ``<stem>.cg`` therefore also matches those per-signal derived
+        names, and several matches are expected rather than ambiguous.
+        A zero match, or a multi match outside that DAD per-signal rule,
+        raises :class:`FormatError`.
         """
         assert self._target is not None
         target = self._target
@@ -277,6 +319,13 @@ class AgilentChromatographyReader(RawReader):
         except OSError:
             target_resolved = target
         target_name = target.name.lower()
+        target_suffix = target.suffix.lower()
+
+        cg_derived: Optional[re.Pattern[str]] = None
+        if target_suffix == ".cg":
+            cg_derived = re.compile(
+                rf"^{re.escape(target.stem.lower())}[A-Za-z]\.cg$"
+            )
 
         path_matches: list[Any] = []
         name_matches: list[Any] = []
@@ -297,10 +346,13 @@ class AgilentChromatographyReader(RawReader):
                 if matched:
                     seen.add(id(datafile))
                     path_matches.append(datafile)
-            else:
-                if str(getattr(datafile, "name", "")).lower() == target_name:
-                    seen.add(id(datafile))
-                    name_matches.append(datafile)
+                continue
+            df_name = str(getattr(datafile, "name", "")).lower()
+            if df_name == target_name or (
+                cg_derived is not None and cg_derived.match(df_name)
+            ):
+                seen.add(id(datafile))
+                name_matches.append(datafile)
         # Resolved-path evidence wins; name matching is the fallback for
         # backends (rainbow 1.10.0) that do not expose ``DataFile.path``.
         matches = path_matches or name_matches
@@ -310,7 +362,13 @@ class AgilentChromatographyReader(RawReader):
                 f"no channel file matching {target.name!r} was found in "
                 f"bundle {target.parent}"
             )
-        if len(matches) > 1:
+        # One loose DAD ``.cg`` legitimately serves several per-signal derived
+        # files; every other multi match is ambiguous.
+        derived_cg = target_suffix == ".cg" and cg_derived is not None and all(
+            cg_derived.match(str(getattr(m, "name", "")).lower())
+            for m in matches
+        )
+        if len(matches) > 1 and not derived_cg:
             names = [str(getattr(f, "name", "?")) for f in matches]
             raise FormatError(
                 f"ambiguous match for {target.name!r}: {names}"

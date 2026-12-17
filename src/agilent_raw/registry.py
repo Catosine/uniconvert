@@ -15,10 +15,12 @@ Container detection (evidence, checked in this order):
   folder with ``Contents.xml``, ``MSScan.bin``, ``MSPeak.bin``, ... — see
   https://github.com/Sigilweaver/OpenARaw/blob/main/docs/docs/format/overview.md
   — routed only when no legacy ``*.ms`` channel sits at the bundle top level.
-* Auxiliary chromatography channels: ``.ch`` / ``.uv`` binaries (UV / FLD /
-  FID ...). They live inside a ``.d`` directory, but a loose standalone
-  channel file also routes to the auxiliary reader, which opens the parent
-  bundle through the backend and keeps only the requested target channel.
+* Auxiliary chromatography channels: ``.ch`` / ``.uv`` / ``.cg`` / ``.sp``
+  binaries (UV / FLD / FID ...). They live inside a ``.d`` directory, but a
+  loose standalone channel file also routes to the auxiliary reader, which
+  opens the parent bundle through the backend and keeps only the requested
+  target channel. MassHunter DAD descriptor companions ``.cd`` / ``.sd`` are
+  layout metadata, not channels, and are rejected as loose targets.
 
 Mixed bundles
 -------------
@@ -59,8 +61,17 @@ __all__ = ["READER_ENTRY_POINTS", "detect_reader", "load_reader_class", "open_ra
 #: AcqData layout that belongs to the auxiliary reader.
 _MS_PAYLOAD_FILES = {"msscan.bin", "mspeak.bin", "msprofile.bin"}
 
-#: Auxiliary channel extensions rainbow decodes outside the MS payload set.
-_AUX_CHANNEL_SUFFIXES = {".ch", ".uv", ".cg", ".sp", ".sd", ".cd"}
+#: Decodable auxiliary channel extensions. rainbow exposes these as
+#: ``DataFile`` entries: ChemStation ``.ch`` / ``.uv`` and MassHunter DAD
+#: ``.cg`` (chromatogram signal) / ``.sp`` (spectra cube).
+_AUX_CHANNEL_SUFFIXES = {".ch", ".uv", ".cg", ".sp"}
+
+#: MassHunter DAD descriptor companions. A ``.cd`` indexes the signals in
+#: the matching ``.cg``; an ``.sd`` indexes the records in the matching
+#: ``.sp``. They are layout metadata, never channel data, and rainbow does
+#: not list them as datafiles. They are rejected as loose targets rather
+#: than routed to the auxiliary reader.
+_AUX_DESCRIPTOR_SUFFIXES = {".cd", ".sd"}
 
 #: Reader key -> (module path, class name). Resolved on first use.
 READER_ENTRY_POINTS: dict[str, tuple[str, str]] = {
@@ -86,6 +97,26 @@ def _resolve_source(path: str | os.PathLike[str]) -> Path:
     return source
 
 
+def _index_casefold_unique(source: Path) -> dict[str, Path]:
+    """Index directory entries by :meth:`str.casefold`.
+
+    Two on-disk entries that casefold to the same name are indistinguishable
+    on a case-insensitive volume; the detector must not silently keep the last
+    filesystem entry. A case-variant duplicate raises :class:`FormatError`.
+    Matching is exact after casefold — no suffix/prefix fuzzy match.
+    """
+    grouped: dict[str, list[Path]] = {}
+    for entry in source.iterdir():
+        grouped.setdefault(entry.name.casefold(), []).append(entry)
+    for matches in grouped.values():
+        if len(matches) > 1:
+            raise FormatError(
+                f"Ambiguous {matches[0].name!r}: {len(matches)} case-variant "
+                f"entries in {source}; expected exactly one"
+            )
+    return {key: matches[0] for key, matches in grouped.items()}
+
+
 def detect_reader(path: str | os.PathLike[str]) -> str:
     """Identify the reader key for *path* without importing the reader.
 
@@ -106,13 +137,19 @@ def detect_reader(path: str | os.PathLike[str]) -> str:
             # A loose channel file routes to the auxiliary reader, which
             # opens the parent bundle and keeps only this target channel.
             return "auxiliary"
+        if suffix in _AUX_DESCRIPTOR_SUFFIXES:
+            raise UnsupportedFormatError(
+                f"{source.name!r} is a DAD descriptor companion "
+                f"({suffix}), not a standalone auxiliary channel; open its "
+                "matching .d bundle instead"
+            )
         raise UnsupportedFormatError(
             f"Unsupported raw file {source.name!r} (extension {suffix or '<none>'!r})"
         )
 
     if source.is_dir():
         try:
-            entries = {entry.name.lower(): entry for entry in source.iterdir()}
+            entries = _index_casefold_unique(source)
         except PermissionError as exc:
             raise FormatError(f"Cannot read directory {source}: {exc}") from exc
         if not entries:
@@ -130,14 +167,14 @@ def detect_reader(path: str | os.PathLike[str]) -> str:
         # A DAD-only AcqData layout (e.g. bronze: DAD*.cg/.sp but no
         # MSScan.bin / MSProfile.bin / MSPeak.bin) routes to the auxiliary
         # reader; any MS payload keeps the MassHunter reader.
-        if "acqdata" in entries and entries["acqdata"].is_dir():
-            acqdir = entries["acqdata"]
+        acqdir = entries.get("acqdata")
+        if acqdir is not None and acqdir.is_dir():
             try:
                 acq_entries = list(acqdir.iterdir())
             except PermissionError as exc:
                 raise FormatError(f"Cannot read directory {acqdir}: {exc}") from exc
             has_ms_payload = any(
-                e.is_file() and e.name.lower() in _MS_PAYLOAD_FILES
+                e.is_file() and e.name.casefold() in _MS_PAYLOAD_FILES
                 for e in acq_entries
             )
             has_aux_evidence = any(

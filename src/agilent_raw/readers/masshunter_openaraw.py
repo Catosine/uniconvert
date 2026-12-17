@@ -51,6 +51,32 @@ _FORMAT_NAME = "agilent-masshunter-acqdata"
 _POLARITY_MAP = {"positive": "positive", "negative": "negative"}
 
 
+def _casefold_unique(directory: Path, expected: str, *, is_dir: bool) -> Path | None:
+    """Return the single child of *directory* whose name casefolds to *expected*.
+
+    Matching is exact after :meth:`str.casefold` — no suffix/prefix fuzzy
+    match against unrelated files. Zero matches return ``None`` so the caller
+    keeps its existing missing-directory boundary; more than one case-variant
+    match is an ambiguous duplicate and raises :class:`FormatError`.
+    """
+    want = expected.casefold()
+    matches: list[Path] = []
+    for child in directory.iterdir():
+        if child.name.casefold() != want:
+            continue
+        if is_dir:
+            if child.is_dir():
+                matches.append(child)
+        elif child.is_file():
+            matches.append(child)
+    if len(matches) > 1:
+        raise FormatError(
+            f"Ambiguous {expected!r}: {len(matches)} case-variant entries in "
+            f"{directory}; expected exactly one"
+        )
+    return matches[0] if matches else None
+
+
 def _load_backend() -> Any:
     """Import the ``openaraw`` wheel, raising :class:`DependencyError` if absent.
 
@@ -189,7 +215,7 @@ class MassHunterOpenArawReader(RawReader):
                 f"Not a directory: {self._path} (MassHunter acquisitions are "
                 "a .d folder)"
             )
-        if not (self._path / "AcqData").is_dir():
+        if _casefold_unique(self._path, "AcqData", is_dir=True) is None:
             raise UnsupportedFormatError(
                 f"{self._path} does not contain an AcqData subdirectory; this "
                 "reader targets the modern MassHunter AcqData layout"
@@ -537,4 +563,9 @@ def detect(path: str | Path) -> bool:
     backend wheel and does not validate the binary payloads.
     """
     candidate = Path(path)
-    return candidate.is_dir() and (candidate / "AcqData").is_dir()
+    if not candidate.is_dir():
+        return False
+    return any(
+        child.name.casefold() == "acqdata" and child.is_dir()
+        for child in candidate.iterdir()
+    )

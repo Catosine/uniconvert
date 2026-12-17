@@ -284,11 +284,17 @@ def _resolve_ms_paths(path: str | Path, main_only: bool) -> list[Path]:
     if not source.is_dir():
         raise UnsupportedFormatError(f"Source is neither a file nor a directory: {source}")
 
-    entries = {
-        entry.name.lower(): entry
-        for entry in source.iterdir()
-        if entry.is_file() and entry.suffix.lower() == ".ms"
-    }
+    grouped: dict[str, list[Path]] = {}
+    for entry in source.iterdir():
+        if entry.is_file() and entry.suffix.lower() == ".ms":
+            grouped.setdefault(entry.name.casefold(), []).append(entry)
+    for matches in grouped.values():
+        if len(matches) > 1:
+            raise FormatError(
+                f"Ambiguous {matches[0].name!r}: {len(matches)} case-variant "
+                f".ms channels in {source}; expected exactly one"
+            )
+    entries = {key: matches[0] for key, matches in grouped.items()}
     main = [entries[name] for name in _MAIN_CHANNELS if name in entries]
     others = sorted(
         (entry for name, entry in entries.items() if name not in _MAIN_CHANNELS),

@@ -115,6 +115,32 @@ RAINBOW_EVIDENCE: dict[str, str] = {
 }
 
 
+def _casefold_unique(directory: Path, expected: str, *, is_dir: bool) -> Optional[Path]:
+    """Return the single child of *directory* whose name casefolds to *expected*.
+
+    Matching is exact after :meth:`str.casefold` — no suffix/prefix fuzzy
+    match against unrelated files. Zero matches return ``None`` so the caller
+    keeps its existing missing-file boundary; more than one case-variant
+    match is an ambiguous duplicate and raises :class:`FormatError`.
+    """
+    want = expected.casefold()
+    matches: list[Path] = []
+    for child in directory.iterdir():
+        if child.name.casefold() != want:
+            continue
+        if is_dir:
+            if child.is_dir():
+                matches.append(child)
+        elif child.is_file():
+            matches.append(child)
+    if len(matches) > 1:
+        raise FormatError(
+            f"Ambiguous {expected!r}: {len(matches)} case-variant entries in "
+            f"{directory}; expected exactly one"
+        )
+    return matches[0] if matches else None
+
+
 def _import_rainbow() -> Any:
     """Import the optional rainbow backend, raising :class:`DependencyError`.
 
@@ -242,8 +268,8 @@ def _validate_msscan_header(acqdata: Path) -> tuple[int, int]:
     missing index, a bad magic tag, a truncated header, or a record-start
     pointer that runs past the end of the file.
     """
-    scan_path = acqdata / "MSScan.bin"
-    if not scan_path.is_file():
+    scan_path = _casefold_unique(acqdata, "MSScan.bin", is_dir=False)
+    if scan_path is None:
         raise FormatError(
             f"Missing MSScan.bin scan index in {acqdata}; cannot decode the "
             "MassHunter acquisition"
@@ -282,8 +308,8 @@ def _validate_payload_header(
     segment header doubles instead of a tag, so the profile channel only
     gets the minimum-length check.
     """
-    path = acqdata / filename
-    if not path.is_file():
+    path = _casefold_unique(acqdata, filename, is_dir=False)
+    if path is None:
         return
     raw = path.read_bytes()
     if len(raw) < _PAYLOAD_MIN_BYTES:
@@ -365,6 +391,8 @@ class MassHunterRainbowReader(RawReader):
         self._injected = _datadir is not None or backend is not None
         self._ms_files: list[Any] = []
         self._scan_body = -1
+        #: Resolved ``AcqData`` bundle directory (casefold single match).
+        self._acqdata: Optional[Path] = None
         #: Whether the bundle advertises each channel on disk.
         self._peak_on_disk = False
         self._profile_on_disk = False
@@ -375,7 +403,8 @@ class MassHunterRainbowReader(RawReader):
                 f"Not a directory: {self._path} (MassHunter acquisitions are "
                 "a .d folder)"
             )
-        if not (self._path / "AcqData").is_dir():
+        self._acqdata = _casefold_unique(self._path, "AcqData", is_dir=True)
+        if self._acqdata is None:
             raise UnsupportedFormatError(
                 f"{self._path} does not contain an AcqData subdirectory; this "
                 "reader targets the modern MassHunter AcqData layout"
@@ -406,11 +435,16 @@ class MassHunterRainbowReader(RawReader):
         channels this reader was asked to parse. Corrupt or truncated files
         fail here instead of surfacing as a silent empty acquisition.
         """
-        acqdata = self._path / "AcqData"
+        acqdata = self._acqdata
+        assert acqdata is not None  # resolved in the constructor
         _, body = _validate_msscan_header(acqdata)
         self._scan_body = body
-        self._peak_on_disk = (acqdata / "MSPeak.bin").is_file()
-        self._profile_on_disk = (acqdata / "MSProfile.bin").is_file()
+        self._peak_on_disk = (
+            _casefold_unique(acqdata, "MSPeak.bin", is_dir=False) is not None
+        )
+        self._profile_on_disk = (
+            _casefold_unique(acqdata, "MSProfile.bin", is_dir=False) is not None
+        )
         if self._peak_on_disk:
             _validate_payload_header(
                 acqdata, "MSPeak.bin", _MSPEAK_MAGIC
@@ -743,4 +777,9 @@ def detect(path: str | Path) -> bool:
     rainbow backend and does not validate the binary payloads.
     """
     candidate = Path(path)
-    return candidate.is_dir() and (candidate / "AcqData").is_dir()
+    if not candidate.is_dir():
+        return False
+    return any(
+        child.name.casefold() == "acqdata" and child.is_dir()
+        for child in candidate.iterdir()
+    )
