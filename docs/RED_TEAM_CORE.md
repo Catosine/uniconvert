@@ -52,10 +52,10 @@ python -m pytest tests/test_redteam_core.py -q
 | progress 回调 | `test_progress_callback_invoked_per_spectrum_in_order` | 每谱回调一次，参数为 1-based 顺序计数 |
 | 选项透传 | `test_reader_options_forwarded_to_reader`、`test_writer_options_passed_through_overwrite_popped` | `reader_options` 进 reader 构造；`writer_options` 除 `overwrite` 外原样进 writer |
 | 输入/输出路径异常 | `test_convert_missing_input_raises`、`test_convert_missing_output_directory_raises` | 缺失输入 `AgilentRawError`；输出父目录不存在 `FileNotFoundError` |
-| ABF TIC 分支 | `test_abf_prefers_native_chromatograms_over_derived_tic`、`test_abf_derives_tic_from_spectra_when_no_native_channel`、`test_abf_rejects_acquisition_with_neither_spectra_nor_channels`、`test_abf_writer_receives_no_spectrum_payloads`、`test_abf_derived_tic_missing_retention_time_raises`、`test_real_orange_abf_nonuniform_native_grid_is_rejected_and_cleaned` | 原生色谱优先；无原生通道时由谱图派生 TIC；无谱无通道 `FormatError`；ABF 不接收带 `mz_array` 的谱图对象；缺 RT 的派生 TIC 行为（见 G4）；真实 legacy TIC 非均匀网格被拒且 partial 被清理 |
+| ABF TIC 分支 | `test_abf_prefers_native_chromatograms_over_derived_tic`、`test_abf_derives_tic_from_spectra_when_no_native_channel`、`test_abf_rejects_acquisition_with_neither_spectra_nor_channels`、`test_abf_writer_receives_no_spectrum_payloads`、`test_abf_derived_tic_missing_retention_time_raises_typed_error`、`test_real_orange_abf_nonuniform_native_grid_is_rejected_and_cleaned` | 原生色谱优先；无原生通道时由谱图派生 TIC；无谱无通道 `FormatError`；ABF 不接收带 `mz_array` 的谱图对象；缺 RT 抛 `FormatError`（合同异常族）并清理 partial；真实 legacy TIC 非均匀网格被拒且 partial 被清理 |
 | 格式推断 | `test_format_inferred_from_suffix[*]`、`test_explicit_format_overrides_suffix`、`test_explicit_format_is_case_insensitive`、`test_unknown_format_rejected`、`test_format_neither_suffix_named_rejected`、`test_available_formats_canonical_tuple` | 后缀映射七种格式；显式格式名覆盖后缀；名/后缀大小写不敏感；未知格式与无后缀无名称均 `UnsupportedFormatError` 并列出可选格式 |
 | 非有限值 | `test_spectrum_rejects_non_finite_intensity[*]`、`test_spectrum_rejects_non_finite_mz[*]`、`test_chromatogram_rejects_non_finite[*]` | NaN / ±Inf 在模型构造边界抛 `FormatError`，不进入管线 |
-| 读取器生命周期 | `test_reader_context_manager_closes`、`test_explicit_close_releases_reader`、`test_auxiliary_reader_post_close_access_rejected`、`test_chemstation_reader_post_close_is_not_reusable` | 上下文管理器与显式 `close` 释放资源；auxiliary 关闭后访问抛 `FormatError`；关闭后不可复用 |
+| 读取器生命周期 | `test_reader_context_manager_closes`、`test_explicit_close_releases_reader`、`test_auxiliary_reader_post_close_access_rejected`、`test_chemstation_reader_post_close_rejected_with_contract_error`、`test_chemstation_rejects_unsupported_option_as_classified_error` | 上下文管理器与显式 `close` 释放资源；关闭后访问抛 `FormatError`；不支持的 reader 选项抛分类后的 `UnsupportedFormatError` |
 | 外部 stream 所有权 | 本套件只锁定管线边界：`convert` 只接收路径；stream "只写不关" 由 writer 套件锁定（`test_mzml_writer.py::test_caller_owned_stream_is_not_closed`、`test_abf_writer.py::test_writes_to_stream_without_closing`、`test_text_writers.py::test_caller_owned_stream_is_not_closed`） | 调用方 stream 不被 writer 关闭；本核心套件不重复调用 writer，避免与其进行中的重构耦合 |
 | 端到端转换 | `test_convert_real_orange_to_mzml` | 真实 legacy 采集走 `convert` 出 mzML；`spectra_written` 与 progress 计数一致；无 partial 残留 |
 
@@ -64,7 +64,7 @@ python -m pytest tests/test_redteam_core.py -q
 稳定重跑（`python -m pytest tests/test_redteam_core.py -q`，2026-12-17）：
 
 ```
-79 passed
+74 passed
 ```
 
 本套件无失败用例。全量套件中现存失败均属其他 worker 的套件
@@ -74,70 +74,58 @@ python -m pytest tests/test_redteam_core.py -q
 
 ## 5. 已记录的实现缺口（未改实现，回归锁定当前行为）
 
-### G1 — ChemStation reader 对未知构造 kwargs 泄漏裸 `TypeError`
+### G1 — ChemStation reader 未知选项的异常分类（已闭合）
 
-**复现**：
+**原始症状**：`open_raw("tests/fixtures/orange.D", backend="auto")` 把 MassHunter
+专属的 `backend` 选项透传给 ChemStation reader，构造函数抛裸 `TypeError:
+ChemStationMSReader.__init__() got an unexpected keyword argument 'backend'`。
 
-```python
-from agilent_raw import open_raw
-open_raw("tests/fixtures/orange.D", backend="auto")
-```
+**当前状态（2026-12-17 复核）**：reader 构造边界按已知选项校验，不接受的选项抛
+`UnsupportedFormatError: Unsupported option(s) for ChemStationMSReader: ['backend'];
+valid options are ['main_only', 'monitoring', 'scan_types', 'use_mmap']`，属
+`AgilentRawError` 族，不再泄漏内置 `TypeError`。回归用例
+`test_chemstation_rejects_unsupported_option_as_classified_error` 锁定该合同异常族。
 
-**实测**：`TypeError: ChemStationMSReader.__init__() got an unexpected keyword
-argument 'backend'`。
+### G2 — ChemStation reader 关闭后访问的异常分类（已闭合）
 
-**根因**：`open_raw` / `convert` 把 `reader_options` 原样透传给 reader 构造函数，
-未按 reader 能力校验；legacy ChemStation reader 签名只接受 `use_mmap`，`backend`
-是 MassHunter reader 的选项。
+**原始症状**：打开 `orange.D` → `close()` → 再 `iter_spectra()`，抛裸
+`ValueError: mmap closed or invalid`，不在 `AgilentRawError` 族内。
 
-**契约要求**：不被 reader 接受的选项应抛 `AgilentRawError` 族异常
-（`UnsupportedFormatError` 或 `FormatError`），并指明是哪个 reader 不接受该选项；
-不得把 Python 内置 `TypeError` 直接抛给调用方。
+**当前状态（2026-12-17 复核）**：关闭后的读取访问抛 `FormatError: Reader has been
+closed; data is no longer accessible`，属 `AgilentRawError` 族，与 auxiliary /
+MassHunter reader 的关闭口径一致。回归用例
+`test_chemstation_reader_post_close_rejected_with_contract_error` 锁定该合同异常族。
 
-**建议修法**：reader 构造边界捕获 `TypeError`（仅匹配意外关键字参数）并转译为
-合同异常；或在注册表层按 reader 键过滤已知选项。
+### G3 — 独立 `.ch/.uv` 单通道文件路由（已修复）
 
-### G2 — ChemStation reader 关闭后访问抛裸 `ValueError`，不在异常族内
+**原始症状**：注册表把独立 `.ch` 路由到 auxiliary reader，但该 reader 只接受 `.d`
+目录，单文件打开被拒，路由承诺与 reader 能力不一致。
 
-**复现**：打开 `orange.D` → `close()` → 再 `iter_spectra()`。
+**修复后行为**：auxiliary reader 支持单文件目标。路径是 `.ch/.uv` 文件时，reader
+通过后端打开其父 bundle，只解码匹配到的目标通道（优先按解析后的文件路径精确匹配，
+后端不暴露路径时回退到文件名大小写不敏感匹配）；目标在 bundle 中缺失或匹配歧义抛
+`FormatError`；非 `.ch/.uv` 的单文件抛 `UnsupportedFormatError`。检测层对 loose
+`.ch/.uv` 仍返回 `auxiliary` 键，不再在路由层拒绝。
 
-**实测**：`ValueError: mmap closed or invalid`。对照：auxiliary reader 关闭后抛
-`FormatError`，MassHunter reader 关闭后抛 `AgilentRawError`。
+**回归**：本套件 `test_standalone_ch_routes_to_auxiliary_reader` 锁定检测路由与
+loader 键（reader 源路径保留为 loose 文件本身）；reader 级父 bundle 目标选择、
+缺失/歧义目标的分类错误由 `tests/test_redteam_auxiliary.py::test_standalone_ch_routes_to_auxiliary`、
+`tests/test_redteam_auxiliary.py::test_non_directory_path_raises_unsupported_format`
+以及 `tests/test_registry_real_layouts.py::test_standalone_ch_file_routes_to_auxiliary`、
+`tests/test_registry_real_layouts.py::test_open_raw_standalone_ch_loads_auxiliary_reader`
+锁定。
 
-**契约要求**：关闭后的所有读取访问（`metadata` / `iter_spectra` /
-`iter_chromatograms`）抛合同异常族内的类型，不得复用已关闭的 mmap。
+### G4 — ABF 派生 TIC 缺 retention time 的异常类型（已闭合）
 
-**测试现状**：`test_chemstation_reader_post_close_is_not_reusable` 锁定"关闭后不可
-复用"（抛任意 `Exception`）；异常族归属缺口记于此，待实现方统一。
+**原始症状**：谱图流中存在 `retention_time=None` 的谱图，且 reader 无原生色谱，走
+ABF 派生 TIC 分支时抛裸 `ValueError`，不在 `AgilentRawError` 族内。
 
-### G3 — 独立 `.ch` 文件：检测层拒绝目录-only reader 的能力不一致（已修复）
-
-**复现**：新建独立 `channel.ch`（非空）。
-
-**修复后行为**：auxiliary reader 只接受 `.d` 目录，rainbow 后端也不支持包外单通道文件；检测层不再承诺 auxiliary 键，`detect_reader(channel.ch)` 直接抛
-`UnsupportedFormatError: standalone channel file ... is not supported: auxiliary
-chromatography channels (.ch/.uv) live inside an Agilent .d directory`。`open_raw`
-在加载任何 reader 之前抛同一异常，不存在构造后裸 `ValueError`。
-
-**测试现状**：`test_standalone_ch_rejected_at_routing_layer`、
-`test_detect_standalone_auxiliary_channel`、`test_detect_case_insensitive_extensions`
-与 `tests/test_registry_real_layouts.py` 中的 `test_standalone_ch_file_rejected_at_routing` /
-`test_open_raw_standalone_ch_never_loads_reader` 锁定该契约。单文件 `.ch` 解码支持
-留待后端（rainbow）出现文件级 API 后再评估。
-
-### G4 — ABF 派生 TIC 缺 retention time 抛裸 `ValueError`
-
-**复现**：谱图流中存在 `retention_time=None` 的谱图，且 reader 无原生色谱，走 ABF
-派生 TIC 分支。
-
-**实测**：`ValueError: ABF TIC export requires every spectrum to have a retention
-time`。该异常不在 `AgilentRawError` 族内，与模型层非有限值 / 数组长度不一致统一
-抛 `FormatError` 的口径不一致。
-
-**契约要求**：缺 RT 无法落色谱时间轴时应抛 `FormatError`。
-
-**测试现状**：`test_abf_derived_tic_missing_retention_time_raises` 锁定当前
-`ValueError` 与文案；类型归一并入 G2 同类清理。
+**当前状态（2026-12-17 复核）**：已修为 `FormatError`（`AgilentRawError` 子类），
+文案 `ABF TIC export requires every spectrum to have a retention time; spectrum
+scan_id='0' is missing a retention time`；失败时 partial 被清理、destination 不产生、
+reader 关闭。回归用例
+`test_abf_derived_tic_missing_retention_time_raises_typed_error` 锁定该合同异常族与
+清理行为，不再保留旧 `ValueError` 断言。
 
 ### G5 — OpenARaw 2.0.0 对三个提交 MassHunter fixture 均报 stride 解析失败
 
@@ -145,9 +133,11 @@ time`。该异常不在 `AgilentRawError` 族内，与模型层非有限值 / �
 Cannot open MassHunter bundle ...: parse error: Cannot determine record stride for
 payload len ...`。
 
-**`auto` 路径**：OpenARaw 拒绝后回退 rainbow；本环境稳定回退成功（copper 3 谱、
-gold 3 谱、amber 500 谱）。双后端都失败时，`auto` 抛聚合 `AgilentRawError`，消息
-分别列出 `openaraw:` 与 `rainbow:` 原因，不返回空采集。
+**`auto` 路径**：OpenARaw 拒绝后回退 rainbow；本环境多数回退可打开
+（gold 3 谱、copper 3 谱、amber 500 谱），rainbow 对截断/profile fixture 的解码结果
+可能受并行开发中间态影响（见下条观察项）。双后端都失败时，`auto` 抛聚合
+`AgilentRawError`，消息分别列出 `openaraw:` 与 `rainbow:` 原因，不返回空采集。回归
+用例对"回退打开"与"聚合失败"两条出口都接受，不把某一 fixture 钉死成固定结果。
 
 **观察项**：会话早期曾瞬时出现 rainbow 委派报
 `MSScan.bin record region does not tile 3 scans` / `Bad MSProfile.bin magic
@@ -204,4 +194,4 @@ destination)`。若 writer 消费了谱图却没有在暂存路径落地文件�
   约束，未在本套件固化数值逐点比对（那是 manifest oracle 与 writer 回读套件的职责）。
 - 外部大 fixture 由 `tests/golden_manifest.json` 与环境变量解析；本套件不下载、不
   执行任何厂商 DLL/EXE。
-- 本报告不改 `src/`；G1–G7 的修复归属实现方，回归用例随本文件保留。
+- 本报告不改 `src/`；G1、G2、G3、G4 已闭合，G5/G6/G7 为环境与观察项；回归用例随本文件保留。

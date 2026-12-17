@@ -846,15 +846,28 @@ def test_auxiliary_reader_post_close_access_rejected() -> None:
 
 
 @pytest.mark.real
-def test_chemstation_reader_post_close_is_not_reusable() -> None:
-    """Gap G2: the closed ChemStation reader raises a bare ``ValueError``
-    (mmap closed) rather than a contract exception. The reader must not
-    yield spectra after close; the exception family is tracked separately.
+def test_chemstation_reader_post_close_rejected_with_contract_error() -> None:
+    """A closed ChemStation reader must raise a contract ``FormatError``.
+
+    The reader must not yield spectra after close; the exception belongs to
+    the :class:`AgilentRawError` family rather than a bare mmap ``ValueError``.
     """
     reader = open_raw(ORANGE)
     reader.close()
-    with pytest.raises(Exception):
+    with pytest.raises(FormatError) as exc_info:
         list(reader.iter_spectra())
+    assert isinstance(exc_info.value, AgilentRawError)
+
+
+@pytest.mark.real
+def test_chemstation_rejects_unsupported_option_as_classified_error() -> None:
+    """An option the ChemStation reader does not accept raises a classified
+    :class:`UnsupportedFormatError`, not a bare constructor ``TypeError``.
+    """
+    with pytest.raises(UnsupportedFormatError) as exc_info:
+        open_raw(ORANGE, backend="auto")
+    assert isinstance(exc_info.value, AgilentRawError)
+    assert "backend" in str(exc_info.value)
 
 
 # --------------------------------------------------------------------------- #
