@@ -3,7 +3,7 @@
 第二阶段独立二进制红队报告。审查方与实现方分离：本报告与回归套件
 `tests/test_redteam_binary.py` 是本任务唯一拥有的交付物，未修改 `src/` 下任何实现。
 第一阶段（格式互操作逆向，含 offset/struct 表与来源 URL）见
-`../artifacts/reverse_engineering.md`（会话工作区根：`/home/user/Doubao/chats/38461044007572994/artifacts/reverse_engineering.md`）。
+`../artifacts/reverse_engineering.md`（会话工作区根：`<workspace-artifact>`）。
 
 ## 1. 环境与复现
 
@@ -135,10 +135,13 @@ python -m pytest tests/ -q -m "not external and not slow" \
 ### O1 — copper profile / centroid 文件选择分歧（观察项，不在本任务判定）
 
 rainbow 直连同时列出 `MSPeak.bin`（4 扫描 / 40 峰）与 `MSProfile.bin`
-（3 扫描 / 74963 点）；本适配器在默认 `centroid=False` 路径下产出 74963 点的
-profile 网格轴。profile vs centroid 的通道选择语义应由实现方对照契约明确：
-显式 `centroid=True/False` 时选择规则、混合 bundle 的通道命名与 `metadata.extra`
-记录方式。本红队套件不假设峰数正确，仅校验轴/强度对齐与有限值。
+（3 扫描 / 74963 点）。下列选择结果是**改动前历史快照**：当时组合 reader 默认
+`centroid=False`，走 profile 路径产出 74963 点的 profile 网格轴。当前默认已改为
+`centroid=True`（centroid 优先，与 rainbow delegate 自身默认一致）；profile 视图需
+显式 `centroid=False, hrms=True` 请求。通道选择语义对照见
+`docs/OPENARAW_CENTROID_DEFAULT.md`；显式 `centroid=True/False` 时的选择规则、混合
+bundle 的通道命名与 `metadata.extra` 记录方式仍由实现方对照契约明确。本红队套件不
+假设峰数正确，仅校验轴/强度对齐与有限值。
 
 ### O2 — 并发实现状态导致的瞬时失败（观察项）
 
@@ -235,4 +238,4 @@ copper/amber 自动降级路径失败（rainbow 委派报 “MSScan record regio
 - OpenARaw MSScan：https://sigilweaver.app/openaraw/docs/format/msscan
 - PRONOM fmt/2101：https://pronom.nationalarchives.gov.uk/fmt/2101
 - ProteoWizard 邮件列表（legacy `.ms` 讨论）：https://sourceforge.net/p/proteowizard/mailman/proteowizard-support/thread/CACGwobmdcpCsEN6gZiAo8r_5xSokEJ5yjqeFqGha6s6LOzEYiA@mail.gmail.com/
-- 第一阶段逆向报告：`/home/user/Doubao/chats/38461044007572994/artifacts/reverse_engineering.md`
+- 第一阶段逆向报告：`<workspace-artifact>`

@@ -44,6 +44,14 @@ Canonical per-environment detail is in `docs/CEO_ACCEPTANCE.md`.
   three native `-1` intensities.
 - MassHunter centroid/profile selection no longer duplicates scans; corrupt
   native payloads raise classified errors rather than silently changing channel.
+- **Default behavior change:** the MassHunter reader's `centroid` option now
+  defaults to `True` (was `False`). When the option is omitted, the rainbow
+  fallback prefers the centroid (`MSPeak.bin`) channel first, matching the
+  rainbow delegate's own default. Callers that need the profile view must pass
+  `centroid=False, hrms=True` explicitly; an explicit profile request is never
+  served the centroid channel as a substitute. The OpenARaw backend does not
+  consume `centroid` — its per-scan profile/centroid flag is derived from the
+  backend `scan_mode` record. See `docs/OPENARAW_CENTROID_DEFAULT.md`.
 - mzML writer validates public numeric schema, preserves legal empty scans,
   backfills counts on non-seekable streams and emits valid activation metadata.
 - Convert classifies failures, closes readers, cleans partials, forwards run

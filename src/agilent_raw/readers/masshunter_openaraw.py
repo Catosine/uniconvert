@@ -461,6 +461,29 @@ class MassHunterReader(RawReader):
     essential: OpenARaw 2.0.0 does not cover every publicly available profile
     stride/LZF variant. ``backend='openaraw'`` and ``backend='rainbow'`` force
     one implementation for reproducible comparisons.
+
+    Parameters
+    ----------
+    path:
+        Path to the ``.d`` directory.
+    backend:
+        ``"auto"`` (OpenARaw first, rainbow fallback), ``"openaraw"`` or
+        ``"rainbow"`` to force one implementation. A non-string value is an
+        OpenARaw backend injection used by tests.
+    centroid:
+        Channel preference forwarded to the rainbow fallback delegate
+        (rainbow ``centroid=True``). Default ``True`` keeps the centroid
+        (``MSPeak.bin``) channel first. The OpenARaw backend does not consume
+        this option; its per-scan profile/centroid flag is derived from the
+        backend ``scan_mode`` record, not from this preference. An explicit
+        ``centroid=False`` is a profile-only request and must not be served
+        the centroid channel as a substitute.
+    hrms:
+        Profile/HRMS parsing hint forwarded to the rainbow delegate
+        (rainbow ``hrms=True``); the OpenARaw backend ignores it.
+    **options:
+        Additional reader options forwarded to whichever delegate opens the
+        bundle.
     """
 
     def __init__(
