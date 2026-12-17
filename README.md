@@ -117,11 +117,13 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 
 ## 当前状态
 
-最近完整复验的产品/测试代码 HEAD：`1569c4ff52e34e9df17c86e71343208b2acd72f3`。从该纯提交建立 detached worktree，注入本地 opt-in fixtures 与 PRIDE Q-TOF 样本后：
+最近完整复验的产品/测试代码 HEAD：`f0b8502dc71e904bf5955cd433222ffafea6ad1a`。从该纯提交建立 detached worktree，注入本地 opt-in fixtures 与 PRIDE Q-TOF 样本后：
 
-- **完整套件：1483 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，100.95 秒**；5 个 skip 为 1 个非默认大型性能组合和 4 个 green 非默认大样本用例，不计为通过。耗时不是性能基准。
-- 真实 PRIDE Q-TOF 集成测试包含在上述全套中；同提交的六格式独立验收脚本再次通过，mzML 4,616 谱、58,753 峰逐值一致，500 个 CE 来源单位 V、0 个 unknown、0 个标准 eV。
-- 本轮原始日志、JUnit、结构化 JSON 与复跑脚本随 CEO 小时报交付；早期 942/928 等计数仅是历史快照，不代表当前 HEAD。
+- **完整套件：1494 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，104.13 秒**；5 个 skip 为 1 个非默认大型性能组合和 4 个 green 非默认大样本用例，不计为通过。耗时不是性能基准。
+- 真实 PRIDE Q-TOF 集成测试包含在上述全套中；同提交的六格式独立验收再次通过，mzML 4,616 谱、58,753 峰逐值一致，500 个 CE 来源单位 V、0 个 unknown、0 个标准 eV。
+- 原始 MSScan 补充恢复 500 个 precursor charge 和 500 个 DDScanID parent link；PRIDE charge 500/500 匹配，全部 parent link 指向更早的 MS1，mzML 写出 500 个 charge state 与 500 个 precursor spectrumRef。该结果只适用于通过完整 schema、220-byte 几何和后端对齐校验的当前布局。
+- 同提交 wheel 与 sdist 均在全新 Linux 虚拟环境完成隔离安装、真实 Q-TOF 解码、charge/parent 和 mzML 独立回读；两种包生成的 mzML SHA-256 相同。Notebook fresh-kernel 压力复验 **5/5 通过、0 失败**，单轮约 8.699–8.995 秒，均不是性能基准。
+- 本轮原始日志、JUnit、结构化 JSON 与复跑脚本随 CEO 小时报交付；早期 1483/942/928 等计数仅是历史快照，不代表当前 HEAD。
 
 详细证据见 `docs/CEO_ACCEPTANCE.md`。
 
