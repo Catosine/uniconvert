@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/user/Doubao/chats/38461044007572994/agilent-raw
+configfile: pytest.ini
+plugins: anyio-4.16.0, libtmux-0.62.0, platformdirs-4.14.5
+collecting ... collected 43 items
+
+tests/test_resample_scientific.py::test_strict_rejects_non_uniform_grid PASSED [  2%]
+tests/test_resample_scientific.py::test_strict_rejects_two_channels_on_different_grids PASSED [  4%]
+tests/test_resample_scientific.py::test_strict_rejects_shifted_same_length_grid PASSED [  6%]
+tests/test_resample_scientific.py::test_strict_rejects_mismatched_channel_lengths PASSED [  9%]
+tests/test_resample_scientific.py::test_strict_rejects_single_point_trace PASSED [ 11%]
+tests/test_resample_scientific.py::test_rejects_duplicated_and_descending_times[strict] PASSED [ 13%]
+tests/test_resample_scientific.py::test_rejects_duplicated_and_descending_times[resample] PASSED [ 16%]
+tests/test_resample_scientific.py::test_rejects_non_finite_values[intensities-nan] PASSED [ 18%]
+tests/test_resample_scientific.py::test_rejects_non_finite_values[intensities-inf] PASSED [ 20%]
+tests/test_resample_scientific.py::test_rejects_non_finite_values[intensities--inf] PASSED [ 23%]
+tests/test_resample_scientific.py::test_rejects_non_finite_values[times-nan] PASSED [ 25%]
+tests/test_resample_scientific.py::test_rejects_non_finite_values[times-inf] PASSED [ 27%]
+tests/test_resample_scientific.py::test_rejects_non_finite_values[times--inf] PASSED [ 30%]
+tests/test_resample_scientific.py::test_strict_sidecar_marks_raw_and_header_comment_raw PASSED [ 32%]
+tests/test_resample_scientific.py::test_resample_aligns_different_grids_to_common_target PASSED [ 34%]
+tests/test_resample_scientific.py::test_resample_values_match_independent_linear_interpolation PASSED [ 37%]
+tests/test_resample_scientific.py::test_resample_rate_only_grid_covers_full_span PASSED [ 39%]
+tests/test_resample_scientific.py::test_resample_rate_and_points_agree PASSED [ 41%]
+tests/test_resample_scientific.py::test_resample_rate_and_points_disagree_rejected PASSED [ 44%]
+tests/test_resample_scientific.py::test_resample_requires_target_specification PASSED [ 46%]
+tests/test_resample_scientific.py::test_resample_rejects_non_positive_rate[0.0] PASSED [ 48%]
+tests/test_resample_scientific.py::test_resample_rejects_non_positive_rate[-5.0] PASSED [ 51%]
+tests/test_resample_scientific.py::test_resample_rejects_invalid_num_points[1] PASSED [ 53%]
+tests/test_resample_scientific.py::test_resample_rejects_invalid_num_points[0] PASSED [ 55%]
+tests/test_resample_scientific.py::test_resample_rejects_invalid_num_points[-3] PASSED [ 58%]
+tests/test_resample_scientific.py::test_resample_rejects_invalid_num_points[3.5] PASSED [ 60%]
+tests/test_resample_scientific.py::test_resample_rejects_invalid_num_points[True] PASSED [ 62%]
+tests/test_resample_scientific.py::test_oversampling_flag_set_when_target_step_is_smaller PASSED [ 65%]
+tests/test_resample_scientific.py::test_channels_on_different_spans_flag_edge_hold PASSED [ 67%]
+tests/test_resample_scientific.py::test_extreme_intensities_are_clipped_and_recorded PASSED [ 69%]
+tests/test_resample_scientific.py::test_all_zero_channel_needs_no_clipping PASSED [ 72%]
+tests/test_resample_scientific.py::test_resample_header_carries_lossy_marker_and_sidecar_name PASSED [ 74%]
+tests/test_resample_scientific.py::test_convert_resample_pairs_final_abf_and_sidecar PASSED [ 76%]
+tests/test_resample_scientific.py::test_convert_strict_pairs_final_abf_and_sidecar PASSED [ 79%]
+tests/test_resample_scientific.py::test_convert_rejects_non_uniform_without_resample_and_leaves_no_orphans PASSED [ 81%]
+tests/test_resample_scientific.py::test_convert_main_commit_failure_rolls_back_sidecar PASSED [ 83%]
+tests/test_resample_scientific.py::test_convert_writer_failure_cleans_staged_main_and_sidecar PASSED [ 86%]
+tests/test_resample_scientific.py::test_convert_derived_tic_pairs_output_when_no_native_chromatogram PASSED [ 88%]
+tests/test_resample_scientific.py::test_convert_explicit_sidecar_option_is_honored PASSED [ 90%]
+tests/test_resample_scientific.py::test_convert_promoted_sidecar_names_final_file_not_staged_partial PASSED [ 93%]
+tests/test_resample_scientific.py::test_pyabf_strict_roundtrip_error_is_bounded PASSED [ 95%]
+tests/test_resample_scientific.py::test_pyabf_resample_roundtrip_matches_interpolation_within_bounds PASSED [ 97%]
+tests/test_resample_scientific.py::test_pyabf_reads_convert_produced_abf PASSED [100%]
+
+============================== 43 passed in 0.68s ==============================
