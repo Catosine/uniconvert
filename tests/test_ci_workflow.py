@@ -181,6 +181,36 @@ def test_corpus_job_reads_fixture_config_from_secrets_or_vars(workflow: dict):
     assert "ghp_" not in corpus_text
 
 
+def test_corpus_job_requires_url_and_sha256_before_pytest(workflow: dict):
+    """SEC-06: URL and SHA-256 are validated before any test runs.
+
+    The manual corpus job fails hard when either secret is unset, and the
+    downloaded bundle checksum is verified unconditionally (no optional
+    ``if [ -n ... ]`` guard around ``sha256sum``).
+    """
+    corpus = workflow["jobs"]["large-corpus"]
+    steps = _steps(corpus)
+    resolve_step = next(
+        step for step in steps if "fixture" in str(step.get("name", "")).lower()
+    )
+    script = resolve_step.get("run", "")
+
+    assert '[ -z "${CORPUS_FIXTURE_URL:-}" ]' in script
+    assert '[ -z "${CORPUS_FIXTURE_SHA256:-}" ]' in script
+    # Each unset guard exits non-zero before the bundle is downloaded.
+    assert script.count("exit 1") >= 2
+    # Checksum verification is unconditional, not wrapped in an optional guard.
+    assert 'if [ -n "${CORPUS_FIXTURE_SHA256:-}" ]' not in script
+    assert "sha256sum -c -" in script
+
+    # The validation step precedes the pytest step in job order.
+    resolve_index = steps.index(resolve_step)
+    pytest_step = next(
+        step for step in steps if "python -m pytest" in str(step.get("run", ""))
+    )
+    assert resolve_index < steps.index(pytest_step)
+
+
 def test_corpus_job_runs_the_full_suite(workflow: dict):
     corpus_text = _job_text(workflow["jobs"]["large-corpus"])
     assert "python -m pytest" in corpus_text

@@ -69,11 +69,12 @@ The `large-corpus` job validates against a real acquisition bundle. It is
 
 - It triggers solely via `workflow_dispatch` (GitHub Actions → *Run workflow*);
   it never runs on push or pull request.
-- The bundle URL and, optionally, its SHA-256 checksum are read at run time
+- Both the bundle URL and its SHA-256 checksum are required at run time
   from repository secrets (`CORPUS_FIXTURE_URL`, `CORPUS_FIXTURE_SHA256`); the
   on-disk bundle directory comes from a repository variable
-  (`CORPUS_FIXTURE_DIR`). No URL, token, or checksum is committed to the
-  workflow file.
+  (`CORPUS_FIXTURE_DIR`). An empty URL or checksum fails before download, and
+  the downloaded bundle is checksum-verified unconditionally before any test
+  runs. No URL, token, or checksum is committed to the workflow file.
 - Downloaded fixtures land under `tests/data/`, which is gitignored; the job
   runs the full suite (including `external`/`slow` tests) with
   `REQUIRE_CORPUS=1` so a missing fixture fails instead of silently skipping.

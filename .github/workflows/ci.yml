@@ -125,8 +125,10 @@ jobs:
       - name: Resolve fixture location
         # CORPUS_FIXTURE_URL and CORPUS_FIXTURE_SHA256 come from repository
         # secrets; CORPUS_FIXTURE_DIR comes from a repository variable. None
-        # are committed to this file. A public fixture URL may also be moved
-        # to a variable once its source is known to be public.
+        # are committed to this file. Both URL and SHA-256 are required: an
+        # empty URL or checksum fails before the bundle is downloaded, and
+        # the downloaded bundle is checksum-verified unconditionally before
+        # any test runs.
         env:
           CORPUS_FIXTURE_URL: ${{ secrets.CORPUS_FIXTURE_URL }}
           CORPUS_FIXTURE_SHA256: ${{ secrets.CORPUS_FIXTURE_SHA256 }}
@@ -137,11 +139,13 @@ jobs:
             echo "::error::Configure secrets.CORPUS_FIXTURE_URL before running this manual job"
             exit 1
           fi
+          if [ -z "${CORPUS_FIXTURE_SHA256:-}" ]; then
+            echo "::error::Configure secrets.CORPUS_FIXTURE_SHA256 before running this manual job"
+            exit 1
+          fi
           mkdir -p tests/data
           curl -fL --retry 3 -o tests/data/corpus.bundle "${CORPUS_FIXTURE_URL}"
-          if [ -n "${CORPUS_FIXTURE_SHA256:-}" ]; then
-            echo "${CORPUS_FIXTURE_SHA256}  tests/data/corpus.bundle" | sha256sum -c -
-          fi
+          echo "${CORPUS_FIXTURE_SHA256}  tests/data/corpus.bundle" | sha256sum -c -
 
       - name: Run tests against the real bundle
         env:

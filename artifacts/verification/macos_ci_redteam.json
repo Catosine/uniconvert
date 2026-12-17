@@ -1,0 +1,268 @@
+{
+  "schema": "agilent-raw-macos-ci-redteam/1",
+  "generated_at": "2026-12-17T20:37:06+08:00",
+  "review_kind": "static-ci-redteam",
+  "target": {
+    "repo_path": "<workspace-root>/uniconvert-public",
+    "head_sha": "9a14151e2257ca1e1c17c35ada54c936294737b8",
+    "head_message": "ci(macos): add verified real-fixture decoding and readback job",
+    "workflows_reviewed": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/real-fixtures.yml"
+    ],
+    "read_only_files": [
+      ".github/workflows/ci.yml",
+      "tests/test_ci_workflow.py"
+    ]
+  },
+  "method": {
+    "actions": [
+      "PyYAML parse of both workflow files",
+      "pytest --collect-only on the five real-fixture test files (collection only, no execution)",
+      "source/test cross-read of fetch script, readback audit, extras manifest, golden manifest",
+      "grep for optional-backend imports, skip guards, markers, secrets, artifact upload"
+    ],
+    "not_done": [
+      "did not run the full test suite",
+      "did not trigger or push to remote",
+      "did not commit",
+      "did not execute on a hosted macOS runner"
+    ],
+    "local_env_caveat": "Local Linux sandbox already has rainbow-api/openaraw/python-lzf/pymzml/pyteomics/pyabf installed and the four fixtures present; CI behavior below is taken from workflow declarations, not from a local green run."
+  },
+  "requirements_matrix": [
+    {
+      "requirement": "ubuntu + macOS",
+      "evidence": "real-fixtures.yml matrix.os = [ubuntu-latest, macos-latest]",
+      "status": "met"
+    },
+    {
+      "requirement": "Python 3.12",
+      "evidence": "real-fixtures.yml matrix.python-version = [\"3.12\"], fail-fast: false",
+      "status": "met"
+    },
+    {
+      "requirement": "install extras",
+      "evidence": "pip install -e \".[rainbow,lzf,validation]\"",
+      "status": "met-with-caveat",
+      "caveat": "masshunter/openaraw deliberately excluded; see F-03"
+    },
+    {
+      "requirement": "fixed fixture download",
+      "evidence": "fetch_rainbow_fixtures.py pinned commit 64d45b034f74b3f004f6419ca54057178a37a2f2, per-file SHA-256 manifest, staging + os.replace atomic place, mismatch exits 2/3, tar traversal rejected",
+      "status": "met"
+    },
+    {
+      "requirement": "real sample decode",
+      "evidence": "five listed test files; amber/orange/copper/gold decoded via rainbow backend",
+      "status": "met-with-caveat",
+      "caveat": "see F-01 skip floor, F-04 lzf degradation"
+    },
+    {
+      "requirement": "independent readback",
+      "evidence": "audit mzML read by pyteomics.mzml + pymzml secondary; MS2 by pyteomics.ms2; text formats self-built",
+      "status": "met-with-caveat",
+      "caveat": "pyabf installed but not exercised by the five files; see F-07"
+    },
+    {
+      "requirement": "artifact log",
+      "evidence": "actions/upload-artifact@v4, if: always(), if-no-files-found: error, path artifacts/ci/*.log",
+      "status": "met",
+      "caveat": "logs only; decoded products and evidence JSON not archived; see F-06"
+    },
+    {
+      "requirement": "no secrets",
+      "evidence": "no secrets. reference; permissions contents: read; urllib download, no curl/wget",
+      "status": "met"
+    }
+  ],
+  "sample_coverage": [
+    {
+      "sample_id": "orange-chemstation-ms",
+      "directory": "orange.D",
+      "layout": "legacy ChemStation .ms",
+      "decode_tests": [
+        "tests/test_real_samples.py::test_real_sample_read_and_invariants[orange-chemstation-ms:MSD1.MS]",
+        "tests/test_real_samples.py::test_mzml_roundtrip_readback[orange-chemstation-ms:MSD1.MS]",
+        "tests/test_integration_regressions.py::test_open_raw_real_chemstation_ms",
+        "tests/test_standalone_channels.py::test_real_orange_standalone_channel_opens_only_target"
+      ],
+      "readback": "audit orange: pyteomics mzML + pymzml secondary, pyteomics MS2 boundary, text self-parsers",
+      "notes": "core self-built path; no optional backend"
+    },
+    {
+      "sample_id": "amber-masshunter-profile",
+      "directory": "amber.D",
+      "layout": "MassHunter AcqData profile",
+      "decode_tests": [
+        "tests/test_real_samples.py::test_real_sample_read_and_invariants[amber-masshunter-profile:MSProfile.bin]",
+        "tests/test_real_samples.py::test_mzml_roundtrip_readback[amber-masshunter-profile:MSProfile.bin]",
+        "tests/test_masshunter_rainbow.py::test_real_amber_profile_bundle"
+      ],
+      "readback": "audit amber: pyteomics/pymzml mzML, pyteomics MS2 boundary, text self-parsers",
+      "notes": "profile channel depends on lzf; silent centroid-only degradation risk F-04"
+    },
+    {
+      "sample_id": "copper-masshunter-centroid",
+      "directory": "copper.D",
+      "layout": "MassHunter AcqData centroid",
+      "decode_tests": [
+        "tests/test_masshunter_rainbow.py::test_real_copper_centroid_bundle",
+        "tests/test_integration_regressions.py::test_open_raw_real_acqdata_and_decode_first_scan"
+      ],
+      "readback": "audit copper",
+      "notes": "manifest default=false but not parametrized in test_real_samples; resolved directly from tests/fixtures"
+    },
+    {
+      "sample_id": "gold-masshunter-centroid",
+      "directory": "gold.D",
+      "layout": "MassHunter AcqData centroid",
+      "decode_tests": [
+        "tests/test_masshunter_rainbow.py::test_real_gold_centroid_bundle"
+      ],
+      "readback": "audit gold",
+      "notes": "not covered by integration regressions; thinner decode coverage than copper"
+    }
+  ],
+  "collection_stats": {
+    "command": "PYTHONPATH=src python -m pytest <five files> --collect-only -q",
+    "total_collected": 62,
+    "per_file": {
+      "tests/test_integration_regressions.py": 4,
+      "tests/test_masshunter_rainbow.py": 16,
+      "tests/test_real_samples.py": 15,
+      "tests/test_real_output_readback.py": 12,
+      "tests/test_standalone_channels.py": 15
+    },
+    "external_marked": 1,
+    "external_tests": [
+      "tests/test_standalone_channels.py::test_bronze_dad_only_acqdata_routes_auxiliary"
+    ],
+    "slow_marked": 0,
+    "note": "collection count only; not a runner execution result"
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "High",
+      "title": "No skip / real-coverage floor guard",
+      "detail": "The real-fixtures pytest step lists files but asserts no minimum number of actually-executed real cases. Test-level skips do not fail the job; missing backend/parser on a runner can leave synthetic/fake-graph cases passing green. test_masshunter_rainbow mixes fake rainbow object-graph tests with real fixture tests; module-level skipif only checks rainbow importability.",
+      "evidence": [".github/workflows/real-fixtures.yml:56-64", "tests/test_masshunter_rainbow.py:35-39"],
+      "recommendation": "Count non-skipped real cases and fail below a threshold; assert each of the four bundles opens and yields spectra rather than allowing blanket skip.",
+      "recommendation_detail": "Minimal gate: emit --junitxml=artifacts/ci/results.xml, then a stdlib script counts <skipped/> cases among the five target files; any skip outside an explicit external-sample allowlist (silver/yellow/bronze) exits 1. Alternatively run the -m real subset with zero skips and reconcile the collected set against executed cases. Per-sample gate: assert amber/orange/copper/gold each status=ok with count_match/peaks_match/rt_match; a blocker or skipped real sample fails the job. Record per-sample scan count and selected channel (centroid vs profile) in the uploaded log. Gate runs before artifact upload; do not hide skips via --ignore or relaxed markers.",
+      "recommendation_status": "advice-only; Main workflow unchanged in this review, no commit"
+    },
+    {
+      "id": "F-02",
+      "severity": "Medium",
+      "title": "Dependencies are lower-bound only, no lockfile",
+      "detail": "pyproject extras use rainbow-api>=1.10, unpinned python-lzf, pymzml>=2.6, pyteomics>=5.0, pyabf>=2.3; the golden manifest snapshot was captured against rainbow-api 1.10.0. Runners may resolve different/newer versions on Linux vs macOS; API or scan semantics can drift from the snapshot.",
+      "evidence": ["pyproject.toml optional-dependencies"],
+      "recommendation": "Pin rainbow-api to the snapshot-verified version (==1.10.0); record resolved pymzml/pyteomics/pyabf versions in the uploaded log."
+    },
+    {
+      "id": "F-03",
+      "severity": "Medium",
+      "title": "openaraw backend path has no CI execution coverage",
+      "detail": "The static guard bans openaraw from the real-fixture workflow; routine ci.yml installs core only; large-corpus also installs core only. The MassHunterOpenArawReader openaraw adapter is never exercised against a real bundle on any runner.",
+      "evidence": ["tests/test_real_fixture_workflow.py:51", ".github/workflows/ci.yml:61-62,122-123", "src/agilent_raw/readers/masshunter_openaraw.py:54-67"],
+      "recommendation": "Register the residual risk in docs; add an optional/manual openaraw job if the backend must be CI-covered."
+    },
+    {
+      "id": "F-04",
+      "severity": "Medium",
+      "title": "python-lzf absence on macOS silently degrades profile channel",
+      "detail": "python-lzf is a C extension; arm64 wheel availability on macos-latest is unverified. If lzf is missing, the rainbow reader retries with profile parsing disabled and keeps the centroid channel; amber (a profile bundle) can pass centroid-only while the profile path is untested on macOS.",
+      "evidence": ["src/agilent_raw/readers/masshunter_rainbow.py Optional python-lzf section"],
+      "recommendation": "Import lzf explicitly in the job and assert the profile channel is present for amber; fail rather than degrade/skip when the expected profile backend is missing."
+    },
+    {
+      "id": "F-05",
+      "severity": "Low",
+      "title": "Real-fixtures pytest does not deselect external/slow",
+      "detail": "Unlike routine ci.yml (-m \"not external and not slow\"), the real-fixtures step passes no marker filter; one external bronze case is included and currently self-skips on missing fixture.",
+      "evidence": [".github/workflows/real-fixtures.yml:58-64", ".github/workflows/ci.yml:67"],
+      "recommendation": "Align with the routine marker filter or document why external cases are kept."
+    },
+    {
+      "id": "F-06",
+      "severity": "Low",
+      "title": "Only logs archived; decoded products and evidence JSON discarded",
+      "detail": "Artifact path is artifacts/ci/*.log only. Converted exports and audit evidence scalars live in a tmp work dir and are dropped; array-level readback products cannot be inspected after the run.",
+      "evidence": [".github/workflows/real-fixtures.yml:66-72"],
+      "recommendation": "Upload audit evidence JSON (scalars) or readback products as a separate artifact, subject to fixture data-rights constraints."
+    },
+    {
+      "id": "F-07",
+      "severity": "Low",
+      "title": "pyabf installed via validation but not exercised by this job",
+      "detail": "None of the five listed files imports pyabf; ABF independent readback lives in writer suites not listed in the workflow.",
+      "evidence": ["tests/test_abf_writer.py:121", "tests/test_redteam_writers.py:424"],
+      "recommendation": "Include ABF roundtrip writer suites if full validation coverage is intended; otherwise document that this job uses only pymzml/pyteomics."
+    },
+    {
+      "id": "F-08",
+      "severity": "Observation",
+      "title": "Routine ci.yml macOS matrix yields core/synthetic evidence only",
+      "detail": "Routine test job installs no extras and fetches no fixtures; real/oracle/readback cases skip for missing backends and samples. A green routine macOS run must not be cited as macOS real-decode evidence; real evidence depends on real-fixtures.yml.",
+      "evidence": [".github/workflows/ci.yml:57-67"]
+    },
+    {
+      "id": "F-09",
+      "severity": "Observation",
+      "title": "Manifest default sample root is a Linux absolute path",
+      "detail": "golden_manifest.json sample_root_default points to a local Linux path absent on runners; tests resolve committed tests/fixtures first as a fallback, but that fallback root is invalid on macOS and the resolution order is load-bearing.",
+      "evidence": ["tests/golden_manifest.json sample_root_default", "tests/test_real_samples.py:132-139"]
+    },
+    {
+      "id": "F-10",
+      "severity": "Observation",
+      "title": "Static guard hardcodes rehearsal counts; Linux rehearsal only",
+      "detail": "test_real_fixture_workflow asserts docs contain '58 passed' and '4 skipped'; the figure comes from a Linux local rehearsal (logs/real_fixture_ci_rehearsal.log), not a hosted macOS run, and is brittle to suite changes.",
+      "evidence": ["tests/test_real_fixture_workflow.py:77", "docs/CI.md Real Agilent fixtures section"]
+    }
+  ],
+  "duplication_review": {
+    "jobs": [
+      {
+        "workflow": "ci.yml",
+        "job": "test",
+        "trigger": "push/pull_request/workflow_dispatch",
+        "matrix": "ubuntu+macos x 3.10/3.12/3.13",
+        "deps": "pytest/pyyaml/psutil/build + core numpy",
+        "fixture": "none",
+        "selection": "-m \"not external and not slow\" over all tests/",
+        "artifact": "none",
+        "secrets": false
+      },
+      {
+        "workflow": "ci.yml",
+        "job": "large-corpus",
+        "trigger": "workflow_dispatch only",
+        "matrix": "ubuntu, 3.12",
+        "deps": "core only",
+        "fixture": "secrets URL + optional sha256, REQUIRE_CORPUS=1",
+        "selection": "full pytest",
+        "artifact": "none",
+        "secrets": true
+      },
+      {
+        "workflow": "real-fixtures.yml",
+        "job": "real-fixtures",
+        "trigger": "push/pull_request/workflow_dispatch",
+        "matrix": "ubuntu+macos, 3.12",
+        "deps": "rainbow + lzf + validation",
+        "fixture": "pinned public commit + embedded SHA-256",
+        "selection": "five named files, no marker filter",
+        "artifact": "log, always()",
+        "secrets": false
+      }
+    ],
+    "conclusion": "No duplicated real-decode job: routine collects the five files but real cases skip for missing fixtures/backends; large-corpus is manual and secrets-gated; public four-sample real decode runs only in real-fixtures.yml. Static workflow guards run in the routine job; the real-fixtures job does not repeat them. Both workflows trigger on push/PR to main, which stacks matrix cost but is not a correctness duplication."
+  },
+  "open_items": [
+    "Hosted macOS runner execution and uploaded real-fixtures-macOS-py3.12.log have not been inspected; remote reachability is recorded separately in artifacts/verification/macos_actions.json.",
+    "python-lzf / rainbow-api / pyabf arm64 wheel availability on macos-latest unverified in this review.",
+    "No src or owner test/workflow file was modified; nothing committed or pushed."
+  ]
+}
