@@ -31,6 +31,7 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from agilent_raw.base import RawReader  # noqa: E402
+from agilent_raw.exceptions import FormatError  # noqa: E402
 from agilent_raw.models import RunMetadata, Spectrum  # noqa: E402
 from agilent_raw import registry  # noqa: E402
 from agilent_raw.writers.text import write_ms1, write_ms2  # noqa: E402
@@ -185,3 +186,24 @@ def test_convert_selects_requested_level_from_mixed_acquisition(
     ]
     assert scan_ids == [expected_scan_id]
     assert result.spectra_written == 1
+
+
+def test_convert_reports_missing_requested_ms_level_precisely(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An empty level selection remains a documented, actionable boundary."""
+    _install(
+        monkeypatch,
+        lambda p, **kw: _FakeReader(p, instrument="LCMS"),
+        write_ms2,
+    )
+    with pytest.raises(FormatError, match="ms_level >= 2"):
+        convert_mod.convert("fake.d", tmp_path / "ms1-only.ms2", output_format="ms2")
+
+    class _Ms2OnlyReader(_FakeReader):
+        def iter_spectra(self) -> Iterator[Spectrum]:
+            yield _spec(0, ms_level=2)
+
+    _install(monkeypatch, lambda p, **kw: _Ms2OnlyReader(p, instrument="Q-TOF"), write_ms1)
+    with pytest.raises(FormatError, match="ms_level == 1"):
+        convert_mod.convert("fake.d", tmp_path / "ms2-only.ms1", output_format="ms1")

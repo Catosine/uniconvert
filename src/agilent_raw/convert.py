@@ -297,6 +297,16 @@ def convert(
                 common.update(options)
                 writer(counted(), temporary, **common)
                 if spectra_written == 0:
+                    if canonical == "ms1":
+                        raise FormatError(
+                            "Acquisition contains no MS1 full-scan spectra "
+                            "(ms_level == 1) for MS1 export"
+                        )
+                    if canonical == "ms2":
+                        raise FormatError(
+                            "Acquisition contains no MS/MS spectra "
+                            "(ms_level >= 2) for MS2 export"
+                        )
                     raise FormatError("Acquisition contains no mass spectra")
                 # Serialize the check-then-promote decision across threads and
                 # processes. The entry gate alone is check-then-act: concurrent
