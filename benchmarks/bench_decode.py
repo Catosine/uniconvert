@@ -742,9 +742,13 @@ def run_decode_backend(
     median_decode = float(np.median(run_decode_s)) if run_decode_s else None
     e2e_s = (open_s or 0.0) + (median_decode or 0.0)
     rates = _derive_rates(scans, peaks, source_bytes, median_decode or 0.0, e2e_s)
-    delegate = summaries[0].metadata.get("delegate_backend")
+    delegate = summaries[0].metadata.get("delegate_backend") or backend
     peak_basis = summaries[0].metadata.get("peak_basis", "raw-pairs")
     rss_mb, rss_source, rss_note = _rss_sample_mb()
+    # The legacy peak alias is only filled when the platform actually exposes
+    # a high-water source; an instantaneous whole-process sample must not be
+    # published under a peak name (audit FF-10 residual).
+    peak_alias = rss_mb if rss_source == "peak_rss" else None
     return DecodeResult(
         backend=backend,
         dataset=dataset,
@@ -764,7 +768,7 @@ def run_decode_backend(
         payload_mb_per_s_e2e=rates["payload_mb_per_s_e2e"],
         source_mb_per_s_e2e=rates["source_mb_per_s_e2e"],
         peak_basis=peak_basis,
-        peak_rss_mb=rss_mb,
+        peak_rss_mb=peak_alias,
         rss_sample_mb=rss_mb,
         rss_source=rss_source,
         rss_note=rss_note,
@@ -795,6 +799,7 @@ def run_synthetic(runs: int = 1) -> DecodeResult:
     median_decode = float(np.median(run_decode_s))
     rates = _derive_rates(scans, peaks, peaks * 16, median_decode, median_decode)
     rss_mb, rss_source, rss_note = _rss_sample_mb()
+    peak_alias = rss_mb if rss_source == "peak_rss" else None
     return DecodeResult(
         backend="synthetic-smoke",
         dataset="synthetic",
@@ -814,7 +819,7 @@ def run_synthetic(runs: int = 1) -> DecodeResult:
         payload_mb_per_s_e2e=rates["payload_mb_per_s_e2e"],
         source_mb_per_s_e2e=rates["source_mb_per_s_e2e"],
         peak_basis="raw-pairs",
-        peak_rss_mb=rss_mb,
+        peak_rss_mb=peak_alias,
         rss_sample_mb=rss_mb,
         rss_source=rss_source,
         rss_note=rss_note,
@@ -900,17 +905,34 @@ def compare_spectra(
 # --------------------------------------------------------------------------- #
 
 
+def _entry_backend_identity(entry: dict[str, Any]) -> Optional[str]:
+    """Normalize which backend actually served an entry.
+
+    The ``agilent`` contract entry records its resolved ``delegate_backend``;
+    a peer runner entry (``rainbow`` / ``openaraw``) has no wrapper delegate,
+    so its own ``backend`` name stands in. Matching the wrapper delegate
+    against the peer backend name is what detects an agilent-over-rainbow
+    wrapper raced against rainbow itself (audit FF-07b).
+    """
+    delegate = entry.get("delegate_backend")
+    if delegate:
+        return str(delegate)
+    backend = entry.get("backend")
+    return str(backend) if backend else None
+
+
 def comparable_pair(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     """Decide whether two real entries may be compared head-to-head.
 
-    Rules (audit FF-02 / FF-07):
+    Rules (audit FF-02 / FF-07 / FF-07b):
     * both ``ok`` and on the same dataset;
     * same ``peak_basis`` — raw-pairs vs binned-grid-nonzero peak counts are
       not the same workload, so no peak-rate or throughput multiplier is
       published across bases;
-    * the two entries must not delegate to the same backend (an ``agilent``
-      wrapper over the rainbow delegate compared against rainbow itself is a
-      same-backend self-comparison).
+    * the two entries must not resolve to the same backend: an ``agilent``
+      wrapper over the rainbow delegate compared against rainbow itself (or
+      a chemstation wrapper against the chemstation peer) is a same-backend
+      self-comparison.
 
     The returned ``e2e_speedup_a_over_b`` / ``peak_rate_ratio`` stay ``None``
     whenever the pair is not comparable.
@@ -936,17 +958,19 @@ def comparable_pair(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
             "comparable across bases"
         )
         return pair
-    delegate_a = a.get("delegate_backend")
-    delegate_b = b.get("delegate_backend")
-    if delegate_a and delegate_a == delegate_b:
+    identity_a = _entry_backend_identity(a)
+    identity_b = _entry_backend_identity(b)
+    if identity_a and identity_a == identity_b:
         pair["reason"] = (
-            f"both entries delegate to the same backend ({delegate_a}); "
-            "this is a same-backend self-comparison, not a backend race"
+            f"both entries resolve to the same backend ({identity_a}); the "
+            "wrapper delegate matches the peer backend, so this is a "
+            "same-backend self-comparison, not a backend race"
         )
         return pair
 
     pair["status"] = "comparable"
     pair["peak_basis"] = a.get("peak_basis")
+    pair["resolved_backends"] = [identity_a, identity_b]
     e2e_a, e2e_b = a.get("e2e_s"), b.get("e2e_s")
     if e2e_a is not None and e2e_b is not None and e2e_b > 0:
         pair["e2e_speedup_a_over_b"] = e2e_a / e2e_b
