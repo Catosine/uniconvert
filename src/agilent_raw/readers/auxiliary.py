@@ -124,6 +124,38 @@ def _normalize_detector(detector: Optional[str]) -> Optional[str]:
     return str(detector).strip().upper() or None
 
 
+def _parse_axis_label(
+    label: Any, *, name: str, index: int, detector: Optional[str]
+) -> Optional[float]:
+    """Parse one vendor y-axis label to a wavelength number.
+
+    FID, ELSD, CAD, RID and bare analog channels carry no wavelength;
+    rainbow reports their y-axis as an empty-string array (``np.array([''])``).
+    A missing/blank label therefore means "no axis value" and resolves to
+    ``None`` instead of being coerced to float. A non-empty label that does
+    not convert to a finite number is a corrupt/inconsistent acquisition and
+    raises :class:`FormatError` (the classified error family); no bare
+    ``ValueError`` leaks out of the reader.
+    """
+    if label is None:
+        return None
+    text = str(label).strip()
+    if not text:
+        return None
+    try:
+        value = float(text)
+    except (TypeError, ValueError) as exc:
+        raise FormatError(
+            f"{name}: y-label {index} ({label!r}) is not a numeric axis value "
+            f"for detector {detector or 'unstated'}"
+        ) from exc
+    if not np.isfinite(value):
+        raise FormatError(
+            f"{name}: y-label {index} ({label!r}) is not a finite axis value"
+        )
+    return value
+
+
 class AgilentChromatographyReader(RawReader):
     """Reader for non-MS auxiliary channels of an Agilent ``.d`` directory.
 
@@ -306,7 +338,11 @@ class AgilentChromatographyReader(RawReader):
 
         xlabels = np.asarray(getattr(datafile, "xlabels", None), dtype=np.float64)
         ylabels_raw = getattr(datafile, "ylabels", None)
-        ylabels = np.atleast_1d(np.asarray(ylabels_raw, dtype=np.float64))
+        # Read y-labels as objects first: non-optical channels (FID/ELSD/CAD/
+        # RID/bare analog) carry an empty vendor string instead of a wavelength.
+        # Numeric coercion happens per label, only where an axis value is
+        # expected; an empty label is not a parse failure.
+        ylabels = np.atleast_1d(np.asarray(ylabels_raw, dtype=object))
         data = np.asarray(getattr(datafile, "data", None), dtype=np.float64)
 
         if xlabels.ndim != 1:
@@ -347,19 +383,47 @@ class AgilentChromatographyReader(RawReader):
                 base_metadata[key] = native_meta[key]
 
         multi_column = ylabels.size > 1
-        for j, ylabel in enumerate(ylabels):
+        parsed_labels: list[Optional[float]] = [
+            _parse_axis_label(label, name=name, index=j, detector=detector)
+            for j, label in enumerate(ylabels)
+        ]
+
+        for j, (label_raw, label_num) in enumerate(
+            zip(ylabels, parsed_labels)
+        ):
             intensities = data[:, j]
             wavelength: Optional[float] = None
             if detector == "UV":
-                wavelength = float(ylabel)
+                if label_num is None:
+                    raise FormatError(
+                        f"{name}: UV channel carries an empty y-label; "
+                        "a wavelength is required"
+                    )
+                wavelength = label_num
             # FLD: Ex/Em live in metadata; the single scalar `wavelength`
             # field is left unset rather than guessing which axis it is.
+            # FID/ELSD/CAD/RID/analog: the empty vendor label is tolerated;
+            # the trace keeps wavelength=None and the detector/signal labels
+            # stay in metadata.
 
-            chrom_id = name if not multi_column else f"{name}:{ylabel:g}"
-            metadata = dict(base_metadata)
-            metadata["wavelengths"] = [float(y) for y in ylabels]
             if multi_column:
-                metadata["channel_label"] = float(ylabel)
+                if label_num is not None:
+                    suffix = f"{label_num:g}"
+                else:
+                    suffix = str(label_raw).strip() or f"col{j}"
+                chrom_id = f"{name}:{suffix}"
+            else:
+                chrom_id = name
+
+            metadata = dict(base_metadata)
+            metadata["wavelengths"] = [
+                num if num is not None else raw
+                for num, raw in zip(parsed_labels, ylabels)
+            ]
+            if multi_column:
+                metadata["channel_label"] = (
+                    label_num if label_num is not None else label_raw
+                )
 
             yield Chromatogram(
                 id=chrom_id,
