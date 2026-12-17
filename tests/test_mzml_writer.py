@@ -300,7 +300,9 @@ def test_activation_carries_metadata_method_and_energy():
         metadata={
             "precursor": {
                 "activation": "MS:1000133",
-                "collision_energies": [{"value": 25.0}],
+                "collision_energies": [
+                    {"value": 25.0, "unit": "eV"}
+                ],
             }
         },
     )
@@ -309,8 +311,11 @@ def test_activation_carries_metadata_method_and_energy():
     cv = {cp.attrib["accession"]: cp.attrib for cp in activation.findall(f"{NS}cvParam")}
     assert "MS:1000044" in cv  # dissociation method
     assert "MS:1000133" in cv  # collision-induced dissociation
+    assert cv["MS:1000133"]["name"] == "collision-induced dissociation"
     assert "MS:1000045" in cv  # collision energy
     assert float(cv["MS:1000045"]["value"]) == pytest.approx(25.0)
+    assert cv["MS:1000045"]["unitAccession"] == "UO:0000266"
+    assert cv["MS:1000045"]["unitName"] == "electronvolt"
     assert b"<activation/>" not in buf.getvalue()
 
 

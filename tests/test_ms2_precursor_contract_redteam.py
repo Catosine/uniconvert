@@ -88,6 +88,7 @@ def _spec(**overrides: Any) -> Spectrum:
         isolation_upper_offset=None,
         isolation_width=None,
         collision_energy=None,
+        collision_energy_unit=None,
         activation_method=None,
         metadata={},
     )
@@ -113,6 +114,7 @@ def _duck_spec(**overrides: Any) -> SimpleNamespace:
         isolation_upper_offset=None,
         isolation_width=None,
         collision_energy=None,
+        collision_energy_unit=None,
         activation_method=None,
         metadata={},
     )
@@ -241,9 +243,11 @@ def test_model_has_first_class_collision_energy_and_activation() -> None:
         ms_level=2,
         precursor_mz=524.286,
         collision_energy=25.0,
+        collision_energy_unit="eV",
         activation_method="MS:1000133",
     )
     assert spec.collision_energy == pytest.approx(25.0)
+    assert spec.collision_energy_unit == "eV"
     assert spec.activation_method == "MS:1000133"
     with pytest.raises(FormatError):
         _spec(collision_energy=-1.0)
@@ -317,6 +321,7 @@ def test_rainbow_reader_maps_precursor_semantics() -> None:
                 "isolation_lower_offset": [0.6],
                 "isolation_upper_offset": [0.6],
                 "collision_energy": [25.0],
+                "collision_energy_unit": ["eV"],
                 "activation_method": ["MS:1000133"],
             }
         },
@@ -331,6 +336,7 @@ def test_rainbow_reader_maps_precursor_semantics() -> None:
     assert spectrum.isolation_lower_offset == pytest.approx(0.6)
     assert spectrum.isolation_upper_offset == pytest.approx(0.6)
     assert spectrum.collision_energy == pytest.approx(25.0)
+    assert spectrum.collision_energy_unit == "eV"
     assert spectrum.activation_method == "MS:1000133"
 
 
@@ -347,7 +353,7 @@ def test_openaraw_reader_promotes_isolation_and_collision_energy() -> None:
             "isolation_lower_offset": 0.6,
             "isolation_upper_offset": 0.6,
             "isolation_width": 1.2,
-            "collision_energies": [{"value": 25.0}],
+            "collision_energies": [{"value": 25.0, "unit": "eV"}],
             "activation": "MS:1000133",
         },
         ms_level=2,
@@ -364,6 +370,7 @@ def test_openaraw_reader_promotes_isolation_and_collision_energy() -> None:
     assert spectrum.isolation_upper_offset == pytest.approx(0.6)
     assert spectrum.isolation_width == pytest.approx(1.2)
     assert spectrum.collision_energy == pytest.approx(25.0)
+    assert spectrum.collision_energy_unit == "eV"
     assert spectrum.activation_method == "MS:1000133"
 
 
@@ -405,7 +412,12 @@ def test_collision_energy_from_precursor_metadata_roundtrips() -> None:
                 ms_level=2,
                 precursor_mz=524.286,
                 precursor_charge=2,
-                metadata={"precursor": {"collision_energy": 25.0}},
+                metadata={
+                    "precursor": {
+                        "collision_energy": 25.0,
+                        "collision_energy_unit": "eV",
+                    }
+                },
             )
         ]
     )
@@ -476,6 +488,7 @@ def test_mzml_precursor_contract_pyteomics_readback(tmp_path: Path) -> None:
                 isolation_lower_offset=0.6,
                 isolation_upper_offset=0.6,
                 collision_energy=25.0,
+                collision_energy_unit="eV",
                 activation_method="MS:1000133",
             )
         ],

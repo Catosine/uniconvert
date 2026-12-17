@@ -91,6 +91,7 @@ class Spectrum:
         isolation_upper_offset: Upper isolation offset in m/z units.
         isolation_width: Native full isolation width; never substituted for offsets.
         collision_energy: Collision energy in the source-reported units.
+        collision_energy_unit: Source-reported collision-energy unit, when known.
         activation_method: Native activation/dissociation label or PSI-MS accession.
         metadata: Free-form native fields (TIC/BPC, analyzer, MRM channel, ...).
     """
@@ -110,6 +111,7 @@ class Spectrum:
     isolation_upper_offset: float | None = None
     isolation_width: float | None = None
     collision_energy: float | None = None
+    collision_energy_unit: str | None = None
     activation_method: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -152,6 +154,15 @@ class Spectrum:
                 field_name,
                 _check_optional_float(getattr(self, field_name), field_name),
             )
+        if self.collision_energy_unit is not None:
+            if (
+                not isinstance(self.collision_energy_unit, str)
+                or not self.collision_energy_unit.strip()
+            ):
+                raise FormatError(
+                    "collision_energy_unit must be a non-empty string or None"
+                )
+            self.collision_energy_unit = self.collision_energy_unit.strip()
         if self.activation_method is not None:
             if not isinstance(self.activation_method, str) or not self.activation_method.strip():
                 raise FormatError("activation_method must be a non-empty string or None")

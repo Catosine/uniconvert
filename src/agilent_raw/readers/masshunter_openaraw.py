@@ -174,6 +174,7 @@ def _precursor_fields(precursor: Any) -> tuple[float | None, int | None, dict[st
         "intensity",
         "precursor_native_id",
         "activation",
+        "collision_energy_unit",
         "analyzer",
         "ccs",
     ):
@@ -191,9 +192,16 @@ def _precursor_semantics(precursor: Any) -> dict[str, Any]:
         precursor = {}
     energies = precursor.get("collision_energies")
     collision_energy = precursor.get("collision_energy")
-    if collision_energy is None and isinstance(energies, list) and energies:
+    collision_energy_unit = precursor.get("collision_energy_unit")
+    if isinstance(energies, list) and energies:
         first = energies[0]
-        collision_energy = first.get("value") if isinstance(first, dict) else first
+        if isinstance(first, dict):
+            if collision_energy is None:
+                collision_energy = first.get("value")
+            if collision_energy_unit is None:
+                collision_energy_unit = first.get("unit", first.get("unit_name"))
+        elif collision_energy is None:
+            collision_energy = first
     activation = _first_not_none(
         precursor.get("activation_method"), precursor.get("activation")
     )
@@ -207,6 +215,7 @@ def _precursor_semantics(precursor: Any) -> dict[str, Any]:
         "isolation_upper_offset": precursor.get("isolation_upper_offset"),
         "isolation_width": precursor.get("isolation_width"),
         "collision_energy": collision_energy,
+        "collision_energy_unit": collision_energy_unit,
         "activation_method": activation,
     }
 
@@ -409,6 +418,7 @@ class MassHunterOpenArawReader(RawReader):
             isolation_upper_offset=precursor_semantics["isolation_upper_offset"],
             isolation_width=precursor_semantics["isolation_width"],
             collision_energy=precursor_semantics["collision_energy"],
+            collision_energy_unit=precursor_semantics["collision_energy_unit"],
             activation_method=precursor_semantics["activation_method"],
             metadata=metadata,
         )

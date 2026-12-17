@@ -714,6 +714,16 @@ class MassHunterRainbowReader(RawReader):
         collision_energy = _as_positive_float(
             _scan_scalar(scans, "collision_energy", scan_index)
         )
+        collision_energy_unit = _scan_scalar(
+            scans, "collision_energy_unit", scan_index
+        )
+        if (
+            not isinstance(collision_energy_unit, str)
+            or not collision_energy_unit.strip()
+        ):
+            collision_energy_unit = None
+        else:
+            collision_energy_unit = collision_energy_unit.strip()
         activation_method = _scan_scalar(scans, "activation_method", scan_index)
         if activation_method is None:
             activation_method = _scan_scalar(scans, "activation", scan_index)
@@ -731,6 +741,7 @@ class MassHunterRainbowReader(RawReader):
             "scan_method": _scan_scalar(scans, "scan_method", scan_index),
             "time_segment": _scan_scalar(scans, "time_segment", scan_index),
             "collision_energy": collision_energy,
+            "collision_energy_unit": collision_energy_unit,
             "precursor_charge": precursor_charge,
             "isolation_target_mz": isolation_target_mz,
             "isolation_lower_offset": isolation_lower_offset,
@@ -762,6 +773,7 @@ class MassHunterRainbowReader(RawReader):
             isolation_upper_offset=isolation_upper_offset,
             isolation_width=isolation_width,
             collision_energy=collision_energy,
+            collision_energy_unit=collision_energy_unit,
             activation_method=activation_method,
             metadata=metadata,
         )

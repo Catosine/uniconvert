@@ -85,6 +85,13 @@ _SOFTWARE_VERSION = "0.1.0"
 # UO:0000010 = second; UO:0000031 = minute (do not swap these).
 _UNIT_SECOND = ("UO:0000010", "second")
 _UNIT_MZ = ("MS:1000040", "m/z")
+_UNIT_ENERGY = ("UO:0000266", "electronvolt")
+
+# Only accessions whose exact PSI-MS names are known may be emitted as CV
+# terms. A native/free-text label remains a userParam instead of being guessed.
+_ACTIVATION_ACCESSIONS = {
+    "MS:1000133": "collision-induced dissociation",
+}
 
 _PRECISION_TERMS: dict[int, tuple[str, str]] = {
     32: ("MS:1000521", "32-bit float"),
@@ -486,11 +493,13 @@ class _MzmlWriter:
             activation = _spectrum_meta(spectrum, "activation")
         if isinstance(activation, str) and activation:
             if re.fullmatch(r"MS:\d+", activation):
-                lines.append(
-                    f'            <cvParam cvRef="MS" '
-                    f'accession="{_esc(activation)}" '
-                    f'name="dissociation method" value=""/>\n'
-                )
+                name = _ACTIVATION_ACCESSIONS.get(activation)
+                if name is None:
+                    raise FormatError(
+                        f"unknown PSI-MS activation accession {activation!r}; "
+                        "refusing to emit a guessed controlled-vocabulary name"
+                    )
+                lines.append(self._cvparam((activation, name), ""))
             else:
                 lines.append(
                     f'            <userParam name="{_esc(activation)}" '
@@ -498,15 +507,22 @@ class _MzmlWriter:
                 )
 
         energy = precursor_meta.get("collision_energy")
+        energy_unit = precursor_meta.get("collision_energy_unit")
         energies = precursor_meta.get("collision_energies")
         if isinstance(energies, list) and energies:
             first = energies[0]
             if isinstance(first, Mapping):
                 energy = first.get("value", energy)
+                if energy_unit is None:
+                    energy_unit = first.get("unit", first.get("unit_name"))
         if energy is None:
             energy = getattr(spectrum, "collision_energy", None)
         if energy is None:
             energy = _spectrum_meta(spectrum, "collision_energy")
+        if energy_unit is None:
+            energy_unit = getattr(spectrum, "collision_energy_unit", None)
+        if energy_unit is None:
+            energy_unit = _spectrum_meta(spectrum, "collision_energy_unit")
         energy_number: float | None = None
         if energy is not None:
             try:
@@ -514,9 +530,35 @@ class _MzmlWriter:
             except (TypeError, ValueError):
                 energy_number = None
         if energy_number is not None and np.isfinite(energy_number):
-            lines.append(
-                self._cvparam(_COLLISION_ENERGY, _fmt_float(energy_number))
+            unit_text = (
+                energy_unit.strip()
+                if isinstance(energy_unit, str) and energy_unit.strip()
+                else None
             )
+            if unit_text is not None and unit_text.casefold() in {
+                "ev",
+                "electronvolt",
+                "electron volt",
+            }:
+                lines.append(
+                    self._cvparam(
+                        _COLLISION_ENERGY,
+                        _fmt_float(energy_number),
+                        unit=_UNIT_ENERGY,
+                    )
+                )
+            else:
+                # PSI-MS collision energy has an electronvolt unit. Preserve
+                # unknown/non-eV source values without falsely labelling them
+                # as the standard eV quantity.
+                lines.append(
+                    '            <userParam name="source collision energy" '
+                    f'value="{_esc(_fmt_float(energy_number))}"/>\n'
+                )
+                lines.append(
+                    '            <userParam name="source collision energy unit" '
+                    f'value="{_esc(unit_text or "unknown")}"/>\n'
+                )
 
         lines.append("          </activation>\n")
         return "".join(lines)
