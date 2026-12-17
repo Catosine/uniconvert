@@ -1,0 +1,142 @@
+=== casefold current recheck ===
+date: 2026-12-17 21:14:21 +0800
+git HEAD: 40187479b69fa64cf6607ee7a2468d6baa53fb13
+git status (short):
+ M docs/HOURLY_RELEASE_EVIDENCE.md
+ M docs/MOONSHOT.md
+ M docs/OKR.md
+ M notebooks/quickstart.ipynb
+ M src/agilent_raw/convert.py
+ M src/agilent_raw/writers/abf.py
+ M tests/test_convert_error_contract.py
+ M tests/test_notebook_acceptance.py
+?? artifacts/verification/atomic_output_redteam.json
+?? artifacts/verification/d4_targeted_extra.log
+?? artifacts/verification/d4_targeted_latest.log
+?? artifacts/verification/evidence_time_claim_redteam.json
+?? artifacts/verification/flock_process_redteam.json
+?? artifacts/verification/integration_manifest.json
+?? artifacts/verification/notebook_clean_clone.json
+?? docs/ATOMIC_OUTPUT_REDTEAM.md
+?? docs/AUXILIARY_ABF_METADATA_ADVERSARIAL.md
+?? docs/AUXILIARY_ABF_METADATA_REDTEAM.md
+?? docs/CURRENT_RELEASE_BLOCKERS.md
+?? docs/EVIDENCE_SANITIZER_ADVERSARIAL.md
+?? docs/EVIDENCE_TIME_CLAIM_REDTEAM.md
+?? docs/FLOCK_PROCESS_REDTEAM.md
+?? docs/INTEGRATION_MANIFEST.md
+?? docs/MS2_PRECURSOR_GAP.md
+?? docs/OPENARAW_CENTROID_DEFAULT.md
+?? docs/REAL_FIXTURE_PARSER_ADVERSARIAL.md
+?? scripts/check_evidence_freshness.py
+?? scripts/probe_flock_crash_semantics.py
+?? tests/test_atomic_output_concurrency.py
+?? tests/test_atomic_output_redteam.py
+?? tests/test_auxiliary_abf_metadata_adversarial.py
+?? tests/test_auxiliary_abf_metadata_redteam.py
+?? tests/test_evidence_sanitizer_adversarial.py
+?? tests/test_explicit_profile_semantics_redteam.py
+?? tests/test_flock_process_redteam.py
+?? tests/test_ms2_precursor_contract_redteam.py
+?? tests/test_notebook_path_hygiene.py
+?? tests/test_openaraw_centroid_default.py
+?? tests/test_real_fixture_log_parser_adversarial.py
+python: Python 3.12.11
+pytest: pytest 9.2.0
+platform: Linux <sandbox-host> 6.6.95.bck.4-rc6-amd64 #rc6 SMP Debian 6.6.95.bck.4-rc6 Thu Nov 19 15:10:04 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+
+=== pre-run .pytest_cache/v/cache/lastfailed snapshot ===
+total: 63
+  tests/test_atomic_output_concurrency.py::test_active_lock_is_not_stolen[pair]
+  tests/test_atomic_output_concurrency.py::test_active_lock_is_not_stolen[promote]
+  tests/test_atomic_output_concurrency.py::test_concurrent_abf_same_target_promotes_valid_pair
+  tests/test_atomic_output_concurrency.py::test_lock_payload_carries_owner_token_and_wall_timestamp[pair]
+  tests/test_atomic_output_concurrency.py::test_lock_payload_carries_owner_token_and_wall_timestamp[promote]
+  tests/test_atomic_output_concurrency.py::test_release_keeps_a_new_holder_lock[pair]
+  tests/test_atomic_output_concurrency.py::test_release_keeps_a_new_holder_lock[promote]
+  tests/test_atomic_output_concurrency.py::test_release_missing_lock_is_noop[pair]
+  tests/test_atomic_output_concurrency.py::test_release_missing_lock_is_noop[promote]
+  tests/test_atomic_output_concurrency.py::test_stale_preset_lock_is_reclaimed[pair]
+  tests/test_atomic_output_concurrency.py::test_stale_preset_lock_is_reclaimed[promote]
+  tests/test_atomic_output_concurrency.py::test_unreadable_lock_payload_is_treated_as_active[pair]
+  tests/test_atomic_output_concurrency.py::test_unreadable_lock_payload_is_treated_as_active[promote]
+  tests/test_atomic_output_redteam.py::test_lock_exception_path_releases_own_lock
+  tests/test_atomic_output_redteam.py::test_lock_threads_single_holder_and_no_leftover
+  tests/test_auxiliary_abf_metadata_adversarial.py::test_non_finite_native_metadata_values_are_sanitized_or_dropped[resample]
+  tests/test_auxiliary_abf_metadata_adversarial.py::test_non_finite_native_metadata_values_are_sanitized_or_dropped[strict]
+  tests/test_auxiliary_abf_metadata_adversarial.py::test_non_finite_wavelengths_are_sanitized_or_dropped[resample]
+  tests/test_auxiliary_abf_metadata_adversarial.py::test_non_finite_wavelengths_are_sanitized_or_dropped[strict]
+  tests/test_darwin_static_portability.py::test_casefold_dir_variant_resolves[agilent_raw.readers.masshunter_openaraw]
+  tests/test_darwin_static_portability.py::test_casefold_dir_variant_resolves[agilent_raw.readers.masshunter_rainbow]
+  tests/test_evidence_sanitizer_adversarial.py::test_bare_integer_scalar_with_session_digits_preserved
+  tests/test_evidence_sanitizer_adversarial.py::test_file_uri_macos_home_scrubbed
+  tests/test_evidence_sanitizer_adversarial.py::test_file_uri_windows_drive_scrubbed
+  tests/test_evidence_sanitizer_adversarial.py::test_hex_literal_with_session_digits_preserved
+  tests/test_evidence_sanitizer_adversarial.py::test_home_prefix_boundary_does_not_swallow_sibling_username
+  tests/test_evidence_sanitizer_adversarial.py::test_macos_home_path_scrubbed
+  tests/test_evidence_sanitizer_adversarial.py::test_numeric_json_field_equal_to_session_id_keeps_valid_json
+  tests/test_evidence_sanitizer_adversarial.py::test_sandbox_hostname_case_insensitive_match
+  tests/test_evidence_sanitizer_adversarial.py::test_scientific_mantissa_with_session_digits_preserved
+  tests/test_evidence_sanitizer_adversarial.py::test_solidus_escaped_path_scrubbed
+  tests/test_evidence_sanitizer_adversarial.py::test_tmp_regex_does_not_rewrite_url_path_segment
+  tests/test_evidence_sanitizer_adversarial.py::test_unicode_escape_slash_home_path_scrubbed
+  tests/test_evidence_sanitizer_adversarial.py::test_windows_drive_and_unc_paths_scrubbed
+  tests/test_flock_process_redteam.py::test_report_artifacts_record_linux_measured_macos_static_boundary
+  tests/test_flock_process_redteam.py::test_source_lock_shape_matches_probed_flock_semantics
+  tests/test_ms2_precursor_contract_redteam.py::test_collision_energy_from_precursor_metadata_roundtrips
+  tests/test_ms2_precursor_contract_redteam.py::test_gap_cli_info_reports_no_ms_level_or_precursor_summary
+  tests/test_ms2_precursor_contract_redteam.py::test_gap_isolation_window_is_not_emitted_in_mzml
+  tests/test_ms2_precursor_contract_redteam.py::test_gap_manifest_captures_no_ms_level_precursor_reference
+  tests/test_ms2_precursor_contract_redteam.py::test_gap_model_has_no_first_class_collision_energy_or_activation
+  tests/test_ms2_precursor_contract_redteam.py::test_gap_model_has_no_first_class_isolation_window
+  tests/test_ms2_precursor_contract_redteam.py::test_gap_ms2_without_precursor_mz_emits_no_precursor_selection
+  tests/test_ms2_precursor_contract_redteam.py::test_gap_rainbow_reader_does_not_map_precursor_charge
+  tests/test_ms2_precursor_contract_redteam.py::test_gap_readers_do_not_promote_isolation_or_ce_to_the_model
+  tests/test_ms2_precursor_contract_redteam.py::test_gap_text_dialects_carry_no_isolation_window_or_ce
+  tests/test_ms2_precursor_contract_redteam.py::test_ms2_precursor_mz_and_charge_roundtrip_mzml
+  tests/test_openaraw_centroid_default.py::test_default_kept_on_iter_time_fallback
+  tests/test_openaraw_centroid_default.py::test_explicit_centroid_false_survives_iter_time_fallback
+  tests/test_openaraw_centroid_default.py::test_openaraw_classification_follows_backend_scan_mode[None-False-True]
+  tests/test_openaraw_centroid_default.py::test_openaraw_classification_follows_backend_scan_mode[centroid-False-True]
+  tests/test_openaraw_centroid_default.py::test_openaraw_classification_follows_backend_scan_mode[profile-True-False]
+  tests/test_real_fixture_log_parser_adversarial.py::test_ansi_escape_between_digit_and_token_is_recovered_or_rejected
+  tests/test_real_fixture_log_parser_adversarial.py::test_carriage_return_overwritten_line_uses_last_value
+  tests/test_real_fixture_log_parser_adversarial.py::test_counter_tokens_quoted_in_skip_reason_do_not_pollute_summary
+  tests/test_real_fixture_log_parser_adversarial.py::test_counter_vs_total_parsed_nodes_mismatch_reported_even_with_non_whitelist
+  tests/test_real_fixture_log_parser_adversarial.py::test_incomplete_failed_token_is_not_treated_as_clean
+  tests/test_real_fixture_log_parser_adversarial.py::test_incomplete_skipped_token_is_not_treated_as_clean
+  tests/test_real_fixture_log_parser_adversarial.py::test_latest_summary_block_wins_over_stale_earlier_block
+  tests/test_real_fixture_log_parser_adversarial.py::test_marker_substring_in_backend_missing_reason_is_not_whitelisted
+  tests/test_real_fixture_log_parser_adversarial.py::test_prefix_baseline_quote_is_not_treated_as_live_summary
+  tests/test_real_fixture_log_parser_adversarial.py::test_repeated_counters_do_not_mix_across_blocks
+  tests/test_real_fixture_log_parser_adversarial.py::test_xpassed_is_flagged_as_a_guard_violation
+
+=== command: python3 -m pytest tests/test_casefold_redteam.py tests/test_darwin_static_portability.py tests/test_auxiliary_loose_suffix.py -q ===
+
+.......................................................................  [100%]
+71 passed in 5.00s
+EXIT_CODE=0
+
+=== supplementary A: --lf selection against current tree (stale cache probe) ===
+command: python3 -m pytest tests/test_casefold_redteam.py tests/test_darwin_static_portability.py tests/test_auxiliary_loose_suffix.py --lf -q
+
+.......................................................................  [100%]
+71 passed in 6.55s
+EXIT_CODE=0
+
+=== supplementary B: cache disabled, clean selection ===
+command: python3 -m pytest tests/test_casefold_redteam.py tests/test_darwin_static_portability.py tests/test_auxiliary_loose_suffix.py -p no:cacheprovider -q
+
+.......................................................................  [100%]
+71 passed in 7.44s
+EXIT_CODE=0
+
+=== supplementary C: explicit stale lastfailed node id selection (node-rename probe) ===
+command: python3 -m pytest "tests/test_darwin_static_portability.py::test_casefold_dir_variant_resolves[agilent_raw.readers.masshunter_rainbow]" -q
+
+
+no tests ran in 0.74s
+ERROR: not found: <workspace-root>/uniconvert-public/tests/test_darwin_static_portability.py::test_casefold_dir_variant_resolves
+(no match in any of [<Module test_darwin_static_portability.py>])
+
+EXIT_CODE=4
