@@ -22,10 +22,10 @@ D. ABF strict boundary: orange/copper rejected with ``FormatError`` on a
    outcomes.
 E. Fresh-kernel re-execution through nbclient (real run, not a pseudocode
    review).
-F. Resample gate: once the writer exposes ``resample``, the notebook must
-   demonstrate explicit resampling, a pyabf readback of the resampled
-   trace, and a lossy / quantization note. Missing pieces fail with an
-   explicit checklist.
+F. Resample demo evidence: once the writer exposes ``resample``, the
+   notebook must demonstrate explicit resampling, a pyabf readback of the
+   resampled trace, and a lossy / interpolation note. Missing pieces fail
+   with an explicit checklist.
 G. Independent writer-level resample smoke: a direct ``write_abf`` call on
    a non-uniform derived TIC, pyabf readback, and the sidecar lossy flag.
 
@@ -548,14 +548,13 @@ def test_writer_resample_smoke_independent(tmp_path: Path) -> None:
 
 
 @pytest.mark.real
-@pytest.mark.xfail(
-    reason="convert() writes the ABF sidecar beside the .partial file and "
-    "os.replace moves only the ABF; the sidecar never lands next to the "
-    "final destination. See docs/NOTEBOOK_ACCEPTANCE.md, blocker B2.",
-    strict=False,
-)
 def test_convert_resample_sidecar_lands_next_to_final_abf(tmp_path: Path) -> None:
-    """Through ``convert()`` the resample sidecar must sit beside the ABF."""
+    """Through ``convert()`` the resample sidecar must pair with the final ABF.
+
+    ``convert()`` stages the ABF and sidecar beside a ``.partial`` file then
+    promotes both to the destination as a pair; no staged ``.partial.json``
+    orphan may remain next to the committed output.
+    """
     from agilent_raw import convert
 
     out = tmp_path / "via-convert.abf"
@@ -566,3 +565,13 @@ def test_convert_resample_sidecar_lands_next_to_final_abf(tmp_path: Path) -> Non
     )
     sidecar = Path(str(out) + ".json")
     assert sidecar.exists(), f"sidecar missing beside final ABF: {sidecar}"
+
+    report = json.loads(sidecar.read_text(encoding="utf-8"))
+    assert report["resampled"] is True
+    assert report["lossy"] is True
+    assert report["interpolation"] == "linear"
+    assert report["target_grid"]["num_points"] == 200
+    assert report["channels"][0]["source_points"] == 469
+
+    orphans = list(tmp_path.glob("*.partial*"))
+    assert not orphans, f"staged partial/sidecar orphan left behind: {orphans}"
