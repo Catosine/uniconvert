@@ -243,10 +243,9 @@ def test_detect_standalone_auxiliary_channel() -> None:
     channel = ORANGE / "ADC1A.CH"
     if not channel.exists():
         pytest.skip(f"auxiliary fixture absent: {channel}")
-    # G3: a loose .ch is a directory-only reader capability mismatch; routing
-    # rejects it with UnsupportedFormatError instead of selecting auxiliary.
-    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
-        registry.detect_reader(channel)
+    # A loose .ch routes to the auxiliary reader, which opens the parent
+    # bundle and keeps only this target channel.
+    assert registry.detect_reader(channel) == "auxiliary"
 
 
 @pytest.mark.real
@@ -332,8 +331,7 @@ def test_detect_case_insensitive_extensions(tmp_path: Path) -> None:
     assert registry.detect_reader(ms) == "chemstation_ms"
     ch = tmp_path / "UPPER.CH"
     ch.write_bytes(b"\x00\x01")
-    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
-        registry.detect_reader(ch)
+    assert registry.detect_reader(ch) == "auxiliary"
 
 
 def test_detect_case_insensitive_directory_entry(tmp_path: Path) -> None:
@@ -389,26 +387,32 @@ def test_detect_accepts_trailing_slash_and_string_path() -> None:
     assert registry.detect_reader(ORANGE) == "chemstation_ms"
 
 
-def test_standalone_ch_rejected_at_routing_layer(
+def test_standalone_ch_routes_to_auxiliary_reader(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """G3: the auxiliary reader accepts a ``.d`` directory only.
+    """A loose ``.ch`` routes to the auxiliary reader.
 
-    A loose ``.ch`` must not be routed to it. Detection raises
-    :class:`UnsupportedFormatError` in the routing layer; the reader loader is
-    never reached, so there is no post-construction bare error.
+    Detection selects ``auxiliary`` and the reader loader is reached with
+    that key; any bundle-level decode failure surfaces later as a classified
+    reader error rather than a routing-layer rejection.
     """
     channel = tmp_path / "channel.ch"
     channel.write_bytes(b"\x00\x01")
-    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
-        registry.detect_reader(channel)
+    assert registry.detect_reader(channel) == "auxiliary"
 
-    def _boom(_key: str) -> Any:
-        pytest.fail("reader loader must not be reached for a loose .ch")
+    seen: dict[str, Any] = {}
 
-    monkeypatch.setattr(registry, "load_reader_class", _boom)
-    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
-        open_raw(channel)
+    def fake_loader(key: str) -> type[RawReader]:
+        seen["key"] = key
+        return _FakeReader
+
+    monkeypatch.setattr(registry, "load_reader_class", fake_loader)
+    reader = open_raw(channel)
+    try:
+        assert seen["key"] == "auxiliary"
+        assert reader.source == channel
+    finally:
+        reader.close()
 
 
 # --------------------------------------------------------------------------- #

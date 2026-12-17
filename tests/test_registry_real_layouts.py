@@ -119,28 +119,34 @@ def test_standalone_ms_file_routes_to_chemstation(tmp_path: Path) -> None:
     assert detect_reader(standalone) == "chemstation_ms"
 
 
-def test_standalone_ch_file_rejected_at_routing(tmp_path: Path) -> None:
-    # The auxiliary reader supports bundle directories only. A loose .ch is a
-    # capability mismatch: routing raises UnsupportedFormatError before any
-    # reader is constructed, rather than returning a key that cannot open it.
+def test_standalone_ch_file_routes_to_auxiliary(tmp_path: Path) -> None:
+    # A loose .ch routes to the auxiliary reader, which opens the parent
+    # bundle and keeps only this target channel.
     standalone = tmp_path / "ADC1A.CH"
     standalone.write_bytes(b"\x00\x01")
-    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
-        detect_reader(standalone)
+    assert detect_reader(standalone) == "auxiliary"
 
 
-def test_open_raw_standalone_ch_never_loads_reader(
+def test_open_raw_standalone_ch_loads_auxiliary_reader(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     standalone = tmp_path / "ADC1A.CH"
     standalone.write_bytes(b"\x00\x01")
 
-    def boom(_key: str) -> type[RawReader]:
-        pytest.fail("reader loader must not be reached for a loose .ch")
+    seen: dict[str, Any] = {}
+    reader_cls = _recording_class(seen, "auxiliary")
 
-    monkeypatch.setattr("agilent_raw.registry.load_reader_class", boom)
-    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
-        open_raw(standalone)
+    def fake_loader(key: str) -> type[RawReader]:
+        assert key == "auxiliary"
+        return reader_cls
+
+    monkeypatch.setattr("agilent_raw.registry.load_reader_class", fake_loader)
+    reader = open_raw(standalone)
+    try:
+        assert seen["key"] == "auxiliary"
+        assert seen["source"] == standalone
+    finally:
+        reader.close()
 
 
 # --------------------------------------------------------------------------- #

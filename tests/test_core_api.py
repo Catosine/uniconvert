@@ -310,14 +310,12 @@ def test_detect_auxiliary_bundle_routes_to_auxiliary(tmp_path: Path) -> None:
     assert registry.detect_reader(bundle) == "auxiliary"
 
 
-def test_detect_standalone_ch_file_rejected_at_routing(tmp_path: Path) -> None:
+def test_detect_standalone_ch_file_routes_to_auxiliary(tmp_path: Path) -> None:
     standalone = tmp_path / "channel.ch"
     standalone.write_bytes(b"\x00\x01")
-    # The auxiliary reader only decodes channels inside a .d bundle; a loose
-    # .ch is rejected by the routing layer with a clear UnsupportedFormatError
-    # instead of being handed to a reader that cannot construct it.
-    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
-        registry.detect_reader(standalone)
+    # A loose .ch channel routes to the auxiliary reader, which opens the
+    # parent bundle and keeps only this target channel.
+    assert registry.detect_reader(standalone) == "auxiliary"
 
 
 def test_detect_missing_path_raises() -> None:

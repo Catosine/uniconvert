@@ -13,7 +13,8 @@ Scope (independent review, kept separate from the implementer's
   unset; FID/ELSD/CAD/RID keep the vendor detector label; MS files are never
   decoded here and no m/z spectrum is synthesized for a chromatographic trace.
 * Failure modes: missing optional backend, non-directory input, standalone
-  ``.ch`` routing, non-finite signal, time/row/column axis mismatches,
+  ``.ch`` targeting (missing/ambiguous target, unreadable file), non-finite
+  signal, time/row/column axis mismatches,
   non-1D axes, backend decode failures, and a backend that returns no data
   directory.
 * Real checked-in / public bundles are compared point-by-point against the
@@ -432,22 +433,28 @@ def test_non_directory_path_raises_unsupported_format(tmp_path: Path) -> None:
         aux.AgilentChromatographyReader(file_path)
 
 
-def test_standalone_ch_file_rejected_at_routing_layer() -> None:
-    # The auxiliary reader only decodes channels inside a ``.d`` bundle; neither
-    # the reader constructor nor the rainbow backend can open a loose channel
-    # file. Detection must raise UnsupportedFormatError in the routing layer
-    # (AgilentRawError family) instead of mapping the file to ``auxiliary`` and
-    # failing after construction.
+def test_standalone_ch_routes_to_auxiliary() -> None:
+    # A standalone ``.ch`` routes to the auxiliary reader, which opens the
+    # parent bundle through the backend and decodes only the target channel.
+    # Missing/ambiguous targets and unreadable files still raise classified
+    # reader errors (FormatError, AgilentRawError family).
     from agilent_raw import open_raw, registry
 
     loose = REPO_FIXTURES / "orange.D" / "ADC1A.CH"
     if not loose.is_file():
         pytest.skip(f"standalone channel absent: {loose}")
 
-    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
-        registry.detect_reader(loose)
-    with pytest.raises(AgilentRawError):
-        open_raw(loose)
+    assert registry.detect_reader(loose) == "auxiliary"
+
+    if not _rainbow_available():
+        pytest.skip("rainbow-api backend not installed")
+
+    with open_raw(loose) as reader:
+        assert reader.metadata.source == loose
+        chroms = list(reader.iter_chromatograms())
+
+    assert len(chroms) == 1
+    assert chroms[0].metadata["native_file"] == "ADC1A.CH"
 
 
 def test_non_finite_signal_is_rejected() -> None:
