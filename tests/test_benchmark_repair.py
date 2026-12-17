@@ -134,11 +134,25 @@ def test_rss_sample_reports_provenance_and_whole_process_note() -> None:
     assert synthetic.rss_sample_mb is not None and synthetic.rss_sample_mb > 0
     assert synthetic.rss_source == source
     assert synthetic.rss_note == note
-    # The deprecated alias must equal the sample, but the provenance flag is
-    # what decides whether the number may be called a peak.
-    assert synthetic.peak_rss_mb == synthetic.rss_sample_mb
-    if source != "peak_rss":
-        assert synthetic.rss_source != "peak_rss"
+    # The deprecated peak alias is only filled on a real high-water source;
+    # an instantaneous whole-process sample must not be published as a peak.
+    if source == "peak_rss":
+        assert synthetic.peak_rss_mb == synthetic.rss_sample_mb
+    else:
+        assert synthetic.peak_rss_mb is None
+
+
+def test_non_peak_source_does_not_populate_peak_alias() -> None:
+    """A whole-process instantaneous sample must not ride under the legacy
+    ``peak_rss_mb`` alias; only a real high-water source fills that field.
+    """
+    synthetic = bd.run_synthetic(runs=1)
+    entry = synthetic.to_dict()
+    if synthetic.rss_source == "peak_rss":
+        assert entry["peak_rss_mb"] == entry["rss_sample_mb"]
+    else:
+        assert entry["peak_rss_mb"] is None
+        assert entry["rss_sample_mb"] is not None
 
 
 # --------------------------------------------------------------------------- #
@@ -233,6 +247,65 @@ def test_comparison_withholds_cross_basis_multiplier() -> None:
     assert pair["e2e_speedup_a_over_b"] is None
     assert pair["peak_rate_ratio"] is None
     assert "peak basis" in (pair["reason"] or "")
+
+
+# --------------------------------------------------------------------------- #
+# FF-07b Wrapper delegate vs peer backend: same-backend self-comparison
+# --------------------------------------------------------------------------- #
+
+
+def test_comparable_pair_matches_wrapper_delegate_to_rainbow_peer() -> None:
+    """agilent(delegate=rainbow) vs backend=rainbow (delegate=None) is the
+    same backend; the pair must be withheld with null multipliers.
+    """
+    wrapper = {
+        "status": "ok", "dataset": "amber.D", "backend": "agilent",
+        "peak_basis": "raw-pairs", "delegate_backend": "rainbow",
+        "e2e_s": 0.265, "peaks_per_s": 1_000_000,
+    }
+    peer = {
+        "status": "ok", "dataset": "amber.D", "backend": "rainbow",
+        "peak_basis": "raw-pairs", "delegate_backend": None,
+        "e2e_s": 0.116, "peaks_per_s": 2_000_000,
+    }
+    pair = bd.comparable_pair(wrapper, peer)
+    assert pair["status"] == "not_comparable"
+    assert pair["e2e_speedup_a_over_b"] is None
+    assert pair["peak_rate_ratio"] is None
+
+
+def test_comparable_pair_matches_chemstation_wrapper_to_peer() -> None:
+    """The same rule mirrors the chemstation delegate onto a chemstation peer."""
+    wrapper = {
+        "status": "ok", "dataset": "orange.D", "backend": "agilent",
+        "peak_basis": "raw-pairs", "delegate_backend": "chemstation",
+        "e2e_s": 0.12, "peaks_per_s": 1_000_000,
+    }
+    peer = {
+        "status": "ok", "dataset": "orange.D", "backend": "chemstation",
+        "peak_basis": "raw-pairs", "delegate_backend": None,
+        "e2e_s": 0.10, "peaks_per_s": 1_000_000,
+    }
+    pair = bd.comparable_pair(wrapper, peer)
+    assert pair["status"] == "not_comparable"
+    assert pair["e2e_speedup_a_over_b"] is None
+
+
+@pytest.mark.real
+def test_amber_wrapper_over_rainbow_is_not_raced_against_rainbow() -> None:
+    amber = _fixture("amber.D")
+    if amber is None:
+        pytest.skip("amber fixture absent")
+    report = bd.build_report(
+        fixture=amber, backends=["agilent", "rainbow"], runs=1,
+        include_synthetic=False,
+    )
+    by_backend = {e["backend"]: e for e in report["real"]}
+    if by_backend["agilent"]["delegate_backend"] != "rainbow":
+        pytest.skip("agilent did not fall back to rainbow on this revision")
+    pair = bd.comparable_pair(by_backend["agilent"], by_backend["rainbow"])
+    assert pair["status"] == "not_comparable"
+    assert pair["e2e_speedup_a_over_b"] is None
 
 
 # --------------------------------------------------------------------------- #

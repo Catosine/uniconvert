@@ -53,7 +53,12 @@ def test_synthetic_decode_smoke_runs_and_serializes() -> None:
     assert syn["provisional"] is True
     assert syn["decode_s"] is not None and syn["decode_s"] > 0
     assert syn["peaks_per_s"] is not None and syn["peaks_per_s"] > 0
-    assert syn["peak_rss_mb"] is not None and syn["peak_rss_mb"] > 0
+    # RSS provenance: the sample is recorded under rss_sample_mb; the legacy
+    # peak alias is only filled on a real high-water source.
+    assert syn["rss_sample_mb"] is not None and syn["rss_sample_mb"] > 0
+    assert syn["rss_source"] in ("peak_rss", "current-rss-sample", "ru_maxrss")
+    if syn["rss_source"] != "peak_rss":
+        assert syn["peak_rss_mb"] is None
     # Report must be JSON-serializable without NaN.
     json.dumps(report, allow_nan=False)
 

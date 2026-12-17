@@ -243,24 +243,34 @@ def test_write_and_decode_stages_are_not_collapsed() -> None:
 # --------------------------------------------------------------------------- #
 
 
-@pytest.mark.xfail(strict=False,
-                   reason="audit FF-04: bench echoes the --cache label without "
-                          "dropping page caches; no root drop_caches step "
-                          "exists, so a 'cold' run is still warm-cache timed.")
 def test_cold_cache_run_is_marked_unavailable_not_timed() -> None:
+    """Without root ``drop_caches`` the bench must not time a warm pass under a
+    ``cold`` label: the entry is recorded blocked/unsupported, all timing
+    metrics stay null, and the reason/cache note explains the warm state.
+    """
     orange = FIXTURES / "orange.D"
     if not orange.exists():
         pytest.skip("orange fixture absent")
+    result = bd.run_decode_backend(
+        "agilent", orange, "orange.D", runs=1, cache="cold")
+    assert result.status == "blocked"
+    assert result.cold_cache_invalidated is False
+    assert result.cache == "unsupported"
+    assert result.cache_note
+    # No cold-looking timing or throughput number for an invalidated run.
+    assert result.open_s is None
+    assert result.decode_s is None
+    assert result.e2e_s is None
+    assert result.spectra_per_s is None
+    assert result.peaks_per_s is None
+
     report = bd.build_report(
         fixture=orange, backends=["agilent"], runs=1,
         include_synthetic=False, cache="cold",
     )
     for entry in report["real"]:
-        # A genuinely cold measurement cannot be produced without root
-        # drop_caches; the entry must say so explicitly instead of recording
-        # a cold-looking timing.
-        assert entry.get("cold_cache_invalidated") is False
-        assert entry["decode_s"] is None or entry.get("cache_note")
+        assert entry["cold_cache_invalidated"] is False
+        assert entry["cache_note"]
 
 
 # --------------------------------------------------------------------------- #
@@ -268,23 +278,42 @@ def test_cold_cache_run_is_marked_unavailable_not_timed() -> None:
 # --------------------------------------------------------------------------- #
 
 
-@pytest.mark.xfail(strict=False,
-                   reason="audit FF-05: rainbow runner on AcqData fixtures "
-                          "returns status=ok with 0 scans because default "
-                          "rb.read() exposes no MS datafile; an empty MS "
-                          "acquisition must be blocked/error, not counted.")
-def test_zero_scan_ms_bundle_is_not_reported_ok() -> None:
+def test_zero_scan_runner_is_recorded_error_not_ok(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The bench boundary must turn an empty runner result into ``error``.
+
+    A runner that yields zero spectra over an MS-bearing bundle is a decode
+    failure; the guard must not surface it as ``ok`` with null/zero metrics.
+    """
+    def _empty_runner(_path: Path):
+        return [], 0.0, 0.0, True
+
+    monkeypatch.setitem(bd._BACKENDS, "agilent", _empty_runner)
+    orange = FIXTURES / "orange.D"
+    if not orange.exists():
+        pytest.skip("orange fixture absent")
+    result = bd.run_decode_backend("agilent", orange, "orange.D", runs=1)
+    assert result.status == "error"
+    assert result.scans is None
+    assert result.peaks is None
+    assert result.reason
+
+
+@pytest.mark.real
+def test_rainbow_parses_acqdata_profile_bundle_with_nonzero_scans() -> None:
+    """Sanity: the rainbow runner now passes hrms/centroid and the per-scan
+    axis, so an AcqData profile bundle must decode to a non-zero scan count.
+    """
     if not _has_rainbow():
         pytest.skip("rainbow-api absent")
     amber = FIXTURES / "amber.D"
     if not amber.exists():
         pytest.skip("amber fixture absent")
     result = bd.run_decode_backend("rainbow", amber, "amber.D", runs=1)
-    # amber.D carries MSProfile.bin, so 0 decoded scans is a failure to
-    # decode, not an empty-by-design bundle.
-    if result.scans == 0:
-        assert result.status in ("blocked", "error")
-        assert result.reason
+    assert result.status == "ok"
+    assert result.scans and result.scans > 0
+    assert result.peaks and result.peaks > 0
 
 
 # --------------------------------------------------------------------------- #
@@ -330,20 +359,57 @@ def test_manifest_does_not_pin_failing_backend_as_pass() -> None:
 # --------------------------------------------------------------------------- #
 
 
-@pytest.mark.xfail(strict=False,
-                   reason="audit FF-07: registry 'auto' may fall back from "
-                          "openaraw to rainbow, but DecodeResult records no "
-                          "delegate/backend_name field; an agilent-vs-rainbow "
-                          "comparison on a fallback bundle would measure the "
-                          "wrapper over the same rainbow backend.")
 def test_agilent_result_records_delegate_backend() -> None:
+    """Each agilent entry records the delegate that actually served it, so an
+    agilent-vs-rainbow race over a rainbow fallback is detectable as a
+    same-backend self-comparison.
+    """
+    amber = FIXTURES / "amber.D"
+    if amber.exists():
+        ag = bd.run_decode_backend("agilent", amber, "amber.D", runs=1)
+        assert ag.status == "ok"
+        assert ag.delegate_backend in ("openaraw", "rainbow",
+                                       "chemstation", "auxiliary")
+    orange = FIXTURES / "orange.D"
+    if orange.exists():
+        ag = bd.run_decode_backend("agilent", orange, "orange.D", runs=1)
+        assert ag.status == "ok"
+        assert ag.delegate_backend in ("chemstation", "openaraw", "rainbow",
+                                       "auxiliary")
+
+
+def test_comparable_pair_withholds_cross_basis_ratio() -> None:
+    """Peak-rate / e2e ratios are withheld when the two entries differ in peak
+    basis, even on the same dataset.
+    """
+    a = {"status": "ok", "dataset": "orange.D", "backend": "agilent",
+         "peak_basis": "raw-pairs", "delegate_backend": "chemstation",
+         "e2e_s": 0.2, "peaks_per_s": 1_000_000}
+    b = {"status": "ok", "dataset": "orange.D", "backend": "rainbow",
+         "peak_basis": "binned-grid-nonzero", "delegate_backend": None,
+         "e2e_s": 0.5, "peaks_per_s": 3_000_000}
+    pair = bd.comparable_pair(a, b)
+    assert pair["status"] == "not_comparable"
+    assert pair["e2e_speedup_a_over_b"] is None
+    assert pair["peak_rate_ratio"] is None
+
+
+def test_comparable_pair_flags_wrapper_over_peer_delegate() -> None:
     amber = FIXTURES / "amber.D"
     if not amber.exists():
         pytest.skip("amber fixture absent")
-    result = bd.run_decode_backend("agilent", amber, "amber.D", runs=1)
-    if result.status == "ok":
-        assert result.to_dict().get("delegate_backend") in (
-            "openaraw", "rainbow", "chemstation", "auxiliary")
+    report = bd.build_report(
+        fixture=amber, backends=["agilent", "rainbow", "openaraw"],
+        runs=1, include_synthetic=False,
+    )
+    by_backend = {e["backend"]: e for e in report["real"]}
+    wrapper = by_backend["agilent"]
+    peer = by_backend["rainbow"]
+    if wrapper["delegate_backend"] != "rainbow":
+        pytest.skip("agilent did not fall back to rainbow on this revision")
+    pair = bd.comparable_pair(wrapper, peer)
+    assert pair["status"] == "not_comparable"
+    assert pair["e2e_speedup_a_over_b"] is None
 
 
 # --------------------------------------------------------------------------- #
@@ -443,18 +509,37 @@ def test_amber_evidence_does_not_claim_openaraw_or_chemstation_parity() -> None:
 # --------------------------------------------------------------------------- #
 
 
-def test_rss_measurement_source_is_honest_on_this_platform() -> None:
-    import psutil
-    info = psutil.Process().memory_full_info()
-    has_peak = hasattr(info, "peak_rss")
-    value = bd._peak_rss_mb()
-    if not has_peak:
-        # No high-water source: the bench must label this instantaneous RSS
-        # as such, not as a peak.
-        # (Gap tracked in audit FF-10; the field is still named peak_rss_mb.)
-        assert value > 0
-        pytest.xfail("audit FF-10: platform lacks peak_rss; bench falls back "
-                     "to current RSS but still reports it under peak_rss_mb")
+def test_rss_source_is_recorded_honestly() -> None:
+    """The bench records where the RSS number comes from. On a platform without
+    a high-water source the sample is flagged ``current-rss-sample``, not a
+    peak.
+    """
+    orange = FIXTURES / "orange.D"
+    if not orange.exists():
+        pytest.skip("orange fixture absent")
+    result = bd.run_decode_backend("agilent", orange, "orange.D", runs=1)
+    assert result.status == "ok"
+    assert result.rss_source in ("peak_rss", "current-rss-sample", "ru_maxrss")
+    assert result.rss_sample_mb is not None
+    if result.rss_source != "peak_rss":
+        # Instantaneous sample: the report must not present the legacy alias
+        # as a high-water mark.
+        assert result.rss_note
+
+
+def test_rss_per_backend_high_water_is_attributed() -> None:
+    orange = FIXTURES / "orange.D"
+    if not orange.exists():
+        pytest.skip("orange fixture absent")
+    report = bd.build_report(
+        fixture=orange, backends=["agilent"], runs=1,
+        include_synthetic=False,
+    )
+    for entry in report["real"]:
+        # Per-backend attribution: no cross-backend accumulated high-water
+        # leak, and no high-water alias on a non-peak source.
+        if entry["rss_source"] != "peak_rss":
+            assert "peak_rss_mb" not in entry or entry["peak_rss_mb"] is None
 
 
 # --------------------------------------------------------------------------- #
@@ -564,3 +649,27 @@ def test_write_bench_records_precision_and_compression() -> None:
     )
     assert report["options"]["compression"] == "zlib"
     assert report["options"]["precision"] == 64
+
+
+# --------------------------------------------------------------------------- #
+# FF-16 AcqData source-byte accounting must not be zero
+# --------------------------------------------------------------------------- #
+
+
+def test_acqdata_source_bytes_count_profiles_and_scan_index() -> None:
+    """AcqData binaries are bare basenames (``MSProfile.bin``, ``MSScan.bin``,
+    ...) with no word stem before the extension; source accounting must count
+    them, including the ``MSScan.bin`` scan index, instead of returning 0.
+    """
+    amber = FIXTURES / "amber.D"
+    if not amber.exists():
+        pytest.skip("amber fixture absent")
+    total, breakdown = bd.collect_source_bytes(amber)
+    assert total > 0
+    names = {str(k).lower() for k in breakdown}
+    assert any("msprofile.bin" in n for n in names)
+    assert any("msscan.bin" in n for n in names)
+    # Reported source bytes reach the decoded entry.
+    result = bd.run_decode_backend("agilent", amber, "amber.D", runs=1)
+    assert result.status == "ok"
+    assert result.source_bytes == total
