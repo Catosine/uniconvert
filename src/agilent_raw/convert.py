@@ -46,11 +46,16 @@ def _load_writer(module_name: str, function_name: str) -> Callable[..., int]:
 
 
 def _tic_from_spectra(spectra: Iterable[Spectrum]) -> Iterator[Chromatogram]:
+    from .exceptions import FormatError
+
     times: list[float] = []
     intensities: list[float] = []
     for spectrum in spectra:
         if spectrum.retention_time is None:
-            raise ValueError("ABF TIC export requires every spectrum to have a retention time")
+            raise FormatError(
+                "ABF TIC export requires every spectrum to have a retention time; "
+                f"spectrum scan_id={spectrum.scan_id!r} is missing its retention time"
+            )
         times.append(float(spectrum.retention_time))
         intensities.append(float(np.sum(spectrum.intensity_array, dtype=np.float64)))
     if times:
@@ -95,8 +100,17 @@ def convert(
         raise FileNotFoundError(f"Output directory does not exist: {destination.parent}")
 
     temporary = destination.with_name(f".{destination.name}.{os.getpid()}.partial")
+    # The ABF writer pairs a report JSON beside the main file; stage it next
+    # to the partial so the main ABF and sidecar promote as one pair.
+    sidecar_staged: Path | None = None
+    sidecar_final: Path | None = None
+    if canonical == "abf":
+        sidecar_staged = Path(str(temporary) + ".json")
+        sidecar_final = Path(str(destination) + ".json")
     if temporary.exists():
         temporary.unlink()
+    if sidecar_staged is not None and sidecar_staged.exists():
+        sidecar_staged.unlink()
     spectra_written = 0
     chromatograms_written = 0
     try:
@@ -108,7 +122,10 @@ def convert(
                     chromatograms = list(_tic_from_spectra(reader.iter_spectra()))
                 if not chromatograms:
                     raise FormatError("No chromatograms or spectra available for ABF export")
-                chromatograms_written = writer(chromatograms, temporary, **options)
+                abf_options = dict(options)
+                if sidecar_staged is not None and "sidecar" not in abf_options:
+                    abf_options["sidecar"] = sidecar_staged
+                chromatograms_written = writer(chromatograms, temporary, **abf_options)
             else:
                 def counted() -> Iterator[Spectrum]:
                     nonlocal spectra_written
@@ -125,12 +142,49 @@ def convert(
                 writer(counted(), temporary, **common)
                 if spectra_written == 0:
                     raise FormatError("Acquisition contains no mass spectra")
-        os.replace(temporary, destination)
+        if not temporary.exists():
+            raise FormatError(
+                f"Writer {module_name}.{function_name} returned without producing "
+                f"the staged file {temporary}; the output cannot be promoted to "
+                f"{destination}"
+            )
+        # Promote the sidecar first, then the main file. If the main rename
+        # fails after the sidecar has landed, roll the sidecar back so no
+        # orphan report survives a failed export.
+        paired_sidecar = (
+            sidecar_staged
+            if sidecar_staged is not None and "sidecar" not in options
+            else None
+        )
+        sidecar_committed = False
+        try:
+            if paired_sidecar is not None and paired_sidecar.exists():
+                os.replace(paired_sidecar, sidecar_final)
+                sidecar_committed = True
+            try:
+                os.replace(temporary, destination)
+            except FileNotFoundError as exc:
+                raise FormatError(
+                    f"Writer {module_name}.{function_name} left no staged file at "
+                    f"{temporary}; cannot promote to {destination}: {exc}"
+                ) from exc
+        except BaseException:
+            if sidecar_committed:
+                try:
+                    sidecar_final.unlink()
+                except FileNotFoundError:
+                    pass
+            raise
     except BaseException:
         try:
             temporary.unlink()
         except FileNotFoundError:
             pass
+        if sidecar_staged is not None:
+            try:
+                sidecar_staged.unlink()
+            except FileNotFoundError:
+                pass
         raise
     return ConversionResult(
         input_path=source,
