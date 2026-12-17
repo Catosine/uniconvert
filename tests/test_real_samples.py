@@ -115,6 +115,33 @@ def _entry_parametrized() -> list[dict[str, Any]]:
 
 CASES = _entry_parametrized()
 
+#: Manifest bundles the public pinned downloader
+#: (``scripts/download_public_samples.py``) does **not** fetch. They stay part
+#: of the full suite -- never xfail/skip -- but carry the ``external`` marker so
+#: the real-fixture job's ``-m "not external and not slow"`` filter deselects
+#: them instead of recording backend-missing skips on a fixture-only runner.
+EXTERNAL_CORPUS_IDS = frozenset({
+    "yellow-chemstation-gc-ms",
+    "cyan-masshunter-profile",
+    "magenta-masshunter-profile",
+    "silver-masshunter-icpms",
+})
+
+
+def _param_cases(cases: list[dict[str, Any]]) -> list[Any]:
+    """Build ``pytest.param`` entries, tagging unsupplied bundles ``external``."""
+    params: list[Any] = []
+    for case in cases:
+        param_id = f"{case['entry']['id']}:{case['recording']['name']}"
+        marks = (
+            [pytest.mark.external]
+            if case["entry"]["id"] in EXTERNAL_CORPUS_IDS
+            else []
+        )
+        params.append(pytest.param(case, id=param_id, marks=marks))
+    return params
+
+
 # ---------------------------------------------------------------------------
 # Sample location, verification and optional download
 # ---------------------------------------------------------------------------
@@ -476,10 +503,7 @@ def _read_mzml_summary(path: Path) -> list[dict[str, float | None]]:
 
 
 @pytest.mark.real
-@pytest.mark.parametrize(
-    "case", CASES,
-    ids=[f"{c['entry']['id']}:{c['recording']['name']}" for c in CASES],
-)
+@pytest.mark.parametrize("case", _param_cases(CASES))
 def test_real_sample_read_and_invariants(case: dict[str, Any]) -> None:
     if _opt_out():
         pytest.skip(_opt_out())
@@ -533,9 +557,8 @@ def test_real_sample_read_and_invariants(case: dict[str, Any]) -> None:
 
 @pytest.mark.real
 @pytest.mark.parametrize(
-    "case", [c for c in CASES if c["entry"].get("roundtrip")],
-    ids=[f"{c['entry']['id']}:{c['recording']['name']}" for c in CASES
-         if c["entry"].get("roundtrip")],
+    "case",
+    _param_cases([c for c in CASES if c["entry"].get("roundtrip")]),
 )
 def test_mzml_roundtrip_readback(case: dict[str, Any], tmp_path: Path) -> None:
     if _opt_out():
@@ -610,6 +633,30 @@ def test_sample_root_default_resolves_against_repo_root(
     assert resolved == REPO_ROOT / "tests" / "fixtures" / "missing.D"
     assert resolved.is_absolute()
     assert not resolved.exists()
+
+
+def test_unsupplied_corpus_cases_are_external_and_public_bundles_run() -> None:
+    """Static boundary: the four bundles the public downloader does not fetch
+    carry the ``external`` marker (deselected by the fixture-only job's marker
+    filter); the public recording-bearing bundles stay unmarked and execute.
+
+    These cases are never deleted, xfail-ed, or skipped here -- the marker only
+    controls selection in the real-fixture job.
+    """
+    public_recording_ids = {"orange-chemstation-ms", "amber-masshunter-profile"}
+    external_seen: set[str] = set()
+    public_seen: set[str] = set()
+    for param in _param_cases(CASES):
+        entry_id = param.values[0]["entry"]["id"]
+        marks = {mark.name for mark in param.marks}
+        if entry_id in EXTERNAL_CORPUS_IDS:
+            assert "external" in marks, f"{entry_id} must be deselected as external"
+            external_seen.add(entry_id)
+        else:
+            assert "external" not in marks, f"{entry_id} must run in the fixture-only job"
+            public_seen.add(entry_id)
+    assert external_seen == EXTERNAL_CORPUS_IDS
+    assert public_recording_ids <= public_seen
 
 
 @pytest.mark.real

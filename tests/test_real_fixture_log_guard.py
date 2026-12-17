@@ -10,8 +10,8 @@ touch the network. Logs are either the committed Linux rehearsal log
 
 Contract under test
 -------------------
-* Real-target ``passed`` must reach the pinned floor (58, the Linux rehearsal
-  baseline); a near-all-skip / backend-missing run fails the guard.
+* Real-target ``passed`` must reach the pinned floor (54, the fixture-only
+  Linux rehearsal baseline); a near-all-skip / backend-missing run fails the guard.
 * ``skipped`` stays within the fixed budget (4) and every skip must match the
   opt-in whitelist (large/secondary ``green.D`` cases behind
   ``AGILENT_RAW_SAMPLE_INCLUDE_ALL``). Reader/oracle/bundle-missing skips are
@@ -137,14 +137,14 @@ def test_backend_missing_reasons_are_not_whitelisted(guard, reason: str) -> None
 
 
 # --------------------------------------------------------------------------- #
-# Positive: committed Linux rehearsal 58 passed / 4 skipped
+# Positive: committed fixture-only Linux rehearsal 54 passed / 4 skipped
 # --------------------------------------------------------------------------- #
 
 
 def test_committed_rehearsal_log_passes_guard(guard) -> None:
     assert REHEARSAL_LOG.is_file(), f"missing rehearsal log: {REHEARSAL_LOG}"
     summary = guard.parse_summary(REHEARSAL_LOG.read_text(encoding="utf-8"))
-    assert summary.passed == 58
+    assert summary.passed == 54
     assert summary.skipped == 4
     assert summary.failed == 0 and summary.errors == 0
 
@@ -162,7 +162,7 @@ def test_cli_accepts_rehearsal_log(guard) -> None:
 
 
 def test_defaults_are_pinned_to_rehearsal_baseline(guard) -> None:
-    assert guard.DEFAULT_MIN_PASSED == 58
+    assert guard.DEFAULT_MIN_PASSED == 54
     assert guard.DEFAULT_MAX_SKIPPED == 4
 
 
@@ -189,7 +189,7 @@ def test_backend_missing_all_skip_fails(guard, tmp_path: Path) -> None:
     skips = guard.parse_skips(log.read_text())
     violations = guard.evaluate(summary, skips)
 
-    assert any("below floor 58" in v for v in violations)
+    assert any("below floor 54" in v for v in violations)
     assert any("exceeds fixed budget 4" in v for v in violations)
     assert any("non-whitelisted skip" in v for v in violations)
     assert guard.main([str(log)]) == 1

@@ -1,4 +1,4 @@
-.......................ssss...................................           [100%]
+.....................ssss.................................               [100%]
 =============================== warnings summary ===============================
 tests/test_real_output_readback.py: 2837 warnings
   <site-packages>/pymzml/spec.py:827: DeprecationWarning: Testing an element's truth value will always return True in future versions.  Use specific 'len(elem)' or 'elem is not None' test instead.
@@ -6,5 +6,5 @@ tests/test_real_output_readback.py: 2837 warnings
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ============================
-SKIPPED [4] tests/test_real_samples.py:230: green-chemstation-multi-ms is non-default (large/secondary); enable with AGILENT_RAW_SAMPLE_INCLUDE_ALL=1
-58 passed, 4 skipped, 2837 warnings in 145.52s (0:02:25)
+SKIPPED [4] tests/test_real_samples.py:267: green-chemstation-multi-ms is non-default (large/secondary); enable with AGILENT_RAW_SAMPLE_INCLUDE_ALL=1
+54 passed, 4 skipped, 6 deselected, 2837 warnings in 213.89s (0:03:33)
