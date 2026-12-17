@@ -1,0 +1,188 @@
+{
+  "schema": "uniconvert.lzf-macos-wheel-availability/v1",
+  "generated_at": "2026-12-17T21:22:24+08:00",
+  "scope": {
+    "repo": "uniconvert-public",
+    "declared_dependency": "python-lzf",
+    "declared_in": "pyproject.toml:76-78 (optional extra `lzf`)",
+    "version_constraint": "unpinned (no lower/upper bound in pyproject.toml:77)",
+    "query_host": "Linux x86_64; Python 3.12.11; pip 25.0.1",
+    "method": "PyPI JSON inventory + `pip download` offline resolver with `--platform`/`--python-version`/`--abi`; no real macOS host was used",
+    "question": "Is there a prebuilt wheel for macOS Python 3.12 (arm64 and x86_64), or must the package build from source?"
+  },
+  "conclusion": {
+    "wheel_available_macos_arm64_cp312": false,
+    "wheel_available_macos_x86_64_cp312": false,
+    "wheel_available_any_platform": false,
+    "distribution_type": "sdist-only across all released versions",
+    "install_path_on_macos": "source build from sdist: legacy setup.py setuptools Extension, bundled lzf C sources; requires a C compiler (clang/Xcode Command Line Tools) and CPython 3.12 headers at install time",
+    "b36_pass": false,
+    "b36_note": "Wheel absence is a packaging observation only. It is NOT B36 acceptance: B36 still requires executed hosted macOS runner logs per docs/CI.md. A successful source build on macOS is likewise unproven here."
+  },
+  "pypi_inventory": {
+    "0.1": [
+      {
+        "packagetype": "sdist",
+        "filename": "python-lzf-0.1.tar.gz",
+        "sha256": "be0a01472ffc4afba7dc08e1686fa36086d9322bbd3710e49891983b21462eec",
+        "size": 30961,
+        "upload_time": "2010-05-15T08:29:11"
+      }
+    ],
+    "0.1.1": [
+      {
+        "packagetype": "sdist",
+        "filename": "python-lzf-0.1.1.tar.gz",
+        "sha256": "69963d218988b894cc92adc327517db855cf029a90b4544d2e58d7e71e558a60",
+        "size": 31314,
+        "upload_time": "2010-05-15T08:51:07"
+      }
+    ],
+    "0.2": [
+      {
+        "packagetype": "sdist",
+        "filename": "python-lzf-0.2.tar.gz",
+        "sha256": "cc9c9efb222cff313c395e8fd28daba5a20c0e6f208ff0ff7bde71e0ba7029c7",
+        "size": 31490,
+        "upload_time": "2010-06-08T09:10:28"
+      }
+    ],
+    "0.2.1": [
+      {
+        "packagetype": "sdist",
+        "filename": "python-lzf-0.2.1.tar.gz",
+        "sha256": "8ab3b5e6e5ba0a7a6dc5548ae11ee2fcd357007f9de7fd5f4b2a74077e68aaf9",
+        "size": 33577,
+        "upload_time": "2011-05-09T21:08:51"
+      }
+    ],
+    "0.2.2": [],
+    "0.2.3": [
+      {
+        "packagetype": "sdist",
+        "filename": "python-lzf-0.2.3.tar.gz",
+        "sha256": "d41b131c0de40580913a4ff043db34cf9331d996c3ab12a355776eef49affcba",
+        "size": 7756,
+        "upload_time": "2016-10-17T20:05:25"
+      }
+    ],
+    "0.2.4": [
+      {
+        "packagetype": "sdist",
+        "filename": "python-lzf-0.2.4.tar.gz",
+        "sha256": "d1420f1544e612ef1bb41ce0f1d14c2964b3444612f1468f85a886caff3615d1",
+        "size": 9282,
+        "upload_time": "2016-10-17T20:07:43"
+      }
+    ],
+    "0.2.6": [
+      {
+        "packagetype": "sdist",
+        "filename": "python_lzf-0.2.6.tar.gz",
+        "sha256": "47db5c2cb371bdc45f61cca3e12154ca5a7a7fbb8e1a3af8e5c62d14129da1d0",
+        "size": 9776,
+        "upload_time": "2024-06-13T19:16:34"
+      }
+    ]
+  },
+  "latest_version": "0.2.6",
+  "latest_metadata": {
+    "requires_python": null,
+    "requires_dist": null,
+    "license": "BSD",
+    "home_page": "http://github.com/teepark/python-lzf"
+  },
+  "resolver_probes": [
+    {
+      "cmd": "pip download python-lzf==0.2.6 --no-deps -d <scratch>/tmpk2y2swqj --only-binary=:all: --platform macosx_11_0_arm64 --python-version 3.12 --implementation cp --abi cp312",
+      "exit_code": 1,
+      "result": "no_distribution",
+      "downloaded_files": [],
+      "stderr_key_lines": [
+        "ERROR: Could not find a version that satisfies the requirement python-lzf==0.2.6 (from versions: none)",
+        "ERROR: No matching distribution found for python-lzf==0.2.6"
+      ]
+    },
+    {
+      "cmd": "pip download python-lzf==0.2.6 --no-deps -d <scratch>/tmpvdufgtye --only-binary=:all: --platform macosx_10_9_x86_64 --python-version 3.12 --implementation cp --abi cp312",
+      "exit_code": 1,
+      "result": "no_distribution",
+      "downloaded_files": [],
+      "stderr_key_lines": [
+        "ERROR: Could not find a version that satisfies the requirement python-lzf==0.2.6 (from versions: none)",
+        "ERROR: No matching distribution found for python-lzf==0.2.6"
+      ]
+    },
+    {
+      "cmd": "pip download python-lzf==0.2.6 --no-deps -d <scratch>/tmp9el4roma --only-binary=:all: --platform macosx_10_15_x86_64 --python-version 3.12 --implementation cp --abi cp312",
+      "exit_code": 1,
+      "result": "no_distribution",
+      "downloaded_files": [],
+      "stderr_key_lines": [
+        "ERROR: Could not find a version that satisfies the requirement python-lzf==0.2.6 (from versions: none)",
+        "ERROR: No matching distribution found for python-lzf==0.2.6"
+      ]
+    },
+    {
+      "cmd": "pip download python-lzf==0.2.6 --no-deps -d <scratch>/tmpr0nd1xrz --only-binary=:all: --platform manylinux2014_x86_64 --python-version 3.12 --implementation cp --abi cp312",
+      "exit_code": 1,
+      "result": "no_distribution",
+      "downloaded_files": [],
+      "stderr_key_lines": [
+        "ERROR: Could not find a version that satisfies the requirement python-lzf==0.2.6 (from versions: none)",
+        "ERROR: No matching distribution found for python-lzf==0.2.6"
+      ]
+    },
+    {
+      "cmd": "pip download python-lzf --no-deps -d <scratch>/tmppbnkqcxw --only-binary=:all: --platform macosx_11_0_arm64 --python-version 3.12 --implementation cp",
+      "exit_code": 1,
+      "result": "no_distribution",
+      "downloaded_files": [],
+      "stderr_key_lines": [
+        "ERROR: Could not find a version that satisfies the requirement python-lzf (from versions: none)",
+        "ERROR: No matching distribution found for python-lzf"
+      ]
+    },
+    {
+      "cmd": "pip download python-lzf==0.2.6 --no-deps -d <scratch>/tmp7arkk1xe --no-binary :all: --platform macosx_11_0_arm64 --python-version 3.12 --implementation cp --abi cp312",
+      "exit_code": 0,
+      "result": "downloaded",
+      "downloaded_files": [
+        "python_lzf-0.2.6.tar.gz"
+      ],
+      "stderr_key_lines": []
+    }
+  ],
+  "sdist_0.2.6": {
+    "filename": "python_lzf-0.2.6.tar.gz",
+    "sha256": "47db5c2cb371bdc45f61cca3e12154ca5a7a7fbb8e1a3af8e5c62d14129da1d0",
+    "size_bytes": 9776,
+    "upload_time": "2024-06-13T19:16:34",
+    "build_backend": "legacy setup.py (setuptools); no pyproject.toml [build-system] in sdist",
+    "extension": "Extension('lzf', ['lzf_module.c', 'lzf_c.c', 'lzf_d.c'], include_dirs=['.'], extra_compile_args=['-Wall'])",
+    "bundled_sources": [
+      "lzf_module.c",
+      "lzf_c.c",
+      "lzf_d.c",
+      "lzf.h",
+      "lzfP.h"
+    ],
+    "external_library_linkage": "none observed; lzf codec sources are bundled in the sdist"
+  },
+  "local_reference": {
+    "installed_version": "0.2.6",
+    "installed_module_file": "lzf.cpython-312-x86_64-linux-gnu.so",
+    "note": "Local Linux x86_64 install is a compiled extension built from the sdist; it is not evidence of a macOS wheel or macOS build."
+  },
+  "related_dependency_chain": {
+    "rainbow_api_declares": "python-lzf; extra == \"hrms\" and python-lzf; extra == \"test\" (rainbow-api 1.10.0 metadata)",
+    "repo_install": "workflow installs `rainbow-api` without its `hrms` extra and adds `python-lzf` directly via the repo `lzf` extra (pyproject.toml:76-78; .github/workflows/real-fixtures.yml:52). Current tree also has a post-install `import lzf` check step at .github/workflows/real-fixtures.yml:54-58."
+  },
+  "unknowns": [
+    "Source compilation success/failure on macOS arm64 and x86_64 was not verified: no real macOS host or runner was available in this probe.",
+    "Presence of clang/Xcode Command Line Tools and the CPython 3.12 SDK headers on the hosted macOS runner is not checked here.",
+    "C source compatibility with the macOS deployment target / recent clang (warnings-as-errors, C standard) was not probed.",
+    "No abi3 wheel exists either; the built extension is CPython-version specific.",
+    "Release 0.2.2 lists no files on PyPI."
+  ]
+}
