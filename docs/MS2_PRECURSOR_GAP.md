@@ -1,9 +1,9 @@
 # MS2 / Precursor 语义契约与真实证据边界
 
 日期：2026-12-18
-状态：**Linux 真实碎裂 MS/MS 峰表与 mzML 独立回读已闭合；macOS、charge、完整 isolation/activation 和 CE 单位仍未闭合**
+状态：**Linux 真实碎裂 MS/MS 峰表与 mzML 独立回读已闭合；Sample19 的 CE 源单位已用唯一方法公式逐谱验证为 V；macOS、charge、完整 isolation/activation 和跨样本 CE 单位仍未闭合**
 
-配套测试：`tests/test_ms2_precursor_contract_redteam.py`、`tests/test_real_qtof_msms.py`。原先的 9 个普通失败锚点已随实现改为正向行为测试，没有使用 `xfail` / `skip` 隐藏缺口。真实 PRIDE 样本只有显式 opt-in 且原始目录与参考 MGF 同时存在时才运行；缺样本的 skip 不得计作真实样本通过。本文区分“代码路径可处理这些字段”和“真实仪器数据已经科学验证”，两者不能混用。
+配套测试：`tests/test_ms2_precursor_contract_redteam.py`、`tests/test_openaraw_method_semantics.py`、`tests/test_real_qtof_msms.py`。原先的 9 个普通失败锚点已随实现改为正向行为测试，没有使用 `xfail` / `skip` 隐藏缺口。真实 PRIDE 样本只有显式 opt-in 且原始目录与参考 MGF 同时存在时才运行；缺样本的 skip 不得计作真实样本通过。本文区分“代码路径可处理这些字段”和“真实仪器数据已经科学验证”，两者不能混用。
 
 ## 1. 已落地的最小契约
 
@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | `Spectrum` 模型 | 新增 `isolation_target_mz`、`isolation_lower_offset`、`isolation_upper_offset`、`isolation_width`、`collision_energy`、`collision_energy_unit`、`activation_method` 可选一等字段，并校验数值与非空单位/活化标签 | `precursor_intensity`、多碰撞能列表仍未提升为一等字段；原始列表继续留在 metadata |
 | rainbow reader | 从扫描表映射 precursor m/z、charge、显式 isolation target/lower/upper/width、collision energy、可选能量单位和 activation | 缺字段保持 `None`；不把 SIM/monitoring 改造成碎裂 MS/MS，也不猜测能量单位 |
-| OpenARaw reader | 提升显式 precursor 字段；`target_mz` 可作为 isolation target，首个碰撞能及其显式单位进入模型 | 后端只给 isolation width 时不虚构上下偏移；缺能量单位保持 `None` |
+| OpenARaw reader | 提升显式 precursor 字段；`target_mz` 可作为 isolation target，首个碰撞能及其显式单位进入模型；若 `AcqMethod.xml` 只有一组 AutoMS2 ramp 参数，且单谱 `slope × target_mz / 100 + offset` 与 CE 在两位小数舍入范围内匹配，则将源单位标为 `V` 并记录证据 | 后端只给 isolation width 时不虚构上下偏移；公式缺失、多组参数或逐谱不匹配均保持单位未知；不由此推断 charge、activation、精确 isolation 或 eV |
 | mzML writer | 写 `<isolationWindow>` 及 `MS:1000827/1000828/1000829`；模型 CE/activation 优先，metadata 向后兼容 | target 可单独写出；lower/upper 必须成对，缺 target 的 offset 拒绝；CID 使用精确 PSI-MS 名称，未知 activation accession 明确拒绝 |
 | mzML 碰撞能单位 | 仅显式 eV 值写标准 `MS:1000045` + `UO:0000266` | 未知或非 eV 单位保留为 `source collision energy` / `source collision energy unit` 扩展 `userParam`，不冒充标准 eV 量 |
 | mzML 不完整前体 | `ms_level>=2` 且 precursor m/z 缺失时抛出 `FormatError` | 不再无声写出没有 precursor identity 的 MSn 谱；真实 level=2 monitoring 样本因此不能走该 mzML 路径 |
@@ -27,7 +27,7 @@ PRIDE `PXD030293` 的 `180814-Sample19.d` 是 CC0 的 Agilent 6550 Q-TOF 真实�
 
 | 样本 | 扫描数 | 观测级别 | 已验证字段 | 判定与剩余边界 |
 | --- | ---: | --- | --- | --- |
-| PXD030293 Sample19 | 4,616 | 4,116 MS1 + 500 MS2 | 500/500 precursor m/z、isolation target、CE 数值；500 个 scanId 与 PRIDE MGF 全匹配，40,250/40,250 MS2 峰匹配 | Linux 峰表与 mzML 验收通过；charge、lower/upper、activation 均未从原始记录解出，CE 单位 500/500 未知 |
+| PXD030293 Sample19 | 4,616 | 4,116 MS1 + 500 MS2 | 500/500 precursor m/z、isolation target、CE 数值；500/500 CE 与唯一 ramp 公式匹配并标源单位 V；500 个 scanId 与 PRIDE MGF 全匹配，40,250/40,250 MS2 峰匹配 | Linux 峰表与 mzML 验收通过；charge、lower/upper、activation 均未从原始记录解出；V 不升级为标准 eV，其他样本不能外推 |
 | orange | 469 | MS1 | precursor / isolation / CE 均为 0 | ChemStation full-scan |
 | amber | 500 | MS1 | precursor / isolation / CE 均为 0 | Q-TOF profile 切片；CE=0 是占位，不是碎裂证据 |
 | silver | 1,861 | vendor level=2 | precursor / isolation / CE 均为 0 | ICP-MS 双通道 monitoring，**不是碎裂 MS/MS** |
@@ -37,11 +37,12 @@ PRIDE `PXD030293` 的 `180814-Sample19.d` 是 CC0 的 Agilent 6550 Q-TOF 真实�
 
 - PRIDE MGF 与 OpenARaw 路径的 500 张 MS2 scanId 顺序一致；逐谱峰数完全一致。
 - 相对 PRIDE 文本的小数舍入，m/z 最大绝对差为 `4.996e-7`，强度最大绝对差为 `5.003e-11`，RT 最大绝对差为 `5.69e-14` 秒。
-- mzML 由 pyteomics 独立回读 4,616 谱、58,753 峰，m/z 与强度逐值相等；500 个 target-only isolationWindow 和 500 个未知单位 CE `userParam` 均存在，未冒充标准 eV。
+- mzML 由 pyteomics 独立回读 4,616 谱、58,753 峰，m/z 与强度逐值相等；500 个 target-only isolationWindow 和 500 个 `source collision energy unit=V` 扩展 `userParam` 均存在，未冒充标准 eV。
+- `AcqMethod.xml` 中唯一 AutoMS2 ramp 为 slope=3.6、offset=-4.8。对 500 张 MS2 逐谱计算 `3.6 × isolation_target_mz / 100 - 4.8`，与原始 CE 的绝对差均不超过 0.005000001；实测残差约 ±0.005，符合原始两位小数舍入。该公式只用于确认本样本的源单位 V，不改写 CE 数值，也不生成 charge、activation 或 isolation offsets。
 - PRIDE `PEPMASS` 与原始 isolation target 分开记录，最大差 `0.007308959960710126` m/z，不把两者强行视为同一语义。参考 MGF 的 500 个 charge 当前后端均未恢复；参考 MGF 不含 CE，因此 CE 数值没有独立 MGF 对拍。
 - Rainbow 对同一样本只读出 2,885 谱、69 张空 MS2，与 OpenARaw/PRIDE 的 4,616 谱、500 张非空 MS2 不一致；该后端差异被保留为兼容性问题，不能用 Rainbow 的缺失结果否定已匹配 PRIDE 的峰表，也不能把 OpenARaw 自称的结果当作独立参考。
 
-因此可以说**此真实 Q-TOF 样本的 MS/MS 峰表、RT、precursor target 和 mzML 写出已在 Linux 上验收**；不能扩张为所有 Agilent MS/MS 变体、电荷、完整隔离窗口、活化方式或 CE 单位均已验证。
+因此可以说**此真实 Q-TOF 样本的 MS/MS 峰表、RT、precursor target、方法公式验证的 CE 源单位 V 和 mzML 写出已在 Linux 上验收**；不能扩张为所有 Agilent MS/MS 变体、电荷、完整隔离窗口、活化方式或 CE 单位均已验证。
 
 ## 3. 有损与拒绝边界
 
@@ -59,6 +60,7 @@ PRIDE `PXD030293` 的 `180814-Sample19.d` 是 CC0 的 Agilent 6550 Q-TOF 真实�
 - mzML：`test_isolation_window_is_emitted_in_mzml`、`test_isolation_target_without_offsets_is_emitted`、`test_isolation_offsets_must_be_paired`、`test_ms2_without_precursor_mz_is_rejected_loudly`、`test_mzml_precursor_contract_pyteomics_readback`
 - MGF：`test_mgf_carries_isolation_window_and_collision_energy`、`test_mgf_allows_target_without_decoded_offsets`
 - 混合级别转换：`test_convert_selects_requested_level_from_mixed_acquisition`
+- 方法验证 CE 单位：`test_unique_method_ramp_marks_matching_source_energy_as_volt`、`test_ambiguous_or_mismatched_method_leaves_energy_unit_unknown`、`test_volt_source_unit_does_not_become_standard_electronvolt`
 - 真实 PRIDE Q-TOF：`test_real_qtof_msms_matches_pride_and_exports`（opt-in，真实样本存在时不得用合成数据替代）
 - CLI：`test_cli_info_reports_ms_level_and_precursor_summary`
 - manifest：`test_manifest_captures_ms_level_and_precursor_reference`
@@ -68,7 +70,7 @@ PRIDE `PXD030293` 的 `180814-Sample19.d` 是 CC0 的 Agilent 6550 Q-TOF 真实�
 ## 5. 剩余科学验收条件
 
 1. 恢复并独立核对 Sample19 的 precursor charge；调查原始记录能否提供 selected ion、完整 isolation window 和 activation，不能用 PRIDE MGF 反填后冒充原始解码。
-2. 为 CE 数值取得显式单位证据；在证据出现前继续使用未知单位扩展字段。
+2. 将 CE 源单位验证扩展到更多有独立方法证据的采集；Sample19 已闭合为 V，但公式缺失、歧义或逐谱不匹配时仍必须使用未知单位扩展字段，且不得自动换算成 eV。
 3. 调查 Rainbow 在同一样本上的扫描/峰缺失，保持后端失败与差异可见，不通过静默切换掩盖。
 4. 在 Linux 与 macOS 各跑同一真实样本；当前只有 Linux 通过，macOS 不得标为通过。
 5. 由独立红队复核 PRIDE 参考、容差、混合级别筛选和文本有损边界；Main 自测不等于独立红队验收。
@@ -85,4 +87,6 @@ PRIDE `PXD030293` 的 `180814-Sample19.d` 是 CC0 的 Agilent 6550 Q-TOF 真实�
 - 原始 ZIP：https://ftp.pride.ebi.ac.uk/pride/data/archive/2022/07/PXD030293/180814-Sample19.d.zip
 - 独立 MGF：https://ftp.pride.ebi.ac.uk/pride/data/archive/2022/07/PXD030293/180814-Sample19.mgf
 - 实际 MD5 清单：https://www.ebi.ac.uk/pride/ws/archive/v2/files/checksum/PXD030293
+- Agilent Q-TOF 官方手册（ramp 公式与伏特背景）：https://www.agilent.com/cs/library/usermanuals/public/usermanual-familiarization-Q-TOF-G3335-90206EN_B-agilent.pdf
+- OpenARaw 已知限制：https://sigilweaver.app/openaraw/docs/format/known-limitations
 - 可选真实集成回归：`tests/test_real_qtof_msms.py`。

@@ -22,7 +22,10 @@ Retention time is already reported in **seconds** by the backend; the
 """
 from __future__ import annotations
 
+import html
 import logging
+import math
+import re
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -220,6 +223,76 @@ def _precursor_semantics(precursor: Any) -> dict[str, Any]:
     }
 
 
+_METHOD_SIZE_LIMIT = 4 * 1024 * 1024
+_SECTION_RE = re.compile(r"<SectionInfo>(?P<body>.*?)</SectionInfo>", re.DOTALL)
+_ID_RE = re.compile(r"<ID>(?P<value>.*?)</ID>", re.DOTALL)
+_PARENT_ID_RE = re.compile(r"<ParentID>(?P<value>.*?)</ParentID>", re.DOTALL)
+_VALUE_RE = re.compile(r"<Value>(?P<value>.*?)</Value>", re.DOTALL)
+_RAMP_QUANTIZATION_TOLERANCE = 0.005000001
+
+
+def _method_ramped_collision_energy(path: Path) -> tuple[float, float] | None:
+    """Read one unambiguous Q-TOF ramp formula, never infer missing semantics."""
+    try:
+        if path.stat().st_size > _METHOD_SIZE_LIMIT:
+            return None
+        method = html.unescape(path.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return None
+    slopes: set[float] = set()
+    offsets: set[float] = set()
+    for section in _SECTION_RE.finditer(method):
+        body = section.group("body")
+        identifier = _ID_RE.search(body)
+        parent = _PARENT_ID_RE.search(body)
+        value = _VALUE_RE.search(body)
+        if identifier is None or parent is None or value is None:
+            continue
+        if not parent.group("value").strip().endswith(
+            "AcqAutoMS2_CollisionEnergyRampTable"
+        ):
+            continue
+        name = identifier.group("value").strip()
+        try:
+            number = float(value.group("value").strip())
+        except ValueError:
+            continue
+        if not math.isfinite(number):
+            continue
+        if name == "CollisionEnergySlope":
+            slopes.add(number)
+        elif name == "CollisionEnergyOffset":
+            offsets.add(number)
+    if len(slopes) != 1 or len(offsets) != 1:
+        return None
+    return next(iter(slopes)), next(iter(offsets))
+
+
+def _ramped_energy_unit(
+    ramp: tuple[float, float] | None,
+    target_mz: Any,
+    collision_energy: Any,
+) -> str | None:
+    """Label volts only when this spectrum matches the acquisition ramp."""
+    if ramp is None or target_mz is None or collision_energy is None:
+        return None
+    try:
+        target = float(target_mz)
+        energy = float(collision_energy)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(target) or not math.isfinite(energy):
+        return None
+    slope, offset = ramp
+    expected = slope * target / 100.0 + offset
+    if not math.isfinite(expected):
+        return None
+    # Raw records expose two-decimal energies; accept only half-unit rounding.
+    if abs(energy - expected) > _RAMP_QUANTIZATION_TOLERANCE:
+        return None
+    return "V"
+
+
 class MassHunterOpenArawReader(RawReader):
     """Context-manager reader for a modern MassHunter ``.d/AcqData`` bundle.
 
@@ -273,6 +346,9 @@ class MassHunterOpenArawReader(RawReader):
                 f"Backend failed to open {self._path}: {exc}"
             ) from exc
 
+        self._ramped_collision_energy = _method_ramped_collision_energy(
+            self._path / "AcqData" / "AcqMethod.xml"
+        )
         self._metadata = self._build_metadata()
         if int(self._reader.scan_count) == 0:
             raise FormatError(
@@ -360,6 +436,18 @@ class MassHunterOpenArawReader(RawReader):
             getattr(record, "precursor", None)
         )
         precursor_semantics = _precursor_semantics(getattr(record, "precursor", None))
+        unit_evidence: str | None = None
+        if not precursor_semantics.get("collision_energy_unit"):
+            unit = _ramped_energy_unit(
+                getattr(self, "_ramped_collision_energy", None),
+                precursor_semantics.get("isolation_target_mz"),
+                precursor_semantics.get("collision_energy"),
+            )
+            if unit is not None:
+                precursor_semantics["collision_energy_unit"] = unit
+                unit_evidence = (
+                    "AcqMethod.xml ramp formula; per-spectrum target/energy match"
+                )
 
         ms_level_raw = getattr(record, "ms_level", 1)
         try:
@@ -397,6 +485,8 @@ class MassHunterOpenArawReader(RawReader):
             ),
             "precursor": precursor_meta,
         }
+        if unit_evidence is not None:
+            metadata["collision_energy_unit_evidence"] = unit_evidence
         if isinstance(record_extra, dict):
             metadata["backend_extra"] = dict(record_extra)
         if precursor_meta:

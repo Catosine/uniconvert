@@ -44,6 +44,13 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
     assert (len(source), len(source_ms1), len(source_ms2)) == (4616, 4116, 500)
     assert sum(len(spectrum.mz_array) for spectrum in source) == 58753
     assert sum(len(spectrum.mz_array) for spectrum in source_ms2) == 40250
+    residuals = [
+        float(spectrum.collision_energy)
+        - (3.6 * float(spectrum.isolation_target_mz) / 100.0 - 4.8)
+        for spectrum in source_ms2
+    ]
+    assert max(abs(value) for value in residuals) <= 0.005000001
+    assert all(spectrum.collision_energy_unit == "V" for spectrum in source_ms2)
 
     with mgf.read(str(reference_path)) as handle:
         reference = list(handle)
@@ -67,7 +74,7 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
     with mzml.read(str(mzml_path)) as handle:
         mzml_rows = list(handle)
     assert len(mzml_rows) == len(source)
-    unknown_ce = 0
+    validated_volt_ce = 0
     target_only_windows = 0
     for row, spectrum in zip(mzml_rows, source, strict=True):
         np.testing.assert_array_equal(row.get("m/z array", []), spectrum.mz_array)
@@ -75,6 +82,9 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
         if spectrum.ms_level != 2:
             continue
         precursor = row["precursorList"]["precursor"][0]
+        assert spectrum.precursor_charge is None
+        assert spectrum.activation_method is None
+        assert spectrum.isolation_width is None
         window = precursor["isolationWindow"]
         assert window["isolation window target m/z"] == spectrum.isolation_target_mz
         assert "isolation window lower offset" not in window
@@ -82,10 +92,13 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
         target_only_windows += 1
         activation = precursor["activation"]
         assert activation["source collision energy"] == spectrum.collision_energy
-        assert activation["source collision energy unit"] == "unknown"
+        assert activation["source collision energy unit"] == "V"
         assert "collision energy" not in activation
-        unknown_ce += 1
-    assert target_only_windows == unknown_ce == 500
+        assert spectrum.metadata["collision_energy_unit_evidence"] == (
+            "AcqMethod.xml ramp formula; per-spectrum target/energy match"
+        )
+        validated_volt_ce += 1
+    assert target_only_windows == validated_volt_ce == 500
 
     for fmt, module, expected in ((("ms1"), ms1, source_ms1), (("ms2"), ms2, source_ms2)):
         output = tmp_path / f"real.{fmt}"
