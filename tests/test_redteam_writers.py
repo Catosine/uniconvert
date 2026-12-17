@@ -9,10 +9,9 @@ Scope (separated from the implementer suite):
   names, units and quantized traces are checked.
 * Text writers are parsed back through the pyteomics dialect readers.
 
-Known gaps found during the red-team pass are marked ``xfail`` with a
-``RED-TEAM`` reason that references ``docs/RED_TEAM_WRITERS.md``. Once the
-implementation lands the fix, remove the marker and re-run this file as the
-independent regression.
+Open writer gaps are recorded in ``docs/RED_TEAM_WRITERS.md`` and
+``docs/BLOCKERS.md``; this file holds plain regression tests. A marker is
+removed as soon as the fix lands and the test passes without skipping.
 
 Bootstrap: this file adds ``src/`` to ``sys.path`` itself, like the other
 writer tests; it does not modify any implementation file.
@@ -529,10 +528,6 @@ def test_abf_rejects_nonfinite_intensities(tmp_path: Path) -> None:
         abf_writer.write_abf([impostor], tmp_path / "nonfinite.abf")
 
 
-@pytest.mark.xfail(reason="RED-TEAM F6: strict mode never calls _check_monotonic; a "
-                          "single-point trace reaches np.diff on an empty array and "
-                          "leaks a numpy ValueError instead of FormatError. "
-                          "See RED_TEAM_WRITERS.md", strict=False)
 def test_abf_rejects_single_point_trace(tmp_path: Path) -> None:
     one = Chromatogram(
         id="TIC", times=np.array([0.5]), intensities=np.array([1.0]), kind="TIC"
