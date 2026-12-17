@@ -9,6 +9,7 @@ module:
 | `bench_decode.py` | Pure-decode fairness benchmark (open / decode / e2e) |
 | `bench_write.py` | mzML write benchmark — **gated off while the writer is under repair** |
 | `tests/test_benchmarks.py` | Smoke tests, FD-leak check, read-back and guard tests |
+| `tests/test_benchmark_repair.py` | Regression locks for the fairness repairs (source bytes, delegate backend, RSS provenance, cold-cache labeling, zero-scan guard, cross-basis comparison) |
 
 > **Current status (2026-12-17):** the mzML writer in this checkout has
 > reported mismatched-tag failures: the spectrum count / offset backfill
@@ -46,17 +47,21 @@ module:
 | `open_s` | Container construction: header parse / index build, before the first spectrum. Backends that decode during open report `stage_separable: false`. |
 | `decode_s` | Iteration and array materialisation for all spectra (median over `--runs`). |
 | `e2e_s` | `open_s + decode_s` (decode bench) or write stage (write bench). |
-| `scans` / `peaks` | Decoded spectrum count and declared peak count. `peak_basis` distinguishes `raw-pairs` from `binned-grid-nonzero`. |
-| `spectra_per_s` / `peaks_per_s` | Rates over `decode_s`; `*_e2e` variants divide by `e2e_s` so non-separable backends are not flattered. |
+| `scans` / `peaks` | Decoded spectrum count and declared peak count. `peak_basis` distinguishes `raw-pairs` from `binned-grid-nonzero`; peak counts and peak rates are **not** comparable across bases. |
+| `delegate_backend` | Backend that actually served the `agilent` contract reader (`openaraw` / `rainbow` / `chemstation` / `auxiliary`). Recorded so an agilent wrapper over the same delegate is not raced against that delegate. |
+| `spectra_per_s` / `peaks_per_s` | Rates over `decode_s`; `*_e2e` variants divide by `e2e_s` so non-separable backends are not flattered. Cross-basis peak-rate ratios are withheld in the `comparisons` section. |
 | `payload_mb_per_s` | Decoded payload proxy: `peaks × 16 B` (f64 m/z + f64 intensity) over elapsed time. |
-| `source_mb_per_s` | Source file bytes over elapsed time (disk-read proxy, not decoded payload). |
+| `source_bytes` / `source_mb_per_s` | MS-bearing source bytes, recursively counted: legacy `*.ms`; AcqData `MSProfile.bin`, `MSPeak.bin`, `MSScan.bin` (scan index), `MSMassCal.bin`. Metadata XML/XSD are excluded. `source_mb_per_s` divides source bytes by elapsed time (disk-read proxy, not decoded payload). |
+| `rss_sample_mb` / `rss_source` / `rss_note` | RSS sample and its provenance. `rss_source` is `peak_rss` (real high-water mark), `current-rss-sample` (instantaneous RSS; the platform exposes no high-water source) or `ru_maxrss`. RSS is a **whole-process** figure accumulated across the synthetic pass, all backends and all repeats; it cannot be attributed to one backend. The legacy `peak_rss_mb` alias equals `rss_sample_mb` and must not be read as a peak when `rss_source != "peak_rss"`. |
+| `cold_cache_invalidated` / `cache_note` | `cold_cache_invalidated: true` only when page caches were actually dropped before timing. Without root `drop_caches` the run is recorded `cache: "unsupported"`, timing metrics are `null`, and `cache_note` explains why; no `cold` label is echoed over a warm timing. |
 | `output_bytes` / `compression_ratio` | Write stage only: output size and `output_bytes / payload_bytes`. |
-| `peak_rss_mb` | High-water resident set size (psutil `memory_full_info().peak_rss`, `ru_maxrss` fallback). |
 | `readback` | Write stage only: independent pyteomics re-parse; scan/peak counts compared to input. |
 
 Cache note: default runs are **warm** (in-process repeats). A true cold-cache
 run needs root to drop page caches (`/proc/sys/vm/drop_caches`); the bench
 records `cache: "warm"` and does not claim cold numbers without that step.
+`--cache cold` without drop capability is marked `unsupported`/warm with
+`decode_s: null`, never a fabricated cold measurement.
 
 ## 3. Reproduction
 
@@ -96,48 +101,60 @@ Source: `MSD1.MS` 1,150,174 bytes (plus two 4,741-byte `ACQ.MS` partials).
 https://github.com/evanyeyeye/rainbow (LGPL-3.0-or-later; see
 `tests/fixtures/README.md`).
 
-| Backend | Peak basis | Scans | Peaks | open s | decode s | e2e s | peaks/s (decode) | peaks/s (e2e) | src MB/s (e2e) | Peak RSS MB |
+| Backend | Peak basis | Scans | Peaks | open s | decode s | e2e s | peaks/s (decode) | peaks/s (e2e) | src MB/s (e2e) | RSS sample MB (`rss_source`) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| agilent (contract reader) | raw-pairs | 469 | 282,512 | 0.083 | 0.149 | 0.232 | 1.90M | 1.22M | 4.77 | 30.0 |
-| rainbow-api 1.10.0 | binned-grid-nonzero | 469 | 248,409 | 0.613 | 0.015 | 0.627 | 17.14M | 0.396M | 1.76 | 33.8 |
+| agilent (contract reader) | raw-pairs | 469 | 282,512 | 0.083 | 0.149 | 0.232 | 1.90M | 1.22M | 4.77 | 30.0 (`current-rss-sample`) |
+| rainbow-api 1.10.0 | binned-grid-nonzero | 469 | 248,409 | 0.613 | 0.015 | 0.627 | 17.14M | 0.396M | 1.76 | 33.8 (`current-rss-sample`) |
 | openaraw wheel 2.0.0 | — | blocked: `RuntimeError: parse error: AcqData directory not found` |
 
 **Fairness reading (do not overstate):**
 
-- The only apples-to-apples timing split here is **e2e**: agilent 0.232 s vs
-  rainbow 0.627 s, i.e. agilent ≈ **2.7×** faster end-to-end on this one
-  small fixture. On e2e peaks/s, agilent 1.22M vs rainbow 0.396M, ≈ 3.1× —
-  but peak counts differ (raw pairs vs 1-Da binned nonzero), so that ratio is
-  approximate, not a pointwise throughput guarantee.
+- The two readers use different peak bases (raw pairs vs 1-Da binned
+  nonzero), so the report `comparisons` section marks this pair
+  `not_comparable` and publishes **no** peak-rate multiplier and no e2e
+  speedup between them. Scan count and RT range are the only cross-checked
+  quantities here.
 - Rainbow's `decode_s` (0.015 s / 17.14M peaks/s) **is not comparable**:
   `rb.read()` already decoded the bundle into a dense `(scan × m/z grid)`
   matrix; the stage-separable flag is `false` for that backend. Quoting its
   decode-only rate as a speed advantage would be misleading.
 - openaraw targets the modern `AcqData` layout; orange.D is a legacy
   ChemStation bundle, so its blockage is a format-scope mismatch, not a
-  performance result.
-- This is one small fixture (sub-second). No 100× claim follows from it; the
-  100× figure is a stretch goal only, to be evaluated on corpus-sized
-  acquisitions with the same fairness controls.
+  performance result. The blocked entry keeps the human-readable reason and
+  null scan/peak/throughput fields.
+- RSS figures above are whole-process instantaneous samples
+  (`current-rss-sample` on this Linux; no `peak_rss` high-water source), not
+  per-backend high-water marks.
+- This is one small fixture (sub-second), warm cache, few repeats. No 100×
+  claim follows from it; the 100× figure is a stretch goal only, to be
+  evaluated on corpus-sized acquisitions with the same fairness controls.
 
 ### 4.2 AcqData regression fixtures (synthetic checkout fixtures, not vendor runs)
 
-| Fixture | agilent scans / peaks | openaraw status |
-|---|---|---|
-| `copper.D` | 3 / 224,889 | blocked: `Cannot determine record stride for payload len 1024` |
-| `gold.D` | 3 / 224,889 | blocked: `Cannot determine record stride for payload len 768` |
-| `amber.D` | 500 / 103,000 | blocked: `Cannot determine record stride for payload len 96000` |
+| Fixture | agilent delegate | agilent scans / peaks | rainbow scans / peaks | openaraw status |
+|---|---|---|---|---|
+| `copper.D` | rainbow | 4 / 112 | 4 / 112 | blocked: `Cannot determine record stride for payload len 1024` |
+| `gold.D` | rainbow | 3 / 112 | 3 / 112 | blocked: `Cannot determine record stride for payload len 768` |
+| `amber.D` | rainbow | 500 / 103,000 | 500 / 103,000 | blocked: `Cannot determine record stride for payload len 96000` |
+
+The rainbow runner reads these bundles with `hrms=True, centroid=True` and
+walks each scan through `scan(i)` / `mass_labels(i)` (per-scan m/z axis), the
+same accessor the internal adapter uses; a bundle that decodes to zero scans
+is recorded `error`/`blocked`, not `ok`. The agilent entries record
+`delegate_backend` so the openaraw→rainbow fallback is visible.
 
 These fixtures exercise our own reader's layout handling; openaraw cannot
 parse the synthetic record geometry. They are regression coverage, **not**
-performance benchmarks.
+performance benchmarks. Peak counts on copper/gold remain subject to the
+open correctness blockers B02/B03 and must not be used as a throughput base.
 
 ### 4.3 Synthetic smoke (provisional, plumbing only)
 
 120 scans, 12,598 generated peaks (fixed seed 20261217). Median decode
-0.0087 s, ≈ 1.45M peaks/s, peak RSS ≈ 19.9 MB. Run-to-run timing varies
-widely (0.0011–0.0156 s) because the workload is tiny; treat these as a harness
-smoke signal, not a throughput measurement.
+0.0087 s, ≈ 1.45M peaks/s, whole-process RSS sample ≈ 19.9 MB
+(`current-rss-sample` unless the platform exposes a high-water source).
+Run-to-run timing varies widely (0.0011–0.0156 s) because the workload is
+tiny; treat these as a harness smoke signal, not a throughput measurement.
 
 ## 5. Blocked / infeasible items and reasons
 
@@ -147,7 +164,7 @@ smoke signal, not a throughput measurement.
 | msconvert comparison | blocked | `msconvert` not on PATH; the contract forbids downloading vendor binaries. msconvert also converts whole files, not in-memory iterators, so it belongs to the corpus-stage harness. |
 | openaraw on ChemStation fixtures | blocked | Format scope: openaraw reads `AcqData/`, not legacy `.ms` bundles. |
 | openaraw on synthetic AcqData fixtures | blocked | Synthetic record geometry does not match real vendor stride; record-stride parse error. |
-| Cold-cache timing | not measured | Needs root `drop_caches`; current runs are warm-cache only. |
+| Cold-cache timing | not measured | Needs root `drop_caches`; without it `--cache cold` is marked `unsupported`/warm, timings are null and `cache_note` explains. Current runs are warm-cache only. |
 
 ## 6. Enabling write benchmarks later
 
