@@ -32,7 +32,7 @@
 | pymzML | 2.6.1（版本备查，本次回读未使用） |
 | psutil | 7.2.2 |
 
-运行方式：`PYTHONPATH=src python3 scripts/verify_green_full_mzml.py`。源读取器 `chemstation_ms`（LC-MS 变体）；mzML 写入走 `agilent_raw.convert`，writer 默认 **64 位浮点、zlib 压缩**。
+运行方式：`PYTHONPATH=src python3 scripts/verify_green_full_mzml.py`。原始 stdout 日志在清理派生物时删除且无法恢复，因此本报告不把单次墙钟耗时/RSS作为带完整日志的发布性能证据；数值仅保留为探索性观测，复跑以上述脚本与标量JSON为准。源读取器 `chemstation_ms`（LC-MS 变体）；mzML 写入走 `agilent_raw.convert`，writer 默认 **64 位浮点、zlib 压缩**。
 
 采集元数据（读取器自文件头解析）：仪器 `LCMSC306.`；采集时间 `3 Feb 22  11:22 am -0500`；读取器 `agilent_chemstation_ms`。
 

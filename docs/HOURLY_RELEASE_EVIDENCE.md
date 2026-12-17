@@ -1,9 +1,10 @@
 # 小时发布证据索引（本轮独立证据）
 
 - 快照日期：2026-12-17（Asia/Shanghai）
-- 仓库 HEAD：`9a14151e2257ca1e1c17c35ada54c936294737b8`（`ci(macos): add verified real-fixture decoding and readback job`），分支 `main`
-- 本文件只做**证据索引与口径分类**，不复述旧全量套件计数（`logs/acceptance_full_suite_20261217.log` 的 942 passed / 5 skipped 属并行修复期旧快照，不在本索引内重复引用）。
-- 远端状态：origin `https://github.com/Catosine/uniconvert.git` 尚未经认证 push；匿名探针不可区分私有 / 不存在 / 删除改名 / 从未推送。见 `artifacts/verification/github_remote_state.json`。
+- 仓库 HEAD（2026-12-17 21:21 +0800，git 现场重取）：`ffc6f1e941519757ca66d430b9ffc54974d9e6c6`（`docs(verification): distinguish stale pytest cache from regressions`），分支 `main`；请求保护基线 `9a14151e2257ca1e1c17c35ada54c936294737b8`。
+- 本文件只做**证据索引与口径分类**，不复述旧全量套件计数（942 开发检出 / 928 干净克隆 / 93 无产物可复核均属并行修复期旧语境，不在本索引内引用为当前 HEAD 证据，见 `docs/RELEASE_CLAIMS_AUDIT.md`）。
+- 远端状态：origin `https://github.com/Catosine/uniconvert.git` 尚未经认证 push；本地 `refs/remotes/*` = 0，从未 fetch / push；匿名探针不可区分私有 / 不存在 / 删除改名 / 从未推送。见 `artifacts/verification/github_remote_state.json`。
+- 工作树含未提交共享 WIP（convert.py / abf.py 及未跟踪红队套件）；其中偶发失败不是最终 HEAD 结论。**当前 HEAD 完整套件仍在独立 worktree 执行中，无最终全套绿结论**；开放项、执行中项与 20 槽分工以 `docs/INTEGRATION_MANIFEST.md`、`docs/AGENT_ROTATION_ROSTER.md` 为准。
 
 ## 0. 分类口径
 
@@ -112,26 +113,32 @@
 
 ## 3. 在途缺陷与待办
 
-### 3.1 本轮已修复（记录在对应红队/审查产物）
+### 3.1 本轮已落 Main（提交口径见 `docs/INTEGRATION_MANIFEST.md` §2）
 
-- 性能红队 `D1`：委托方身份比较未做大小写/空白归一化 —— fixed（minor）。
-- 性能红队 `D2`：写基准 RSS 为瞬时整进程采样发布口径 —— fixed（minor）。
-- 性能红队 `D3`：冷缓存标签约定与解码/读回侧不一致 —— fixed（minor）。
-- CI 安全审查 `SEC-06` —— fixed。
+- 性能红队 `D1` / `D2` / `D3` —— fixed，提交 `f8e40b6`；证据时点绑定提交 `4018747`（留存日志 46 passed / 1 skipped）。
+- CI 安全审查 `SEC-06` —— fixed，提交 `16f56ac`。
+- validation extras 自包含（psims 声明 / NOTICE）—— 提交 `5768613`；mzML 源位置可移植 —— 提交 `94e3739`。
+- reader 显式 profile / centroid 请求门控（L1）—— 提交 `95c976e`；casefold（A1/B1）—— 提交 `80f9ded`。
 
 ### 3.2 开放 / 在途（未关闭，不得记为已解决）
 
 | 编号 | 来源 | 严重度 | 事项 |
 |---|---|---|---|
-| F-01 | `macos_ci_redteam.json` | High | real-fixtures 步骤列出测试文件但无 skip / 真实覆盖下限守卫。 |
+| D4 | `ATOMIC_OUTPUT_REDTEAM.md`；convert / abf | WIP | 同目标并发提升 / 覆盖契约、flock 重试时序与成对锁释放；工作树未提交，偶发失败非 HEAD 结论。 |
+| ABF | `AUXILIARY_ABF_METADATA_REDTEAM.md` | WIP | sidecar provenance 基线在工作树转绿；非有限 native_metadata / 波长值的清洗或丢弃对抗用例仍失败。 |
+| L1-residual | `OPENARAW_CENTROID_DEFAULT.md` | WIP | reader 侧已提交 `95c976e`；openaraw 适配默认 / 时序回退分类与文档边界待对齐。 |
+| F-01 | `macos_ci_redteam.json`；`REAL_FIXTURE_SKIP_GUARD.md`；槽 `s_000zqAGg180` | High · **执行中** | parser 只取最后一个合法 terminal 摘要并校验节点总数；守卫脚本 / 测试就位，`if: always()` 守卫步骤尚未接入 Main workflow；hosted 运行证据未返回。 |
 | F-02 | 同上 | Medium | 依赖仅声明下界，无 lockfile。 |
 | F-03 | 同上 | Medium | openaraw 后端路径无 CI 执行覆盖。 |
-| F-04 | 同上 | Medium | macOS 缺 python-lzf 时 profile 通道静默降级。 |
+| F-04 | 同上；`LZF_CHANNEL_REDTEAM.md`；槽 `s_000zqAGg180` | Medium · **执行中** | macOS 缺 python-lzf 时 profile 通道静默降级；reader 请求门控已在 `95c976e` 修正；runner 侧 import lzf + amber profile 通道存在 / scans=500 / peaks=103000 硬断言正在接，arm64 wheel 与 macOS 运行证据待 F01 槽一并闭合。 |
 | F-05 | 同上 | Low | real-fixtures pytest 未 deselect external/slow。 |
 | F-06 | 同上 | Low | 仅归档日志，解码产物与证据 JSON 未保留。 |
 | F-07 | 同上 | Low | pyabf 经 validation 安装，但该作业未 exercise。 |
 | AUX-1..4 | `auxiliary_case_audit.json` | boundary | loose `.cg/.sp/.cd/.sd` 路由与 auxiliary 读取器接受后缀不一致，待路由决策。 |
 | O1–O5 | `performance_redteam_hourly.json` | observation | 速率口径、回读仅比计数、RSS 注释一致性、旧 benchmark 报告口径、SIM peak=scan 等观察项。 |
+| push | `github_remote_state.json` | Open | 未认证；0 remote ref，从未 fetch / push。 |
+| green 全量 mzML | `MOONSHOT.md` §5；`green_export_resource.json`；槽 `s_000zqAG7bnc` | Open · **执行中（非 deferred）** | 约 1.04 GiB 派生 mzML 正在 pyteomics 流式逐谱回读；回读 JSON / 报告尚未写出，结果未返回，不得记为回读通过。 |
+| MS2 | `MS2_PRECURSOR_GAP.md`；槽 `s_000zqAG7QUX` | WIP | MS2 仅 silver 为真实 MS2；gap reader 隔离窗口 / CE / 前体 m/z 提升与文本 / mzML / CLI / manifest 透出仍在 WIP；失败用例普通保留，未 xfail / skip。 |
 | B36 | `docs/BLOCKERS.md` | Open | 托管 macOS runner 执行证据缺失。 |
 
 ### 3.3 未覆盖 / 外推限制

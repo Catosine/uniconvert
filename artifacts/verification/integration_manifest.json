@@ -1,0 +1,738 @@
+{
+  "schema": "uniconvert-integration-manifest/2",
+  "generated_at": "2026-12-17T21:21:00+08:00",
+  "refresh_basis": "live git at refresh time; prior snapshot HEAD, suite counts and ownership were NOT reused; commit order follows git log, not memory",
+  "repo": {
+    "head_sha": "ffc6f1e941519757ca66d430b9ffc54974d9e6c6",
+    "head_message": "docs(verification): distinguish stale pytest cache from regressions",
+    "branch": "main",
+    "prior_baseline_9a14151": "9a14151e2257ca1e1c17c35ada54c936294737b8",
+    "prior_baseline_message": "ci(macos): add verified real-fixture decoding and readback job",
+    "tracked_file_count_at_head": 219,
+    "remote": {
+      "origin": "https://github.com/Catosine/uniconvert.git",
+      "remote_ref_count": 0,
+      "fetched": false,
+      "pushed": false,
+      "state": "anonymous only; 404/403/401-equivalent; no remote ref visible; ahead/behind cannot be compared"
+    },
+    "worktree_state": "uncommitted shared WIP present across src/scripts/workflows/docs plus a set of untracked red-team suites and evidence products; these worktree changes and any transient failures are NOT final HEAD evidence; no commit created by this manifest; remote untouched",
+    "full_suite": {
+      "status": "in_progress",
+      "runner_slot": "s_000zqAG79mF",
+      "log": "artifacts/verification/d4_full_latest.log",
+      "note": "current HEAD full pytest run in an independent detached worktree; no summary line yet; do NOT claim a final full-suite green"
+    }
+  },
+  "scope": {
+    "test_policy": "only focused targeted suites listed per item were executed at refresh time; prior full-suite / clean-clone / extended-corpus counts are NOT reused as HEAD test evidence",
+    "environment": {
+      "python": "3.12.11",
+      "pytest": "9.2.0",
+      "platform": "Linux x86_64",
+      "invocation": "PYTHONPATH=src python3 -m pytest <target> -q"
+    },
+    "status_legend": {
+      "committed": "fix landed on Main in the listed commit",
+      "wip_in_tree": "implementation present in uncommitted worktree; targeted evidence recorded but not Main-reviewed",
+      "in_progress": "active implementation/verification slot working; result artifact not yet returned; not deferred, not closed",
+      "open": "no in-tree fix yet; finding or queue item only"
+    },
+    "shared_wip_rule": "worktree is being edited concurrently by multiple workers; a suite can differ between runs. Uncommitted changes and intermittent failures do not constitute a HEAD pass/fail. After WIP settles, a full-suite rerun is required to rule out order/shared-state regression."
+  },
+  "committed_fixes": [
+    {
+      "id": "casefold-recheck",
+      "title": "Distinguish stale pytest cache from real regressions",
+      "status": "committed",
+      "commit": "ffc6f1e941519757ca66d430b9ffc54974d9e6c6",
+      "commit_message": "docs(verification): distinguish stale pytest cache from regressions",
+      "evidence": [
+        "docs/CASEFOLD_CURRENT_RECHECK.md",
+        "artifacts/verification/casefold_current_recheck.json",
+        "logs/casefold_current_recheck_20261217.log"
+      ],
+      "pending": "regression conclusions must be confirmed by a clean-worktree rerun; cache-stale false failures are recorded separately from real failures"
+    },
+    {
+      "id": "perf-anchor",
+      "title": "Performance evidence timestamps bound to real commands and logs",
+      "status": "committed",
+      "commit": "40187479b69fa64cf6607ee7a2468d6baa53fb13",
+      "commit_message": "docs(performance): bind evidence to real timestamps and logs",
+      "owner_files": [
+        "artifacts/verification/performance_redteam_hourly.json",
+        "docs/PERFORMANCE_REDTEAM_HOURLY.md"
+      ],
+      "targeted_evidence": {
+        "log": "logs/performance_redteam_hourly_20261217.log",
+        "started_at": "2026-12-17T21:02:57+08:00",
+        "ended_at": "2026-12-17T21:03:21+08:00",
+        "result": "46 passed, 1 skipped",
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "darwin-doc",
+      "title": "Retain Darwin static portability audit",
+      "status": "committed",
+      "commit": "1a22f2485fe8f255d92554292fda2a78c05ff5e3",
+      "evidence": [
+        "docs/DARWIN_BINARY_AUDIT.md"
+      ],
+      "note": "static/synthetic conclusion, not macOS runner execution evidence"
+    },
+    {
+      "id": "L1",
+      "title": "Reader honors explicit profile/centroid request; no longer served the on-disk centroid trace as substitute",
+      "status": "committed",
+      "commit": "95c976eca47f03e2f8adec929d9a9ca45577e0b3",
+      "commit_message": "fix(readers): honor explicit profile channel requests",
+      "owner_files": [
+        "src/agilent_raw/readers/masshunter_rainbow.py",
+        "src/agilent_raw/readers/masshunter_openaraw.py"
+      ],
+      "evidence": [
+        "tests/test_lzf_channel_redteam.py",
+        "docs/LZF_CHANNEL_REDTEAM.md"
+      ],
+      "pending": [
+        "openaraw adapter default/iteration-time fallback classification still failing in untracked red-team suite (see L1-residual)"
+      ]
+    },
+    {
+      "id": "wtree",
+      "title": "Release tests support linked git worktrees",
+      "status": "committed",
+      "commit": "9fa36432d8371f55f9acd6475d8d56620b9725ad",
+      "owner_files": [
+        "tests/test_docs_license.py"
+      ]
+    },
+    {
+      "id": "claims",
+      "title": "Align release claims and sanitize public evidence",
+      "status": "committed",
+      "commit": "eea53237cd09297e84d64810d91db7c08012bdbc",
+      "pending": [
+        "93/93 extended count needs a log/command artifact or must be withdrawn"
+      ]
+    },
+    {
+      "id": "SEC-06",
+      "title": "large-corpus job hard-fails when URL/SHA-256 empty; checksum always enforced; real-fixture skip guard script in place",
+      "status": "committed",
+      "commit": "16f56acb1b52bb76d1d5821ec1037b5b1d7227b6",
+      "owner_files": [
+        ".github/workflows/ci.yml",
+        "tests/test_ci_workflow.py"
+      ],
+      "evidence": [
+        "tests/test_ci_security_redteam.py",
+        "scripts/check_real_fixture_log.py",
+        "tests/test_real_fixture_log_guard.py"
+      ],
+      "pending": [
+        "guard NOT yet wired into the Main real-fixtures workflow (see F-01, in progress)",
+        "pin expected bundle SHA-256 manifest in-repo",
+        "hosted manual job run evidence"
+      ]
+    },
+    {
+      "id": "evidence",
+      "title": "Retain hourly scientific and portability evidence",
+      "status": "committed",
+      "commit": "c6c43e481d85b87e2689ac37a3bfbb22e9c2a6ea",
+      "note": "batch of audit JSONs and companion docs"
+    },
+    {
+      "id": "mzml-loc",
+      "title": "mzML source locations made portable (no checkout absolute path written)",
+      "status": "committed",
+      "commit": "94e3739612357f25457f9da25ddd4ca53f407e9d",
+      "owner_files": [
+        "src/agilent_raw/writers/mzml.py"
+      ],
+      "evidence": [
+        "tests/test_mzml_source_location.py"
+      ],
+      "pending": [
+        "document cross-clone whole-file sha256 non-reproducibility while payload digest stays reproducible"
+      ]
+    },
+    {
+      "id": "psims",
+      "title": "validation extra declares psims>=1.4; NOTICE license chain completed; validation extras self-contained",
+      "status": "committed",
+      "commit": "57686130dbf48b0580b40e2246053fd2c9723a67",
+      "commit_message": "fix(packaging): make validation extras self-contained",
+      "owner_files": [
+        "pyproject.toml",
+        "NOTICE.md"
+      ],
+      "evidence": [
+        "tests/test_validation_extra_static.py",
+        "tests/test_validation_extra_redteam.py"
+      ],
+      "pending": [
+        "clean-clone amber.mzML byte-level difference not investigated",
+        "refresh isolated-install e2e after commit"
+      ]
+    },
+    {
+      "id": "perf",
+      "title": "Red-team D1 delegate identity normalization, D2 write RSS source field, D3 cold-cache label unsupported",
+      "status": "committed",
+      "commit": "f8e40b6e6714aa1e40036d7acf2af43b6da0edd2",
+      "owner_files": [
+        "benchmarks/bench_decode.py",
+        "benchmarks/bench_write.py",
+        "tests/test_performance_fairness.py",
+        "tests/test_bench_write_active.py"
+      ],
+      "pending": [
+        "write readback pointwise tolerance comparison",
+        "cold-cache measurement and repeat-run median",
+        "full green export plus independent readback (Q5, in progress)"
+      ]
+    },
+    {
+      "id": "A1/B1",
+      "title": "MassHunter casefold single match; auxiliary suffix set aligned (.cg/.sp accepted, .cd/.sd rejected, AcqData bundle walked up)",
+      "status": "committed",
+      "commit": "80f9ded59f5f6c96668b1d3124a09de13e087680",
+      "commit_message": "fix(readers): resolve casefold paths without ambiguity",
+      "owner_files": [
+        "src/agilent_raw/readers/masshunter_rainbow.py",
+        "src/agilent_raw/readers/masshunter_openaraw.py",
+        "src/agilent_raw/readers/auxiliary.py",
+        "src/agilent_raw/registry.py"
+      ],
+      "evidence": [
+        "tests/test_darwin_static_portability.py",
+        "tests/test_casefold_redteam.py",
+        "tests/test_standalone_channels.py",
+        "tests/test_auxiliary_loose_suffix.py"
+      ],
+      "pending": [
+        "hosted macOS runner execution evidence",
+        "same-name case-conflict ambiguous branch",
+        "re-run auxiliary case audit against post-fix tree"
+      ]
+    }
+  ],
+  "worktree_wip": {
+    "captured_at": "2026-12-17T21:17:00+08:00",
+    "note": "untracked set grows as other concurrent workers add WIP; listed paths are those mapped at capture time, not a closed enumeration; untracked count at capture: 48",
+    "tracked_modified_by_group": [
+      {
+        "group": "D4/ABF src",
+        "paths": [
+          "src/agilent_raw/convert.py",
+          "src/agilent_raw/writers/abf.py",
+          "tests/test_convert_error_contract.py"
+        ],
+        "status": "wip_in_tree"
+      },
+      {
+        "group": "F01/F04 fixture gate",
+        "paths": [
+          ".github/workflows/real-fixtures.yml",
+          "scripts/check_real_fixture_log.py",
+          "tests/test_real_fixture_workflow.py"
+        ],
+        "status": "in_progress"
+      },
+      {
+        "group": "sanitizer defect fix",
+        "paths": [
+          "scripts/sanitize_public_evidence.py"
+        ],
+        "status": "in_progress",
+        "slot": "s_000z4vfGnOs"
+      },
+      {
+        "group": "L1/openaraw residual",
+        "paths": [
+          "src/agilent_raw/readers/masshunter_openaraw.py"
+        ],
+        "status": "wip_in_tree"
+      },
+      {
+        "group": "Notebook",
+        "paths": [
+          "notebooks/quickstart.ipynb",
+          "tests/test_notebook_acceptance.py"
+        ],
+        "status": "wip_in_tree"
+      },
+      {
+        "group": "docs/evidence ledgers (other-wave owners)",
+        "paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "docs/ARCHITECTURE.md",
+          "docs/CEO_ACCEPTANCE.md",
+          "docs/CLI_TESTING.md",
+          "docs/FORMAT_SUPPORT.md",
+          "docs/LINUX.md",
+          "docs/MACOS_CI_REDTEAM.md",
+          "docs/MOONSHOT.md",
+          "docs/OKR.md",
+          "docs/PERFORMANCE_AUDIT.md",
+          "docs/PORTABILITY_AUDIT.md",
+          "docs/RED_TEAM_AUXILIARY.md",
+          "docs/RED_TEAM_BINARY.md",
+          "docs/RED_TEAM_TEXT.md",
+          "docs/RED_TEAM_WRITERS.md",
+          "docs/TEST_ISOLATION.md",
+          "docs/VALIDATION.md",
+          "docs/VARIANT_EVIDENCE.md",
+          "docs/ALL_REAL_SAMPLES.md",
+          "docs/HOURLY_RELEASE_EVIDENCE.md",
+          "docs/AGENT_ROTATION_ROSTER.md"
+        ],
+        "status": "unclaimed"
+      }
+    ],
+    "untracked_mapped": {
+      "D4_flock_atomic": [
+        "tests/test_atomic_output_concurrency.py",
+        "tests/test_atomic_output_redteam.py",
+        "tests/test_flock_process_redteam.py",
+        "docs/ATOMIC_OUTPUT_REDTEAM.md",
+        "docs/FLOCK_PROCESS_REDTEAM.md",
+        "artifacts/verification/flock_process_redteam.json",
+        "scripts/probe_flock_crash_semantics.py"
+      ],
+      "ABF_provenance": [
+        "tests/test_auxiliary_abf_metadata_redteam.py",
+        "tests/test_auxiliary_abf_metadata_adversarial.py",
+        "docs/AUXILIARY_ABF_METADATA_REDTEAM.md",
+        "docs/AUXILIARY_ABF_METADATA_ADVERSARIAL.md"
+      ],
+      "L1_residual": [
+        "tests/test_explicit_profile_semantics_redteam.py",
+        "tests/test_openaraw_centroid_default.py",
+        "docs/OPENARAW_CENTROID_DEFAULT.md"
+      ],
+      "MS2_precursor_contract": [
+        "tests/test_ms2_precursor_contract_redteam.py",
+        "docs/MS2_PRECURSOR_GAP.md"
+      ],
+      "green_full_mzml_readback": [
+        "scripts/verify_green_full_mzml.py",
+        "docs/GREEN_FULL_MZML_READBACK.md",
+        "artifacts/verification/green_full_mzml_readback.run.log"
+      ],
+      "evidence_hygiene_sanitizer_parser": [
+        "tests/test_evidence_sanitizer_adversarial.py",
+        "tests/test_real_fixture_log_parser_adversarial.py",
+        "tests/test_evidence_freshness.py",
+        "docs/EVIDENCE_TIME_CLAIM_REDTEAM.md",
+        "docs/EVIDENCE_SANITIZER_ADVERSARIAL.md",
+        "docs/REAL_FIXTURE_PARSER_ADVERSARIAL.md",
+        "docs/REAL_FIXTURE_LZF_PROFILE_ADVERSARIAL.md"
+      ]
+    },
+    "untracked_manifest_self": [
+      "docs/INTEGRATION_MANIFEST.md",
+      "artifacts/verification/integration_manifest.json"
+    ]
+  },
+  "wip_targeted_observations": [
+    {
+      "item": "D4",
+      "suites": [
+        "tests/test_atomic_output_concurrency.py",
+        "tests/test_atomic_output_redteam.py"
+      ],
+      "result_at_refresh": "54 passed combined this run; targeted extension log 212 passed",
+      "flakiness": "earlier runs showed flock EAGAIN/EACCES retry-count and token-less release failures; not stably reproduced on reruns",
+      "classification": "shared WIP; not HEAD evidence"
+    },
+    {
+      "item": "ABF",
+      "suites": [
+        "tests/test_auxiliary_abf_metadata_redteam.py"
+      ],
+      "result_at_refresh": "12 passed",
+      "note": "baseline provenance fields implemented in worktree; uncommitted; pending Main landing, independent review, full-suite no-regression"
+    },
+    {
+      "item": "ABF-adversarial",
+      "suites": [
+        "tests/test_auxiliary_abf_metadata_adversarial.py"
+      ],
+      "result_at_refresh": "30 passed, 4 failed",
+      "failures": [
+        "non-finite native_metadata values sanitized-or-dropped [strict]",
+        "non-finite native_metadata values sanitized-or-dropped [resample]",
+        "non-finite wavelengths sanitized-or-dropped [strict]",
+        "non-finite wavelengths sanitized-or-dropped [resample]"
+      ]
+    },
+    {
+      "item": "L1-residual",
+      "suites": [
+        "tests/test_openaraw_centroid_default.py"
+      ],
+      "result_at_refresh": "6 failed",
+      "failures": [
+        "default/iteration-time fallback centroid classification and doc boundary assertions not aligned",
+        "explicit centroid=False survives iteration-time fallback",
+        "default kept on iteration-time fallback",
+        "openaraw classification follows backend scan_mode (3 parametrized)",
+        "markdown doc states default boundary"
+      ],
+      "classification": "shared WIP; not HEAD evidence"
+    },
+    {
+      "item": "MS2-contract",
+      "suites": [
+        "tests/test_ms2_precursor_contract_redteam.py"
+      ],
+      "result_at_refresh": "batch 20 passed, 10 failed; 6 failures in gap reader",
+      "failures": [
+        "gap readers do not promote isolation/CE to model",
+        "gap isolation window not emitted in mzML",
+        "gap MS2 without precursor m/z emits no precursor selection",
+        "gap text dialects carry no isolation window or CE",
+        "gap CLI info reports no MS level or precursor summary",
+        "gap manifest captures no MS level/precursor reference"
+      ],
+      "classification": "shared WIP; not HEAD evidence"
+    },
+    {
+      "item": "flock-process",
+      "suites": [
+        "tests/test_flock_process_redteam.py"
+      ],
+      "result_at_refresh": "1 failure: report artifact Linux-measured / macOS-static boundary record",
+      "classification": "shared WIP; not HEAD evidence"
+    }
+  ],
+  "open_items": [
+    {
+      "id": "D4",
+      "source": [
+        "docs/ATOMIC_OUTPUT_REDTEAM.md",
+        "src/agilent_raw/convert.py",
+        "src/agilent_raw/writers/abf.py"
+      ],
+      "status": "wip_in_tree",
+      "issue": "same-target concurrent creator promotion/overwrite contract, flock retry timing and paired lock release; lock payload owner/timestamp contract being aligned in WIP",
+      "owner": "convert / writer owner"
+    },
+    {
+      "id": "ABF",
+      "source": [
+        "docs/AUXILIARY_ABF_METADATA_REDTEAM.md"
+      ],
+      "status": "wip_in_tree",
+      "issue": "sidecar channels[] detector/signal/wavelength/native_file/method/source/channel_label/native_metadata retained; baseline provenance green in worktree; adversarial non-finite value sanitize-or-drop contract still open",
+      "owner": "ABF owner (adjacent to D4)"
+    },
+    {
+      "id": "L1",
+      "source": [
+        "95c976e",
+        "docs/LZF_CHANNEL_REDTEAM.md"
+      ],
+      "status": "committed_reader_open_residual",
+      "issue": "explicit profile must not be topped by on-disk centroid; reader side committed; openaraw adapter default/timeout fallback classification pending alignment",
+      "owner": "reader / openaraw adapter owner"
+    },
+    {
+      "id": "F-01",
+      "source": [
+        "docs/REAL_FIXTURE_SKIP_GUARD.md",
+        "artifacts/verification/macos_ci_redteam.json"
+      ],
+      "status": "in_progress",
+      "slot": "s_000zqAGg180",
+      "issue": "parser keeps only the last valid terminal pytest summary and validates passed/skipped node totals; guard script and tests ready; the if:always() guard step is not yet wired into .github/workflows/real-fixtures.yml; hosted run evidence not returned",
+      "owner": "CI owner (implementation slot running)"
+    },
+    {
+      "id": "F-04",
+      "source": [
+        "artifacts/verification/macos_ci_redteam.json",
+        "docs/LZF_CHANNEL_REDTEAM.md"
+      ],
+      "status": "in_progress",
+      "slot": "s_000zqAGg180",
+      "issue": "missing python-lzf on macOS silently degrades profile channel; reader request gating fixed in 95c976e; runner-side import lzf plus amber profile channel existence / scans=500 / peaks=103000 hard assertions being wired; arm64 wheel availability and macOS run evidence pending closure with the F01 slot",
+      "owner": "CI / reader owner"
+    },
+    {
+      "id": "B36",
+      "source": [
+        "docs/BLOCKERS.md",
+        "docs/MACOS_EXECUTION.md"
+      ],
+      "status": "open",
+      "issue": "no visible macOS runner execution evidence; local Mac offline; anonymous Actions probes invisible. Static YAML / Linux results / synthetic cases must not be recorded as macOS pass",
+      "owner": "repository maintainer + CI owner"
+    },
+    {
+      "id": "push",
+      "source": [
+        "artifacts/verification/github_remote_state.json"
+      ],
+      "status": "open_unauthorized",
+      "issue": "anonymous only; 0 remote refs; never fetched or pushed; 404/403/401-equivalent; remote ref state invisible",
+      "owner": "repository maintainer"
+    },
+    {
+      "id": "green-full-mzML",
+      "source": [
+        "docs/MOONSHOT.md §5",
+        "artifacts/verification/green_export_resource.json"
+      ],
+      "status": "in_progress",
+      "slot": "s_000zqAG7bnc",
+      "issue": "~1.04 GiB derived mzML is being streamed and read back by pyteomics: scan/peak counts, finite m/z intensity, RT/channel mapping and sampled source values; readback JSON/report not yet written; result not returned, must not be recorded as readback pass. Read-side scan parity and streaming/retained-pass probes recorded first.",
+      "owner": "writer / performance owner; science validation owner"
+    },
+    {
+      "id": "MS2",
+      "source": [
+        "docs/MS2_PRECURSOR_GAP.md"
+      ],
+      "status": "wip_in_tree",
+      "slot": "s_000zqAG7QUX",
+      "issue": "only silver is a real MS2 variant; gap readers do not promote isolation window/CE/precursor m/z to the model or surface them in mzML/text dialects/CLI/manifest; minimal synthetic contract failures kept as ordinary assertions, not xfail/skip",
+      "owner": "reader / writer owner"
+    }
+  ],
+  "auth_push_queue": [
+    {
+      "queue": "Q1",
+      "item": "GitHub authentication + non-forced push",
+      "precondition": "repository public, or scoped token supplied; authenticated ls-remote/fetch read-only ahead/behind check before any push",
+      "current_state": "anonymous only; 0 remote refs; never fetched/pushed",
+      "owner": "repository maintainer"
+    },
+    {
+      "queue": "Q2",
+      "item": "Actions macOS hosted run",
+      "precondition": "Q1 remote visible then trigger workflow",
+      "current_state": "0 observed run; B36 open",
+      "owner": "maintainer + CI owner"
+    },
+    {
+      "queue": "Q3",
+      "item": "local Mac execution",
+      "precondition": "local Mac online and reachable",
+      "current_state": "local Mac offline",
+      "owner": "local operator"
+    },
+    {
+      "queue": "Q4",
+      "item": "independent vendor ground-truth source",
+      "precondition": "second-source reference values, or manifest N/A label",
+      "current_state": "copper/gold/centroid samples lack independent numeric truth; same-backend parity is not a substitute",
+      "owner": "science validation owner"
+    },
+    {
+      "queue": "Q5",
+      "item": "full green export plus independent readback",
+      "precondition": "green corpus present; controlled slow path; independent parser readback",
+      "current_state": "in_progress: slot s_000zqAG7bnc streaming readback; readback artifact not yet written; read-side scan parity recorded first",
+      "owner": "writer / performance owner"
+    }
+  ],
+  "roster_slots": {
+    "basis": "docs/AGENT_ROTATION_ROSTER.md; IDs taken from organizer create_agent/send_message records and each slot assignment.md; counts are conversation-layer reported, not inferred from PID/process list or directory proxy",
+    "working": 20,
+    "platform_cap": 20,
+    "composition": {
+      "retained_original_active": 3,
+      "new_this_round": 17
+    },
+    "rotation_rule": "completed slots rotate in place and are reassigned to the next open item; a rotated slot does not add to current concurrency",
+    "retained_original_active": [
+      {
+        "agent_id": "o_000zDW2l63A",
+        "role": "organizer / engineering director",
+        "status": "running"
+      },
+      {
+        "agent_id": "m_0cwrBVM9LiW",
+        "role": "main integrator",
+        "status": "running"
+      },
+      {
+        "agent_id": "s_000zDW2PFPw",
+        "role": "legacy continuous validation: real-sample golden tests",
+        "status": "running"
+      }
+    ],
+    "legacy_still_evoked": [
+      {
+        "agent_id": "s_000zo4pXyPx",
+        "role": "B34 public data cleanup and fixtures downloader",
+        "note": "repeatedly re-dispatched by organizer; final count defers to organizer board"
+      }
+    ],
+    "new_this_round": [
+      {
+        "agent_id": "s_000zqAG7toT",
+        "title": "worktree commit completeness review"
+      },
+      {
+        "agent_id": "s_000zqAG77Vo",
+        "title": "psims/validation extra current-HEAD clean venv acceptance"
+      },
+      {
+        "agent_id": "s_000zqAG7iWb",
+        "title": "evidence time-claim hygiene red team"
+      },
+      {
+        "agent_id": "s_000zqAG79mF",
+        "title": "current HEAD full suite (independent detached worktree)",
+        "status": "in_progress, result pending"
+      },
+      {
+        "agent_id": "s_000zqAG7xvG",
+        "title": "ABF metadata adversarial red team"
+      },
+      {
+        "agent_id": "s_000zqAG7BDx",
+        "title": "explicit profile semantics red team"
+      },
+      {
+        "agent_id": "s_000zqAG7OKA",
+        "title": "OpenARaw default semantics review"
+      },
+      {
+        "agent_id": "s_000zqAG7bnc",
+        "title": "green full mzML independent readback",
+        "status": "in_progress"
+      },
+      {
+        "agent_id": "s_000zqAG7QUX",
+        "title": "MS2/precursor gap analysis and minimal contract"
+      },
+      {
+        "agent_id": "s_000zqAG7duX",
+        "title": "notebook clean-clone acceptance"
+      },
+      {
+        "agent_id": "s_000zqAG74kK",
+        "title": "Darwin/wall-clock scope red team"
+      },
+      {
+        "agent_id": "s_000zqAG7s1O",
+        "title": "integration manifest live refresh"
+      },
+      {
+        "agent_id": "s_000zqAG769n",
+        "title": "sdist/wheel distribution artifact audit"
+      },
+      {
+        "agent_id": "s_000zqAG7Jb3",
+        "title": "real-fixture log parser adversarial red team"
+      },
+      {
+        "agent_id": "s_000zqAG7WRg",
+        "title": "evidence sanitizer adversarial red team",
+        "note": "slot rotated out after delivery; fix reassigned to s_000z4vfGnOs"
+      },
+      {
+        "agent_id": "s_000zqAG7LI7",
+        "title": "flock process crash-semantics red team"
+      },
+      {
+        "agent_id": "s_000zqAG7YQW",
+        "title": "OKR/Moonshot and release blocker refresh"
+      }
+    ],
+    "implementation_and_rotation_slots": [
+      {
+        "agent_id": "s_000zqAGg180",
+        "role": "F01/F04 real-fixture gate implementation",
+        "status": "in_progress"
+      },
+      {
+        "agent_id": "s_000z4vfGnOs",
+        "role": "evidence sanitizer defect fix (rotated in place from sanitizer red-team slot)",
+        "status": "in_progress",
+        "handover": "27 adversarial cases, 14 passed / 13 failed at handoff"
+      }
+    ],
+    "directions": [
+      {
+        "direction": "T1 independent vendor ground truth",
+        "slots": "implementation x1 + independent review x1",
+        "queue": "Q4"
+      },
+      {
+        "direction": "T2 OpenARaw stride / LZF decodability",
+        "slots": "implementation x1 + backend red team x1",
+        "queue": "local read-only probe, no external queue"
+      },
+      {
+        "direction": "T3 real macOS",
+        "slots": "implementation x1 + platform/independent red team x1",
+        "queue": "Q2, Q3"
+      },
+      {
+        "direction": "T4 green large-sample export and reproducible performance",
+        "slots": "implementation x1 + performance-fairness red team x1",
+        "queue": "Q5"
+      }
+    ],
+    "cross_direction_roles": [
+      "OKR lead",
+      "Moonshot planning",
+      "core/binary/writer/text/auxiliary/performance-fairness red teams"
+    ],
+    "rule": "implementation and review must not self-certify in the same slot"
+  },
+  "old_context_counts": {
+    "note": "these are historical-context suite counts, NOT current HEAD test evidence",
+    "942": {
+      "value": "942 passed / 0 failed / 5 skipped",
+      "context": "development checkout with local fixtures, prior round",
+      "log": "logs/acceptance_full_suite_20261217.log"
+    },
+    "928": {
+      "value": "928 passed / 0 failed / 19 skipped",
+      "context": "clean public clone after history cleanup, prior round",
+      "log": "logs/public_clean_clone_suite.log"
+    },
+    "93": {
+      "value": "93/93 extended real-corpus checks",
+      "context": "no matching log, command or artifact; unverifiable (B34-09 / CNT)",
+      "status": "withdraw or supply per-item evidence"
+    },
+    "collection_total_note": "both 942+5 and 928+19 collect to 947; the two environments are not equivalent"
+  },
+  "protected_head_files": {
+    "requested_baseline_commit": "9a14151e2257ca1e1c17c35ada54c936294737b8",
+    "files_added_or_touched_in_requested_baseline": [
+      ".github/workflows/real-fixtures.yml",
+      "README.md",
+      "docs/CEO_ACCEPTANCE.md",
+      "docs/CI.md",
+      "logs/real_fixture_ci_rehearsal.log",
+      "tests/test_real_fixture_workflow.py"
+    ],
+    "rule": "requested baseline 9a14151, the landed wave commits listed in committed_fixes, and the full tracked set are the Main baseline; wave changes must not overwrite committed content without the file owner's review. This manifest adds only itself and its companion MD; it does not modify src/ or tracked files."
+  },
+  "not_claimed": [
+    "prior full-suite / clean-clone / extended counts are not HEAD test evidence for this wave",
+    "static/synthetic Linux checks are not macOS runner execution evidence",
+    "no remote fetch or push performed; no commit created by this manifest",
+    "provisional write benchmarks are not published throughput",
+    "same-backend adapter parity is not dual-decoder scientific cross-validation",
+    "uncommitted shared-WIP failures and intermittent suite results are not final HEAD verdicts",
+    "current HEAD full suite is still running; no final full-suite green is claimed",
+    "green full mzML readback and F01/F04 are in progress, not deferred and not closed",
+    "D4 same-target promotion contract, ABF adversarial sanitization, openaraw default fallback and MS2 precursor promotion remain open until their WIP closes"
+  ],
+  "record_kind": "audit-snapshot",
+  "snapshot_reference": "ffc6f1e941519757ca66d430b9ffc54974d9e6c6"
+}

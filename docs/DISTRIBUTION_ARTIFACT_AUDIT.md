@@ -121,14 +121,14 @@ sdist 随附：79 个 `docs/*.md`、1 个 `notebooks/*.ipynb`。
 - **原现象**：首轮审计在 sdist 随附的 8 个文档与 notebook 已保存输出中检出具体检出根绝对路径（home 目录 + 会话工作区目录）与会话标识；wheel 包代码、运行时导入与合成输出当时即为干净。
 - **处置**：
   1. 将已跟踪文档中的检出根 / home / 会话 / scratch / sandbox 主机字符串替换为确定性占位符（`<workspace-root>`、`<workspace-root>/uniconvert-public`、`<home>`、`<session-id>`、`<scratch>/...`、`<repo-root>`、`<workspace-artifact>`、`<rainbow-corpus-root>`、`<sandbox-host>`），数值与结论保持不变。
-  2. 新增 `tests/test_distribution_path_hygiene.py`：枚举 sdist 绑定的 `docs/*.md` 与 `notebooks/*.ipynb`（与 `MANIFEST.in` 对齐），按脱敏器同款边界规则拒绝具体 home、会话 id、工作区、sandbox 主机、`/tmp` 临时目录与 `.sessions/<id>` 路径；尖括号占位符、公网 URL 内的 `/tmp/` 路径段、home 用户名邻接边界（`/home/user2`）以及尾数/十六进制/裸整数中的会话数字串均不误伤；`tests/` 下故意的合成 fixture 字符串不在扫描范围内。守卫当前 **84 项用例全部通过**。
+  2. 新增 `tests/test_distribution_path_hygiene.py`：枚举 sdist 绑定的 `docs/*.md` 与 `notebooks/*.ipynb`（与 `MANIFEST.in` 对齐），按脱敏器同款边界规则拒绝具体 home、会话 id、工作区、sandbox 主机、scratch 临时目录与 `.sessions/<id>` 路径；尖括号占位符、公网 URL 内的 scratch 同名路径段、home 用户名邻接边界（`/home/user2`）以及尾数/十六进制/裸整数中的会话数字串均不误伤；`tests/` 下故意的合成 fixture 字符串不在扫描范围内。守卫当前 **84 项用例全部通过**。
   3. 从工作树干净副本重建 sdist/wheel，对每个随附 md/ipynb 成员复扫：具体 home/session/tmp/主机命中为零。
 - **残留说明**：
   - 卫生测试文件在审计时为未跟踪状态，**未进入本次 sdist**；提交后才会随包分发。
   - 已提交 HEAD 中的 `notebooks/quickstart.ipynb` 仍携带旧的烘焙输出；工作树 notebook 已由其 owner 另行重执行/清理，重建 sdist 取的是清理后的工作树版本。
   - 部分文档仍在记录版本旁保留解释器前缀 `/opt/python3.12/bin/python3`；这不属于 home/会话/scratch 泄漏，不在 D1 门禁范围内。
-  - `tests/` 中出现的 `/home/operator/...`、`/tmp/sample.d` 等字符串是脱敏器单元测试输入与正则守卫，属允许的合成 fixture，不是可复用证据。
-  - `docs/EVIDENCE_SANITIZER_ADVERSARIAL.md` 是脱敏器对抗规则说明书，正文引用合成用户名（`/home/user2/...`）、合成 sandbox 主机名、尾数/十六进制/裸整数中的会话数字串与示例 `/tmp` 路径；守卫对该文件只复核真实检出根复合路径，这些规则示例属故意 fixture 字符串。是否将内部红队报告排除出公共 sdist，属打包 owner 的取舍，本审计仅标注。
+  - `tests/` 中出现的 `/home/operator/...`、`<scratch>/sample.d` 等字符串是脱敏器单元测试输入与正则守卫，属允许的合成 fixture，不是可复用证据。
+  - `docs/EVIDENCE_SANITIZER_ADVERSARIAL.md` 是脱敏器对抗规则说明书，正文引用合成用户名（`/home/user2/...`）、合成 sandbox 主机名、尾数/十六进制/裸整数中的会话数字串与示例 scratch 路径；守卫对该文件只复核真实检出根复合路径，这些规则示例属故意 fixture 字符串。是否将内部红队报告排除出公共 sdist，属打包 owner 的取舍，本审计仅标注。
 
 ## 8. 观察与限制
 
