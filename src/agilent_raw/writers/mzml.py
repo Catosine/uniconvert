@@ -106,6 +106,55 @@ def _fmt_float(value: float) -> str:
     return repr(float(value))
 
 
+def _coerce_1d_float(value: Any, name: str) -> np.ndarray:
+    """Coerce *value* to a 1-D ``float64`` array, raising :class:`FormatError`."""
+    try:
+        arr = np.asarray(value, dtype=np.float64)
+    except (TypeError, ValueError) as exc:
+        raise FormatError(
+            f"{name} cannot be converted to a numeric array: {exc}"
+        ) from exc
+    if arr.ndim != 1:
+        raise FormatError(
+            f"{name} must be one-dimensional, got {arr.ndim} dimensions"
+        )
+    return arr
+
+
+def _coerce_optional_float(
+    value: Any, name: str, *, non_negative: bool = False
+) -> float | None:
+    """Coerce an optional scalar to a finite float, raising :class:`FormatError`."""
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise FormatError(f"{name} must be a finite number") from exc
+    if not np.isfinite(number):
+        raise FormatError(f"{name} must be a finite number")
+    if non_negative and number < 0:
+        raise FormatError(f"{name} must be >= 0")
+    return number
+
+
+def _coerce_optional_int(value: Any, name: str, *, minimum: int = 1) -> int | None:
+    """Coerce an optional scalar to an integer, raising :class:`FormatError`."""
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise FormatError(f"{name} must be an integer")
+    try:
+        number = int(value)
+    except (TypeError, ValueError) as exc:
+        raise FormatError(f"{name} must be an integer >= {minimum}") from exc
+    if isinstance(value, float) and not float(value).is_integer():
+        raise FormatError(f"{name} must be an integer >= {minimum}")
+    if number < minimum:
+        raise FormatError(f"{name} must be an integer >= {minimum}")
+    return number
+
+
 def _normalize_datetime(value: Any) -> str | None:
     """Normalize a ``YYYY-MM-DD HH:MM[:SS]`` stamp to an xs:dateTime ``T`` form."""
     if value is None:
@@ -141,7 +190,12 @@ def _open_output(output: str | Path | BinaryIO) -> tuple[BinaryIO, bool]:
 
 
 class _MzmlWriter:
-    """Buffering-free, one-spectrum-at-a-time mzML writer."""
+    """One-spectrum-at-a-time mzML writer.
+
+    Seekable sinks are streamed straight through; the spectrum count
+    placeholder is patched in place on close. Non-seekable sinks (pipes,
+    sockets) are buffered until close and flushed as one document.
+    """
 
     def __init__(
         self,
@@ -386,23 +440,28 @@ class _MzmlWriter:
                 energy = first.get("value", energy)
         if energy is None:
             energy = _spectrum_meta(spectrum, "collision_energy")
+        energy_number: float | None = None
         if energy is not None:
             try:
-                lines.append(
-                    self._cvparam(_COLLISION_ENERGY, _fmt_float(float(energy)))
-                )
+                energy_number = float(energy)
             except (TypeError, ValueError):
-                pass
+                energy_number = None
+        if energy_number is not None and np.isfinite(energy_number):
+            lines.append(
+                self._cvparam(_COLLISION_ENERGY, _fmt_float(energy_number))
+            )
 
         lines.append("          </activation>\n")
         return "".join(lines)
 
     def write_spectrum(self, spectrum: Any) -> None:
-        mz = np.asarray(getattr(spectrum, "mz_array"), dtype=np.float64)
-        intensity = np.asarray(getattr(spectrum, "intensity_array"), dtype=np.float64)
+        if spectrum is None:
+            raise FormatError("spectrum record must not be None")
+        mz = _coerce_1d_float(getattr(spectrum, "mz_array"), "mz_array")
+        intensity = _coerce_1d_float(
+            getattr(spectrum, "intensity_array"), "intensity_array"
+        )
 
-        if mz.ndim != 1 or intensity.ndim != 1:
-            raise FormatError("m/z and intensity arrays must be one-dimensional")
         if mz.shape[0] != intensity.shape[0]:
             raise FormatError(
                 f"m/z array length {mz.shape[0]} does not match intensity "
@@ -415,12 +474,27 @@ class _MzmlWriter:
         if np.any(mz < 0):
             raise FormatError("mz_array contains negative m/z values")
 
-        ms_level = int(getattr(spectrum, "ms_level", 1) or 1)
+        raw_level = getattr(spectrum, "ms_level", 1) or 1
+        try:
+            ms_level = int(raw_level)
+        except (TypeError, ValueError) as exc:
+            raise FormatError("ms_level must be a positive integer") from exc
+        if ms_level < 1:
+            raise FormatError("ms_level must be a positive integer")
+
         polarity = getattr(spectrum, "polarity", "unknown") or "unknown"
         centroid = bool(getattr(spectrum, "centroid", True))
-        retention_time = getattr(spectrum, "retention_time", None)
-        precursor_mz = getattr(spectrum, "precursor_mz", None)
-        precursor_charge = getattr(spectrum, "precursor_charge", None)
+        retention_time = _coerce_optional_float(
+            getattr(spectrum, "retention_time", None), "retention_time"
+        )
+        precursor_mz = _coerce_optional_float(
+            getattr(spectrum, "precursor_mz", None),
+            "precursor_mz",
+            non_negative=True,
+        )
+        precursor_charge = _coerce_optional_int(
+            getattr(spectrum, "precursor_charge", None), "precursor_charge"
+        )
 
         index = getattr(spectrum, "index", None)
         if index is None:
@@ -450,12 +524,19 @@ class _MzmlWriter:
         if n_peaks > 0:
             if tic is None:
                 tic = float(np.sum(intensity))
+            else:
+                tic = _coerce_optional_float(tic, "tic")
             base_idx = int(np.argmax(intensity))
-            base_peak_mz = _spectrum_meta(
-                spectrum, "base_peak_mz", float(mz[base_idx])
+            base_peak_mz = _coerce_optional_float(
+                _spectrum_meta(spectrum, "base_peak_mz", float(mz[base_idx])),
+                "base_peak_mz",
+                non_negative=True,
             )
-            base_peak_intensity = _spectrum_meta(
-                spectrum, "base_peak_intensity", float(intensity[base_idx])
+            base_peak_intensity = _coerce_optional_float(
+                _spectrum_meta(
+                    spectrum, "base_peak_intensity", float(intensity[base_idx])
+                ),
+                "base_peak_intensity",
             )
             cv_lines.append(self._cvparam(_TIC, _fmt_float(tic)))
             cv_lines.append(
@@ -467,7 +548,11 @@ class _MzmlWriter:
                 )
             )
         elif tic is not None:
-            cv_lines.append(self._cvparam(_TIC, _fmt_float(tic)))
+            cv_lines.append(
+                self._cvparam(
+                    _TIC, _fmt_float(_coerce_optional_float(tic, "tic"))
+                )
+            )
 
         scan_block = ""
         if retention_time is not None:
@@ -564,7 +649,9 @@ def write_mzml(
 
     Raises:
         UnsupportedFormatError: Unsupported compression or precision.
-        FormatError: Inconsistent or non-one-dimensional peak arrays.
+        FormatError: Non-numeric or inconsistent peak arrays, non-finite or
+            negative m/z, or invalid scalar fields (RT, precursor m/z,
+            charge, reported TIC / base peak).
     """
     if compression not in _COMPRESSION_TERMS:
         raise UnsupportedFormatError(

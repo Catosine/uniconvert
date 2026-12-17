@@ -434,6 +434,48 @@ def test_invalid_precision_raises():
         write_mzml([_spec()], io.BytesIO(), precision=16)
 
 
+def test_rejects_non_numeric_array_elements():
+    spec = _raw_spec(mz_array=np.array(["abc", 2.0]))
+    with pytest.raises(FormatError):
+        write_mzml([spec], io.BytesIO())
+
+
+def test_rejects_non_numeric_scalar_fields():
+    bad = [
+        _raw_spec(ms_level=2, precursor_mz="abc"),
+        _raw_spec(ms_level=2, precursor_mz=300.1, precursor_charge="x"),
+        _raw_spec(retention_time="abc"),
+        _raw_spec(ms_level=2, precursor_mz=300.1, precursor_charge=2.5),
+        _raw_spec(ms_level=2, precursor_mz=-1.0),
+        _raw_spec(metadata={"tic": "high"}),
+    ]
+    for spec in bad:
+        with pytest.raises(FormatError):
+            write_mzml([spec], io.BytesIO())
+
+
+def test_empty_ms2_record_is_independently_parsable():
+    buf, count = _write(
+        [
+            _spec(
+                ms_level=2,
+                precursor_mz=300.1,
+                precursor_charge=2,
+                mz_array=[],
+                intensity_array=[],
+            )
+        ]
+    )
+    assert count == 1
+    root = _parse(buf)
+    precursor = root.find(f".//{NS}precursor")
+    assert precursor is not None
+    activation = precursor.find(f"{NS}activation")
+    assert activation is not None
+    assert b"<activation/>" not in buf.getvalue()
+    assert root.find(f".//{NS}binaryDataArrayList") is None
+
+
 def test_rejects_non_finite_and_negative_values_on_raw_record():
     cases = [
         {"mz_array": np.array([np.nan, 2.0]),
