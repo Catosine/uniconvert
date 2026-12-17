@@ -40,7 +40,8 @@ PRIDE `PXD030293` 的 `180814-Sample19.d` 是 CC0 的 Agilent 6550 Q-TOF 真实�
 - mzML 由 pyteomics 独立回读 4,616 谱、58,753 峰，m/z 与强度逐值相等；500 个 target-only isolationWindow 和 500 个 `source collision energy unit=V` 扩展 `userParam` 均存在，未冒充标准 eV。
 - `AcqMethod.xml` 中唯一 AutoMS2 ramp 为 slope=3.6、offset=-4.8。对 500 张 MS2 逐谱计算 `3.6 × isolation_target_mz / 100 - 4.8`，与原始 CE 的绝对差均不超过 0.005000001；实测残差约 ±0.005，符合原始两位小数舍入。该公式只用于确认本样本的源单位 V，不改写 CE 数值，也不生成 charge、activation 或 isolation offsets。
 - PRIDE `PEPMASS` 与原始 isolation target 分开记录，最大差 `0.007308959960710126` m/z，不把两者强行视为同一语义。参考 MGF 的 500 个 charge 当前后端均未恢复；参考 MGF 不含 CE，因此 CE 数值没有独立 MGF 对拍。
-- Rainbow 对同一样本只读出 2,885 谱、69 张空 MS2，与 OpenARaw/PRIDE 的 4,616 谱、500 张非空 MS2 不一致；该后端差异被保留为兼容性问题，不能用 Rainbow 的缺失结果否定已匹配 PRIDE 的峰表，也不能把 OpenARaw 自称的结果当作独立参考。
+- Rainbow 1.10 原生解析同一样本时曾返回 2,885 谱、69 张空 MS2，与 OpenARaw/PRIDE 的 4,616 谱、500 张非空 MS2 不一致。根因已定位：`MSScan.bin` 记录体为 1,015,520 字节，真实布局是 4,616 × 220 字节；Rainbow 按 XSD 计算 scalar=160、block=64，只考虑 224/288/352/... 字节候选，因 220 不在候选中而误选 352 × 2,885。错位记录中 2,308 条原生 `ms_level=0`。
+- 当前适配器不再把非法的 0、负数、非整数或不可解析 MS level 静默改成 MS1，而是在构造阶段抛出 `FormatError`；缺失/NaN 才维持既有 MS1 默认。真实 opt-in 回归 `test_real_qtof_rejects_rainbow_misaligned_scan_records` 固定此拒绝边界。**这闭合的是静默损坏风险，不是 Rainbow 220-byte 解码兼容性**；该样本继续由 OpenARaw 路径读取，不能用 Rainbow 的缺失结果否定已匹配 PRIDE 的峰表，也不能把 OpenARaw 自称的结果当作独立参考。
 
 因此可以说**此真实 Q-TOF 样本的 MS/MS 峰表、RT、precursor target、方法公式验证的 CE 源单位 V 和 mzML 写出已在 Linux 上验收**；不能扩张为所有 Agilent MS/MS 变体、电荷、完整隔离窗口、活化方式或 CE 单位均已验证。
 
@@ -71,7 +72,7 @@ PRIDE `PXD030293` 的 `180814-Sample19.d` 是 CC0 的 Agilent 6550 Q-TOF 真实�
 
 1. 恢复并独立核对 Sample19 的 precursor charge；调查原始记录能否提供 selected ion、完整 isolation window 和 activation，不能用 PRIDE MGF 反填后冒充原始解码。
 2. 将 CE 源单位验证扩展到更多有独立方法证据的采集；Sample19 已闭合为 V，但公式缺失、歧义或逐谱不匹配时仍必须使用未知单位扩展字段，且不得自动换算成 eV。
-3. 调查 Rainbow 在同一样本上的扫描/峰缺失，保持后端失败与差异可见，不通过静默切换掩盖。
+3. 为 Rainbow 增加经过真实 220-byte 记录验证的兼容解析；当前仅完成错位记录拒绝，尚未让 Rainbow 解出该样本。任何后续修复都必须继续通过非法 MS level 负例、OpenARaw/PRIDE 对拍及相邻后端回归，不能通过静默切换掩盖。
 4. 在 Linux 与 macOS 各跑同一真实样本；当前只有 Linux 通过，macOS 不得标为通过。
 5. 由独立红队复核 PRIDE 参考、容差、混合级别筛选和文本有损边界；Main 自测不等于独立红队验收。
 
@@ -89,4 +90,6 @@ PRIDE `PXD030293` 的 `180814-Sample19.d` 是 CC0 的 Agilent 6550 Q-TOF 真实�
 - 实际 MD5 清单：https://www.ebi.ac.uk/pride/ws/archive/v2/files/checksum/PXD030293
 - Agilent Q-TOF 官方手册（ramp 公式与伏特背景）：https://www.agilent.com/cs/library/usermanuals/public/usermanual-familiarization-Q-TOF-G3335-90206EN_B-agilent.pdf
 - OpenARaw 已知限制：https://sigilweaver.app/openaraw/docs/format/known-limitations
+- OpenARaw MSScan stride / block-offset 证据：https://github.com/Sigilweaver/OpenARaw/blob/main/docs/docs/format/msscan.md
+- Rainbow 1.10 MSScan 候选跨度实现：https://github.com/evanyeyeye/rainbow/blob/64d45b034f74b3f004f6419ca54057178a37a2f2/rainbow/agilent/masshunter.py
 - 可选真实集成回归：`tests/test_real_qtof_msms.py`。

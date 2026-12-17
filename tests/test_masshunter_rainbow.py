@@ -258,6 +258,38 @@ def test_mismatched_array_lengths_raise_format_error(tmp_path: Path) -> None:
         list(reader.iter_spectra())
 
 
+@pytest.mark.parametrize("invalid_level", [0, -1, 1.5, "not-a-level"])
+def test_invalid_backend_ms_level_is_rejected_not_relabelled(
+    tmp_path: Path, invalid_level: Any
+) -> None:
+    """A misaligned scan table must not silently become a valid MS1 run."""
+    ms_file = FakePerScanFile(
+        "MSPeak.bin",
+        xlabels=[0.0],
+        mz=[[100.0]],
+        intensity=[[10.0]],
+        scans={"ms_level": [invalid_level]},
+    )
+    datadir = FakeDataDirectory([ms_file])
+
+    with pytest.raises(FormatError, match="invalid MS level"):
+        _open_reader(tmp_path, FakeBackend(datadir), datadir)
+
+
+def test_missing_backend_ms_level_still_defaults_to_ms1(tmp_path: Path) -> None:
+    ms_file = FakePerScanFile(
+        "MSPeak.bin",
+        xlabels=[0.0],
+        mz=[[100.0]],
+        intensity=[[10.0]],
+        scans={"ms_level": [float("nan")]},
+    )
+    datadir = FakeDataDirectory([ms_file])
+
+    reader = _open_reader(tmp_path, FakeBackend(datadir), datadir)
+    assert next(iter(reader)).ms_level == 1
+
+
 # --------------------------------------------------------------------------- #
 # Backend discovery, dependency and error paths
 # --------------------------------------------------------------------------- #

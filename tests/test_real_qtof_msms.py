@@ -117,3 +117,13 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
         mgf_rows = list(handle)
     assert len(mgf_rows) == len(source)
     assert sum(int(row["params"]["mslevel"]) == 2 for row in mgf_rows) == 500
+
+
+@pytest.mark.real
+def test_real_qtof_rejects_rainbow_misaligned_scan_records() -> None:
+    """rainbow 1.10 picks 352-byte records for this 220-byte Q-TOF variant."""
+    raw_path, _ = _sample()
+    pytest.importorskip("rainbow")
+
+    with pytest.raises(agilent_raw.FormatError, match="invalid MS level 0"):
+        agilent_raw.open_raw(raw_path, backend="rainbow")

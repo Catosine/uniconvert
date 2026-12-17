@@ -18,7 +18,7 @@
 | 输入 | 典型位置 | 读取后端 | 覆盖内容 | 状态 |
 | --- | --- | --- | --- | --- |
 | ChemStation legacy GC/LC-MSD | `data.ms`、`MSD1.MS`，或 `.d` 包内同名二进制 | 纯 Python + NumPy 自研解码（不依赖厂商 DLL） | 全扫描 / SIM 的 m/z–强度峰表、保留时间、TIC | 已实现；组件测试覆盖；入库 orange.D 切片；与 rainbow 参考值的全量比对仍有未通过项 |
-| MassHunter AcqData | `.d/AcqData/`：`MSScan.bin` 索引 + `MSProfile.bin`（HRMS profile）/ `MSPeak.bin`（centroid / MRM） | OpenARaw wheel 优先，rainbow-api 兜底（`auto` / `openaraw` / `rainbow`） | `ms_level`、极性、profile / centroid 标记、原生元数据；`precursor_mz` / `precursor_charge`、isolation target/lower/upper/width、CE/单位与 activation 为一等可选字段；缺失保持 `None`；唯一 AutoMS2 ramp 且逐谱公式匹配时可标 CE 源单位 V | 已实现；组件测试覆盖；amber.D 有逐点一致与 mzML 往返证据；PRIDE PXD030293 Sample19 真实 Q-TOF 在 Linux 上完成 4,616 谱、500 张 MS2 与 PRIDE MGF 对拍及 mzML 独立回读，500/500 CE 标为经公式验证的 V；charge、完整 isolation、activation、跨样本 CE 单位和 macOS 仍未闭合；Rainbow 在该样本上有扫描/峰缺失差异 |
+| MassHunter AcqData | `.d/AcqData/`：`MSScan.bin` 索引 + `MSProfile.bin`（HRMS profile）/ `MSPeak.bin`（centroid / MRM） | OpenARaw wheel 优先，rainbow-api 兜底（`auto` / `openaraw` / `rainbow`） | `ms_level`、极性、profile / centroid 标记、原生元数据；`precursor_mz` / `precursor_charge`、isolation target/lower/upper/width、CE/单位与 activation 为一等可选字段；缺失保持 `None`；唯一 AutoMS2 ramp 且逐谱公式匹配时可标 CE 源单位 V | 已实现；组件测试覆盖；amber.D 有逐点一致与 mzML 往返证据；PRIDE PXD030293 Sample19 真实 Q-TOF 在 Linux 上完成 4,616 谱、500 张 MS2 与 PRIDE MGF 对拍及 mzML 独立回读，500/500 CE 标为经公式验证的 V；charge、完整 isolation、activation、跨样本 CE 单位和 macOS 仍未闭合；Rainbow 的 220-byte 错位解析现被明确拒绝，尚未实现该变体的 Rainbow 兼容读取 |
 | 辅助色谱通道 | `.d` 包内 `.ch` / `.uv` 等非 MS 文件 | rainbow-api | UV/DAD、FLD、FID、CAD、ELSD、RID 通道；时间、强度、波长、厂商检测器标签 | 已实现；组件测试覆盖。CAD / ELSD / RID 在共享模型中归为 `other`，厂商原标签保留在 `metadata` |
 
 ### 读取侧已知限制

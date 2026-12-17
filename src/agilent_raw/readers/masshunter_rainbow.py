@@ -204,14 +204,30 @@ def _as_charge(value: Any) -> int | None:
 
 
 def _as_int_level(value: Any) -> int:
-    """Coerce an MS level to a positive integer, defaulting to 1."""
+    """Validate an optional backend MS level, defaulting only absence to MS1.
+
+    A present but invalid level is evidence of a malformed or misaligned scan
+    record. Relabelling it as MS1 would hide that corruption and can make a
+    wrong record stride look like a successful decode.
+    """
     if value is None:
         return 1
     try:
-        level = int(value)
-    except (TypeError, ValueError):
-        return 1
-    return level if level >= 1 else 1
+        number = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise FormatError(
+            f"invalid MS level {value!r}; expected a positive integer"
+        ) from exc
+    if (
+        isinstance(value, bool)
+        or not math.isfinite(number)
+        or not number.is_integer()
+        or number < 1
+    ):
+        raise FormatError(
+            f"invalid MS level {value!r}; expected a positive integer"
+        )
+    return int(number)
 
 
 def _classify_centroid(datafile: Any) -> bool:
@@ -493,9 +509,33 @@ class MassHunterRainbowReader(RawReader):
                     "truncated"
                 )
 
+    def _validate_scan_levels(self) -> None:
+        """Reject impossible backend levels before exposing the acquisition.
+
+        rainbow 1.10 can select an incorrect record stride for some Q-TOF
+        layouts and then report zero or otherwise nonsensical levels. Failing
+        here prevents those misaligned records from being silently relabelled
+        as MS1 during iteration.
+        """
+        for datafile in self._ms_files:
+            scans = self._scan_metadata(datafile)
+            if "ms_level" not in scans:
+                continue
+            native_file = str(getattr(datafile, "name", "MS data"))
+            for scan_index in range(_file_scan_count(datafile)):
+                value = _scan_scalar(scans, "ms_level", scan_index)
+                try:
+                    _as_int_level(value)
+                except FormatError as exc:
+                    raise FormatError(
+                        f"{native_file} scan {scan_index}: {exc}; refusing "
+                        "to relabel a malformed scan record as MS1"
+                    ) from exc
+
     def _open(self) -> None:
         if self._datadir is not None:
             self._collect_ms_files()
+            self._validate_scan_levels()
             return
 
         if self._backend is None:
@@ -551,6 +591,7 @@ class MassHunterRainbowReader(RawReader):
             raise FormatError(f"backend returned no data directory for {self._path}")
         self._collect_ms_files()
         self._validate_record_geometry()
+        self._validate_scan_levels()
 
     def _collect_ms_files(self) -> None:
         """Select the MS channel(s) the reader was asked for, without duplicates.
