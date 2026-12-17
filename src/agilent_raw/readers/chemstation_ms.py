@@ -348,6 +348,7 @@ class _MsChannel:
         self._file = open(path, "rb")
         self._mmap: Optional[mmap.mmap] = None
         self._buf: bytes | mmap.mmap
+        self._closed = False
 
         try:
             self._size = self._file.seek(0, 2)
@@ -584,6 +585,11 @@ class _MsChannel:
     # ------------------------------------------------------------------
 
     def _decode_segment(self, segment: _Segment) -> tuple[np.ndarray, np.ndarray]:
+        if self._closed:
+            raise FormatError(
+                f"Reader for {self.path.name} has been closed; "
+                "spectrum data can no longer be decoded"
+            )
         buf = self._buf
         count = segment.count
         body = segment.body_offset
@@ -634,6 +640,7 @@ class _MsChannel:
         )
 
     def close(self) -> None:
+        self._closed = True
         if self._mmap is not None:
             try:
                 self._mmap.close()
@@ -666,6 +673,13 @@ class ChemStationMSReader(RawReader):
         falls back to a plain byte buffer if mmap is unavailable.
     """
 
+    #: Constructor options this reader accepts; anything else forwarded
+    #: from ``open_raw(..., **options)`` is rejected as an unsupported
+    #: option instead of leaking a bare ``TypeError``.
+    _ALLOWED_OPTIONS = frozenset(
+        {"main_only", "monitoring", "scan_types", "use_mmap"}
+    )
+
     def __init__(
         self,
         path: str | Path,
@@ -674,14 +688,22 @@ class ChemStationMSReader(RawReader):
         monitoring: Optional[bool] = None,
         scan_types: Optional[Sequence[int]] = None,
         use_mmap: bool = True,
+        **kwargs: Any,
     ) -> None:
+        unknown = sorted(set(kwargs) - self._ALLOWED_OPTIONS)
+        if unknown:
+            raise UnsupportedFormatError(
+                f"Unsupported option(s) for ChemStationMSReader: {unknown}; "
+                f"valid options are {sorted(self._ALLOWED_OPTIONS)}"
+            )
         if monitoring is not None and not isinstance(monitoring, bool):
             raise FormatError("monitoring must be a boolean or None")
         self._monitoring = monitoring
         self._scan_types = set(scan_types) if scan_types else None
+        self._closed = False
+        self._channels: list[_MsChannel] = []
 
         paths = _resolve_ms_paths(path, main_only)
-        self._channels: list[_MsChannel] = []
         try:
             for channel_path in paths:
                 self._channels.append(
@@ -695,6 +717,10 @@ class ChemStationMSReader(RawReader):
         self._scan_count = sum(
             1 for ch in self._channels for s in ch.segments if self._passes(s)
         )
+
+    def _require_open(self) -> None:
+        if self._closed:
+            raise FormatError("Reader has been closed; data is no longer accessible")
 
     def _passes(self, segment: _Segment) -> bool:
         if self._scan_types is not None and segment.scan_type not in self._scan_types:
@@ -710,6 +736,7 @@ class ChemStationMSReader(RawReader):
 
     @property
     def metadata(self) -> RunMetadata:
+        self._require_open()
         first = self._channels[0]
         modes = {
             _SCAN_TYPES.get(s.scan_type, str(s.scan_type))
@@ -739,6 +766,7 @@ class ChemStationMSReader(RawReader):
         )
 
     def iter_spectra(self) -> Iterator[Spectrum]:
+        self._require_open()
         global_index = 0
         for channel in self._channels:
             local_index = 0
@@ -756,8 +784,15 @@ class ChemStationMSReader(RawReader):
         return self.iter_spectra()
 
     def iter_chromatograms(self) -> Iterator[Chromatogram]:
+        self._require_open()
+        filtered = self._monitoring is not None or self._scan_types is not None
         for channel in self._channels:
-            segments = channel.segments
+            # The TIC follows the current filter view: only segments kept by
+            # ``monitoring`` / ``scan_types`` contribute, and a channel that
+            # the filter removes entirely emits no chromatogram at all.
+            segments = [s for s in channel.segments if self._passes(s)]
+            if not segments:
+                continue
             times = np.fromiter(
                 (s.time_ms / 1000.0 for s in segments),
                 dtype=np.float64,
@@ -778,9 +813,13 @@ class ChemStationMSReader(RawReader):
                     "source": "segment footer TIC",
                     "index_source": channel.index_source,
                     "source_file": channel.path.name,
+                    "native_file": channel.path.name,
+                    "filtered": filtered,
+                    "n_points": len(segments),
                 },
             )
 
     def close(self) -> None:
+        self._closed = True
         for channel in self._channels:
             channel.close()
