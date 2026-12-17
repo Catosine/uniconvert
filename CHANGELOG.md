@@ -49,26 +49,45 @@ decoder, red-team and documentation gaps are tracked in
   fixture *data* was found; data redistribution must not be inferred from the
   source license, and the fixture binaries are excluded from built
   distributions pending redistribution review.
+- Provenance audit (B34, 2026-12-17): reviewed the rainbow upstream license
+  files (`COPYING` GPLv3, `COPYING.LESSER` LGPL-3.0) and README; they scope to
+  the library source code, and no data-license grant for the bundled Agilent
+  acquisitions was located. Wheel/sdist exclude fixture binaries; external
+  validation stays opt-in through `AGILENT_RAW_SAMPLE_ROOT` /
+  `AGILENT_RAW_TEST_BUNDLE` and the gitignored `tests/data/` directory.
 
-### Known gaps (open, not fixed in this snapshot)
+### Resolved in integration commits
 
-- `B21` — `README.md` still parenthesizes fixtures as LGPL; wording must
-  point at `NOTICE.md` for the unresolved data-license status (documentation
-  owner).
-- `B22` — `NOTICE.md` does not yet record the `lzf` extra's `python-lzf`
-  (notice owner).
-- `B23` — notebook shipping statement: addressed in the packaging working-tree
-  changes, pending the integrator's grouping commit.
-- `B24` — `docs/TROUBLESHOOTING.md` benchmark-directory note is stale
-  (documentation owner).
-- `B25` — `docs/RELEASE.md` §7 evidence placeholders: filled in the packaging
-  working-tree changes, pending the integrator's grouping commit.
-- `B26` — `.gitignore` does not yet ignore `.venv-smoke/` (release/integrator).
-- `B27` — integration commit pending; implementation, tests, docs, CI,
-  packaging, notebooks and benchmarks are still untracked in the working
-  tree (integrator).
-- Decoder / red-team open items (`B20`, `B28` and related rows) remain under
-  their respective owners; see `docs/BLOCKERS.md`.
+The documentation/license, notebook-statement, benchmark-note, release-evidence,
+smoke-ignore and auxiliary-channel blockers below closed on the integrated
+commits listed in [`docs/BLOCKERS.md`](docs/BLOCKERS.md); they are not open
+gaps in this snapshot:
+
+- `B21` README fixture-data wording — closed `68ae480`.
+- `B22` NOTICE `python-lzf` entry — closed `68ae480`.
+- `B23` notebook shipping statement reconciled — closed `68ae480`.
+- `B24` benchmark-directory note corrected — closed `68ae480`.
+- `B25` RELEASE verification evidence filled — closed `68ae480`.
+- `B26` smoke virtualenvs (`.venv-smoke/`, `.venv-sdist/`) git-ignored —
+  closed `68ae480`.
+- `B27` bulk source/test/doc/CI/packaging/notebook/benchmark archive landed —
+  integrated `68ae480`; a final clean-tree check remains a release gate.
+- `B28` auxiliary empty wavelength labels — closed `9a3e248`, `7040708`.
+
+### Currently open
+
+Open decoder, writer, red-team, benchmark and legal rows are tracked in
+[`docs/BLOCKERS.md`](docs/BLOCKERS.md) with their owners and evidence; this
+changelog does not duplicate that ledger or claim any of them fixed.
+
+- `B34` — fixture measurement-data redistribution rights are unconfirmed.
+  Built artifacts exclude the binaries, but the fixtures are already tracked
+  in git history; history removal/replacement and any public redistribution
+  are main-Agent/CEO decisions. The packaging worker does not rewrite history,
+  push, or force-push. Do not describe the fixture data as LGPL or authorized.
+- Remaining open engineering rows (`B02`–`B14`, `B16`–`B18`, `B20`, `B29`–`B33`
+  and any newer entry) stay with their respective owners; see the ledger for
+  current state and failing evidence.
 
 ### Verification snapshot
 
@@ -81,11 +100,13 @@ Captured on Linux x86_64, Python 3.12.11. Reproducible commands are in
 - Isolated sdist install smoke: imports `0.1.0`; console entry point runs.
 - `agilent-raw --help` and `python -m agilent_raw --help` both exit 0;
   `agilent-raw formats` lists the seven registered formats.
-- `tests/test_packaging.py`: all checks pass.
-- Full routine suite (`-m "not external and not slow"`): see the latest run
-  recorded in `docs/RELEASE.md` §7; the tree is under parallel development and
-  the failing set moves between runs. Remaining failures are not masked as
-  passes.
+- `tests/test_packaging.py`: 21 passed (static packaging/metadata/manifest
+  checks; does not build artifacts itself).
+- Full routine suite (`-m "not external and not slow"`): **not all green** in
+  this parallel-development snapshot; counts and the failing set move between
+  runs. Current open rows and their evidence are in `docs/BLOCKERS.md`; the
+  latest captured full-suite log is referenced from `docs/CEO_ACCEPTANCE.md`.
+  Remaining failures are not masked as passes.
 
 ### Release boundaries
 

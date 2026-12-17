@@ -212,3 +212,26 @@ def test_fixture_provenance_readme_exists() -> None:
     # records that no separate data license grant was found.
     assert "data" in text.lower()
     assert "no separate" in text.lower() or "not" in text.lower()
+
+
+def test_release_doc_records_data_license_caveat_and_opt_in() -> None:
+    release = (ROOT / "docs" / "RELEASE.md").read_text(encoding="utf-8")
+    # B34: unresolved fixture-data authorization must be recorded, and the
+    # environment-variable opt-in path must be documented.
+    assert "B34" in release
+    assert "no separate license grant" in release.lower() or "no separate" in release.lower()
+    assert "AGILENT_RAW_SAMPLE_ROOT" in release
+    # LGPL attribution is attached to upstream source code, never to the data.
+    assert "source code" in release.lower()
+
+
+def test_no_false_fixture_data_license_claim_in_owned_docs() -> None:
+    negation = re.compile(r"\b(not|never|must not|no|without|unresolved)\b", re.I)
+    claim = re.compile(r"fixture[^.\n]*(data|payload|binaries?)[^.\n]*LGPL", re.I)
+    authorized = re.compile(r"fixture data[^.\n]*(authorized|granted|licensed)", re.I)
+    for name in ("docs/RELEASE.md", "CHANGELOG.md", "MANIFEST.in"):
+        for line in (ROOT / name).read_text(encoding="utf-8").splitlines():
+            if negation.search(line):
+                continue  # caveat / prohibition line, not an affirmative claim
+            assert not claim.search(line), f"{name}: fixture data must not be called LGPL: {line}"
+            assert not authorized.search(line), f"{name}: fixture data must not be called authorized: {line}"

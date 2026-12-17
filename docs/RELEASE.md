@@ -62,8 +62,51 @@ Notes:
   `tests/fixtures/README.md` provenance ships. The rainbow upstream *source
   code* is LGPL-3.0-or-later, but no separate license grant for the fixture
   *data* was found; data redistribution permission must not be inferred from
-  the source license. These copies require redistribution review before any
-  public release (see `NOTICE.md` and the fixture README).
+  the source license. See subsection 4.1 for the provenance audit and opt-in
+  scheme.
+
+### 4.1 Fixture data provenance audit (blocker B34)
+
+**Audit result: no evidence of an explicit redistribution grant for the fixture
+measurement data was found.** The fixture binaries are Agilent acquisitions
+copied from the rainbow public test corpus; their data-license status is
+unresolved. They must not be described as LGPL-licensed or as already
+authorized.
+
+Evidence checked (2026-12-17):
+
+- Upstream license files are scoped to the library *Program*/source code:
+  `COPYING` (GPLv3) and `COPYING.LESSER` (LGPL-3.0-or-later),
+  https://github.com/evanyeyeye/rainbow/tree/main
+- Upstream README "Contents" states `tests/` holds unit tests; it does not
+  assign a license to the bundled sample acquisitions, and no separate
+  data-license or third-party data grant statement was located under
+  `tests/inputs`.
+- Software copyleft does not, by itself, grant redistribution rights for
+  bundled measurement data.
+
+Packaging boundary in this tree:
+
+- Built wheel and sdist **exclude** every fixture binary payload
+  (`recursive-exclude tests/fixtures *`, README kept). No unresolved-data
+  fixture leaves the repository through `dist/`.
+- Downstream validation is **opt-in**: external acquisitions are located at
+  runtime through environment variables (`AGILENT_RAW_SAMPLE_ROOT`,
+  `AGILENT_RAW_SAMPLE_<NAME>`, `AGILENT_RAW_SAMPLE_CACHE`,
+  `AGILENT_RAW_TEST_BUNDLE` per `tests/golden_manifest.json` and the CI
+  large-corpus job); downloaded bundles land in gitignored `tests/data/`.
+  No fixture URL, checksum or credential is committed to the packaging inputs.
+
+History handoff (not actioned by the packaging worker):
+
+- The fixture binaries are already tracked in the git history from the
+  baseline corpus commit. Removing them from history, rewriting history, or
+  redistributing a snapshot that contains them is a main-Agent/CEO decision.
+  This worker does not rewrite history, does not push, and does not
+  force-push.
+- A public Alpha or stable release must not ship the unresolved-data fixtures
+  until redistribution rights are confirmed or the fixtures are replaced by
+  explicitly open, self-generated, or licensed samples.
 - `logs/`, `.pytest_cache/`, `__pycache__/`, `*.egg-info/`, `build/`, `dist/`,
   `*.partial` files.
 - No Agilent proprietary DLL, SDK, executable, or vendor binary blob is
@@ -128,7 +171,7 @@ This is a development snapshot, not a published release.
 - Console entry point: `agilent-raw --help` exits 0;
   `python -m agilent_raw --help` exits 0; `agilent-raw formats` lists the seven
   registered formats (`mzml`, `ms1`, `ms2`, `mgf`, `msp`, `csv`, `abf`).
-- `tests/test_packaging.py`: 19 passed (static packaging/metadata/manifest
+- `tests/test_packaging.py`: 21 passed (static packaging/metadata/manifest
   checks; does not build artifacts itself).
 - sdist/wheel contents check: wheel contains the `agilent_raw` package, the
   `agilent-raw` console script and `LICENSE` / `NOTICE.md` under
@@ -137,17 +180,21 @@ This is a development snapshot, not a published release.
   `tests/data/`, fixture binary payload, cache or generated egg-info metadata
   appears in either artifact.
 - Full suite snapshot (`pytest tests/ -q -m "not external and not slow"`):
-  recorded in section 8; the tree is under parallel development and the failing
-  set moves between runs.
+  **not all green** in this parallel-development snapshot; counts and the
+  failing set move between runs. Current open rows, owners and evidence are in
+  `docs/BLOCKERS.md`, and the latest captured full-suite log is referenced from
+  `docs/CEO_ACCEPTANCE.md`. This release note does not pin a disputed total.
 
 ## 8. Release status and boundaries
 
 - Version `0.1.0` (**Alpha development snapshot**). This is not a stable or
-  published release: no tag, GitHub release, or PyPI upload exists.
+  published release: no tag, GitHub release, or PyPI upload exists. The
+  unresolved fixture-data authorization (B34) independently blocks any claim
+  of a redistributable stable release.
 - Suite status at snapshot time: the routine test run is **not all green**.
-  The remaining failures are tracked as open decoder / red-team / documentation
-  blockers in `docs/BLOCKERS.md` and are not masked as `xfail` where they are
-  plain gaps. Packaging-owned checks (`tests/test_packaging.py`) pass; other
+  Open decoder, writer, red-team, benchmark and legal rows are tracked in
+  `docs/BLOCKERS.md` with owners and evidence; plain gaps are not masked as
+  `xfail`. Packaging-owned checks (`tests/test_packaging.py`) pass; other
   failing modules belong to their respective workers and are not claimed fixed
   here.
 - Packaging boundary verified locally: wheel and sdist build and install in
