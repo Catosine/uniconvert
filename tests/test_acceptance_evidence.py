@@ -110,9 +110,13 @@ def parse_report_counts(text: str) -> dict[str, str] | None:
 
 def assert_counts_equal(reported: dict[str, str], logged: dict[str, str | None]) -> None:
     for key in ("passed", "failed", "skipped"):
-        assert reported[key] == logged[key], (
+        # Successful pytest summaries omit ``0 failed`` (and may omit zero
+        # skips); an absent label is therefore an explicit zero, not missing
+        # evidence.  A missing ``passed`` count is rejected by the caller.
+        logged_value = logged[key] if logged[key] is not None else "0"
+        assert reported[key] == logged_value, (
             f"suite count mismatch for {key}: report={reported[key]} "
-            f"log={logged[key]}"
+            f"log={logged_value}"
         )
 
 
@@ -143,6 +147,10 @@ def test_parser_uses_terminal_summary_not_quoted_earlier_count() -> None:
     assert counts["passed"] == "934"
     assert counts["failed"] == "7"
     assert counts["skipped"] == "5"
+    assert_counts_equal(
+        {"passed": "942", "failed": "0", "skipped": "5"},
+        parse_suite_counts("942 passed, 5 skipped in 70.67s"),
+    )
 
 
 def test_report_count_line_parses_to_tuple() -> None:
