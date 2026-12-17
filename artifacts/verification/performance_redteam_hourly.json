@@ -1,6 +1,6 @@
 {
   "schema": "agilent-raw-bench-redteam-hourly/1",
-  "generated_at": "2026-12-17T21:20:00+08:00",
+  "generated_at": "2026-12-17T20:51:46+08:00",
   "redteam_scope": {
     "role": "independent performance direction-B redteam; separate from the performance implementation agent",
     "repo_root": "<repo-root>",
@@ -499,7 +499,7 @@
   ],
   "fix_round": {
     "round": "D1-D3 repair",
-    "timestamp": "2026-12-17T20:55:00+08:00",
+    "timestamp": "2026-12-17T20:51:46+08:00",
     "changed_files": [
       "benchmarks/bench_decode.py",
       "benchmarks/bench_write.py",
@@ -569,7 +569,7 @@
   },
   "fix_round_2": {
     "round": "O1-O3 repair",
-    "timestamp": "2026-12-17T21:20:00+08:00",
+    "timestamp": "2026-12-17T20:51:46+08:00",
     "changed_files": [
       "benchmarks/bench_decode.py",
       "benchmarks/bench_write.py",

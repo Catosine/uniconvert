@@ -1,6 +1,6 @@
 # 性能方向 B 独立红队 · Hourly 复核（D1–D3、O1–O3 修复轮）
 
-- 首轮红队：2026-12-17 20:32 (+08:00)；D1–D3 修复：20:55；O1–O3 修复：21:20
+- 首轮红队任务记录：2026-12-17 20:32 (+08:00)；两轮修复证据文件最后写入：20:51:45–20:51:46 (+08:00)，集成提交 `f8e40b6`：20:51:52 (+08:00)。早期阶段完成时刻无独立命令日志，不写未经证实的精确时间。
 - 仓库：`uniconvert-public`
 - 角色：独立性能红队；修复轮由实现 owner 在同一分离约束下完成，红队复核修复前后实测。
 - 约束：未修改 `src/`、`remote/`；未 commit；新缺陷普通记录、不标 xfail；不为发布倍率调整结果；不重跑旧 42/57 项套件。
@@ -112,10 +112,10 @@
 
 ```bash
 cd <repo-root>
-PYTHONPATH=src python -m pytest tests/test_performance_fairness.py \
-  -k "normalizes_identity or basis_peak_rates or readback or rss_note or write_rss_source or write_cold" -q
-PYTHONPATH=src python -m pytest tests/test_bench_write_active.py -q
+PYTHONPATH=src python3 -m pytest tests/test_performance_fairness.py tests/test_bench_write_active.py -q
 ```
+
+当前 HEAD `9fa36432d8371f55f9acd6475d8d56620b9725ad` 的留存日志为 `logs/performance_redteam_hourly_20261217.log`：开始 2026-12-17T21:02:57+08:00，结束 21:03:21+08:00，结果 **46 passed / 1 skipped**，退出码 0。探索性探针数值不得脱离本 JSON 的输入、basis 与 provisional 标记引用为发布性能倍率。
 
 ## 剩余观察项（未阻塞，建议跟进）
 
