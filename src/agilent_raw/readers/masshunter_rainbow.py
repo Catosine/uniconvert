@@ -89,9 +89,7 @@ _SECONDS_PER_MINUTE = 60.0
 #: Evidence: tests/fixtures/*/AcqData/*.bin, mirrored by the red-team layout
 #: regressions in ``tests/test_redteam_binary.py``.
 _MSSCAN_MAGIC = 0x0101
-_MSPROFILE_MAGIC = 0x0102
 _MSPEAK_MAGIC = 0x0103
-_MASSCAL_MAGIC = 0x0104
 
 #: Byte offset of the u32 record-start / global-header-size pointer in
 #: ``MSScan.bin`` (rainbow ``read_scan_table`` seeks here).

@@ -37,10 +37,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw.exceptions import (  # noqa: E402
-    DependencyError,
-    FormatError,
-)
+from agilent_raw.exceptions import FormatError  # noqa: E402
 from agilent_raw.readers import masshunter_rainbow as mr  # noqa: E402
 
 FIXTURE_DIR = ROOT / "tests" / "fixtures"
