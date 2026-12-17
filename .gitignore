@@ -16,4 +16,18 @@ dist/
 tests/data/
 artifacts/progress/
 logs/
+
+# B34: unresolved-ownership fixtures and derived signals stay local only.
+# The four <color>.D bundles are fetched on demand via
+# scripts/fetch_rainbow_fixtures.py; only tests/fixtures/README.md is tracked.
+tests/fixtures/*.D/
+# Derived conversion outputs retain raw signal arrays; evidence JSON scalars
+# under artifacts/ may be tracked, signal payloads below must not.
+artifacts/**/*.mzML
+artifacts/**/*.ms1
+artifacts/**/*.ms2
+artifacts/**/*.abf
+artifacts/**/redteam_work/
+# Partial downloads and fetch staging sidecars
+.partial*
 *.partial
