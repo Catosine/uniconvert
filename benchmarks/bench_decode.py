@@ -69,8 +69,19 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC = REPO_ROOT / "src"
 BENCH_DIR = Path(__file__).resolve().parent
 
-#: MS-bearing source file extensions counted toward ``source_bytes``.
-_MS_SUFFIXES = (".ms", ".msprofile.bin", ".mspeak.bin", ".profile.bin", ".peak.bin")
+#: MS-bearing source file **basenames** (case-insensitive) counted toward
+# ``source_bytes``. AcqData binaries are named ``MSProfile.bin`` /
+# ``MSScan.bin`` / ``MSPeak.bin`` / ``MSMassCal.bin`` with no word stem before
+# the extension, so a dotted-suffix ``endswith`` check misses them (audit
+# FF-16); the scan index ``MSScan.bin`` is part of the source accounting.
+_MS_BASENAMES = {
+    "msprofile.bin",
+    "msscan.bin",
+    "mspeak.bin",
+    "msmasscal.bin",
+}
+#: Legacy ChemStation / other dotted-suffix MS payload files.
+_MS_SUFFIXES = (".ms", ".profile.bin", ".peak.bin")
 
 
 def ensure_src_on_path() -> None:
@@ -107,21 +118,89 @@ def environment_info() -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 
 
-def _peak_rss_mb() -> float:
-    """High-water resident set size in megabytes (best available source)."""
+_RSS_NOTE_WHOLE_PROCESS = (
+    "RSS is a whole-process figure: it accumulates the synthetic smoke pass, "
+    "every backend and every repeat in this process, and decoded arrays are "
+    "not released between backends. It cannot be attributed to one backend."
+)
+
+
+def _rss_sample_mb() -> tuple[float, str, str]:
+    """Sample resident set size honestly, reporting where the number comes from.
+
+    Returns ``(mb, source, note)``. ``source`` is one of:
+
+    * ``"peak_rss"`` — a real high-water mark exposed by the platform
+      (``memory_full_info().peak_rss``);
+    * ``"current-rss-sample"`` — instantaneous ``memory_info().rss`` sampled at
+      the end of the pass. The platform exposes no high-water source, so this
+      must **not** be labelled a peak;
+    * ``"ru_maxrss"`` — ``resource`` high-water fallback.
+
+    On platforms without ``peak_rss`` (this Linux checkout), the bench records
+    the instantaneous sample under ``rss_sample_mb`` and flags
+    ``rss_source="current-rss-sample"``; the legacy ``peak_rss_mb`` alias is
+    kept only for backwards compatibility and must not be read as a high-water
+    claim (audit FF-10).
+    """
     if psutil is not None:
         proc = psutil.Process()
         try:
-            return proc.memory_full_info().peak_rss / (1024 * 1024)
+            full = proc.memory_full_info()
+            if hasattr(full, "peak_rss") and full.peak_rss is not None:
+                return full.peak_rss / (1024 * 1024), "peak_rss", _RSS_NOTE_WHOLE_PROCESS
+            return (
+                proc.memory_info().rss / (1024 * 1024),
+                "current-rss-sample",
+                _RSS_NOTE_WHOLE_PROCESS,
+            )
         except AttributeError:
-            return proc.memory_info().rss / (1024 * 1024)
+            return (
+                proc.memory_info().rss / (1024 * 1024),
+                "current-rss-sample",
+                _RSS_NOTE_WHOLE_PROCESS,
+            )
     # Fallback: ru_maxrss. Linux reports KiB, macOS reports bytes.
     import resource
 
     raw = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     if sys.platform == "darwin":
-        return raw / (1024 * 1024)
-    return raw / 1024
+        return raw / (1024 * 1024), "ru_maxrss", _RSS_NOTE_WHOLE_PROCESS
+    return raw / 1024, "ru_maxrss", _RSS_NOTE_WHOLE_PROCESS
+
+
+def _peak_rss_mb() -> float:
+    """Deprecated alias for the RSS sample in megabytes.
+
+    Prefer :func:`_rss_sample_mb`, which also reports whether the number is a
+    real high-water mark or an instantaneous sample.
+    """
+    return _rss_sample_mb()[0]
+
+
+def _try_drop_caches() -> tuple[bool, str]:
+    """Attempt to drop page caches before a cold-cache timing run.
+
+    Returns ``(invalidated, note)``. Requires root write access to
+    ``/proc/sys/vm/drop_caches``. Without that the bench must record the run
+    as warm/unsupported instead of echoing a ``cold`` label over a warm-cache
+    timing (audit FF-04).
+    """
+    drop_caches = Path("/proc/sys/vm/drop_caches")
+    if sys.platform != "linux":
+        return False, f"cold-cache drop_caches unsupported on {sys.platform}"
+    if not drop_caches.exists():
+        return False, "/proc/sys/vm/drop_caches not present"
+    if os.geteuid() != 0 or not os.access(drop_caches, os.W_OK):
+        return False, (
+            "not root and /proc/sys/vm/drop_caches is not writable; page "
+            "caches were NOT dropped, so this is a warm-cache pass."
+        )
+    try:
+        drop_caches.write_text("3\n")
+        return True, "page caches dropped via /proc/sys/vm/drop_caches (value 3)"
+    except OSError as exc:
+        return False, f"drop_caches write failed: {exc}"
 
 
 def _open_fd_count() -> int:
@@ -252,8 +331,21 @@ class DecodeResult:
     payload_mb_per_s_e2e: Optional[float] = None
     source_mb_per_s_e2e: Optional[float] = None
     peak_basis: str = "raw-pairs"
+    #: Deprecated RSS alias. When ``rss_source != "peak_rss"`` this is an
+    #: instantaneous whole-process sample, not a high-water mark.
     peak_rss_mb: Optional[float] = None
+    #: Honest RSS sample plus its provenance and whole-process attribution note.
+    rss_sample_mb: Optional[float] = None
+    rss_source: Optional[str] = None
+    rss_note: Optional[str] = None
+    #: Which backend actually served the ``agilent`` contract reader. The
+    #: ``auto`` registry may fall back openaraw -> rainbow; recording this
+    #: prevents an agilent-vs-rainbow self-comparison over the same delegate.
+    delegate_backend: Optional[str] = None
     cache: str = "warm"
+    #: ``True`` only when page caches were actually dropped before timing.
+    cold_cache_invalidated: bool = False
+    cache_note: Optional[str] = None
     stage_separable: bool = True
     equivalence: Optional[dict[str, Any]] = None
     runs: list[float] = dataclasses.field(default_factory=list)
@@ -303,20 +395,29 @@ def _derive_rates(
 # --------------------------------------------------------------------------- #
 
 
-def _is_ms_suffix(name: str) -> bool:
-    lower = name.lower()
+def _is_ms_file(path: Path) -> bool:
+    """Match MS-bearing files by basename **or** dotted suffix.
+
+    AcqData binaries (``MSProfile.bin``, ``MSScan.bin``, ...) carry no word
+    stem before the extension, so ``endswith(".msprofile.bin")`` misses them;
+    matching on the lowercased basename fixes the ``source_bytes = 0`` gap
+    (audit FF-16), and the ``MSScan.bin`` scan index is counted too.
+    """
+    lower = path.name.lower()
+    if lower in _MS_BASENAMES:
+        return True
     return lower.endswith(_MS_SUFFIXES)
 
 
 def collect_source_bytes(path: Path) -> tuple[int, dict[str, int]]:
-    """Sum bytes of MS-bearing files; return (total, per-file breakdown)."""
+    """Recursively sum bytes of MS-bearing files; return (total, breakdown)."""
     breakdown: dict[str, int] = {}
     if path.is_file():
-        if _is_ms_suffix(path.name):
+        if _is_ms_file(path):
             breakdown[path.name] = path.stat().st_size
     elif path.is_dir():
         for entry in sorted(path.rglob("*")):
-            if entry.is_file() and _is_ms_suffix(entry.name):
+            if entry.is_file() and _is_ms_file(entry):
                 breakdown[str(entry.relative_to(path))] = entry.stat().st_size
     return sum(breakdown.values()), breakdown
 
@@ -326,20 +427,46 @@ def collect_source_bytes(path: Path) -> tuple[int, dict[str, int]]:
 # --------------------------------------------------------------------------- #
 
 
+def _agilent_delegate(reader: Any) -> str:
+    """Identify the backend actually serving the contract reader.
+
+    The MassHunter composite reader exposes ``backend_name`` once the
+    openaraw -> rainbow fallback has resolved; the legacy ChemStation and
+    auxiliary readers are mapped from their contract ``format_name`` so the
+    bench can detect an agilent-vs-rainbow same-backend self-comparison.
+    """
+    delegate = getattr(reader, "backend_name", None)
+    if delegate:
+        return str(delegate)
+    format_name = str(getattr(getattr(reader, "metadata", None), "format_name", ""))
+    if "chemstation" in format_name:
+        return "chemstation"
+    if "auxiliary" in format_name:
+        return "auxiliary"
+    return "agilent"
+
+
 def _run_agilent(path: Path) -> tuple[list[BenchSpectrum], float, float, bool]:
-    """Run the contract reader; return (summaries, open_s, decode_s, separable)."""
+    """Run the contract reader; return (summaries, open_s, decode_s, separable).
+
+    The delegate backend is mirrored onto every summary's metadata so
+    :func:`run_decode_backend` can record it on the result.
+    """
     ensure_src_on_path()
     from agilent_raw import open_raw  # type: ignore[import-not-found]
 
     open_start = time.perf_counter()
     reader = open_raw(str(path))
     open_s = time.perf_counter() - open_start
+    delegate = _agilent_delegate(reader)
 
     summaries: list[BenchSpectrum] = []
     try:
         decode_start = time.perf_counter()
         for spec in reader.iter_spectra():
             validate_arrays(spec.mz_array, spec.intensity_array, f"scan {spec.index}")
+            meta = dict(spec.metadata)
+            meta["delegate_backend"] = delegate
             summaries.append(
                 BenchSpectrum(
                     scan_id=spec.scan_id,
@@ -351,7 +478,7 @@ def _run_agilent(path: Path) -> tuple[list[BenchSpectrum], float, float, bool]:
                     polarity=spec.polarity,
                     centroid=spec.centroid,
                     precursor_mz=spec.precursor_mz,
-                    metadata=dict(spec.metadata),
+                    metadata=meta,
                 )
             )
         decode_s = time.perf_counter() - decode_start
@@ -366,44 +493,116 @@ def _run_agilent(path: Path) -> tuple[list[BenchSpectrum], float, float, bool]:
     return summaries, open_s, decode_s, True
 
 
+def _rainbow_channel_kind(datafile: Any) -> str:
+    """Classify a rainbow MS file as ``centroid``, ``profile`` or ``grid``.
+
+    Per-scan-axis files (``ProfileDataFile`` / ``CentroidDataFile``) expose
+    ``scan(i)`` / ``mass_labels(i)``; the legacy shared-grid ``DataFile`` falls
+    back to ``ylabels`` plus a ``data[i]`` row.
+    """
+    if not hasattr(datafile, "scan"):
+        return "grid"
+    class_name = type(datafile).__name__
+    if class_name == "CentroidDataFile":
+        return "centroid"
+    if class_name == "ProfileDataFile":
+        return "profile"
+    name = str(getattr(datafile, "name", "")).lower()
+    return "centroid" if "peak" in name else "profile"
+
+
+def _rainbow_scan_pair(datafile: Any, index: int) -> tuple[np.ndarray, np.ndarray]:
+    """Return ``(mz, intensity)`` for one scan, per-scan axis where present."""
+    if hasattr(datafile, "scan"):
+        mz, intensity = datafile.scan(index)
+    else:
+        mz = datafile.ylabels
+        intensity = np.asarray(datafile.data[index])
+    return np.asarray(mz, dtype=np.float64), np.asarray(intensity, dtype=np.float64)
+
+
 def _run_rainbow(path: Path) -> tuple[list[BenchSpectrum], float, float, bool]:
-    """Run rainbow-api. Note: rainbow materialises dense arrays at ``read``;
-    its open and decode stages are **not** separable, so ``open_s`` is reported
-    as the read() call and decode as array extraction only.
+    """Run rainbow-api against the same layout flags the internal adapter uses.
+
+    ``read(path, hrms=True, centroid=True)`` so AcqData profile / centroid
+    channels are parsed; per-scan-axis files are read through ``scan(i)`` (or
+    ``mass_labels(i)``), never through a shared ``ylabels`` that raises on these
+    layouts. The legacy shared-grid ``DataFile`` keeps the binned-nonzero basis.
+
+    Note: rainbow materialises its arrays at ``read``; open and decode stages
+    are **not** separable, so ``open_s`` is the ``read()`` call and decode is
+    array extraction only.
     """
     import rainbow as rb  # type: ignore[import-not-found]
 
     open_start = time.perf_counter()
-    datadir = rb.read(str(path))
+    datadir = rb.read(str(path), hrms=True, centroid=True)
     open_s = time.perf_counter() - open_start
 
+    ms_files = [
+        datafile
+        for datafile in getattr(datadir, "datafiles", []) or []
+        if str(getattr(datafile, "detector", "") or "").upper() == "MS"
+    ]
+    centroid_files = [f for f in ms_files if _rainbow_channel_kind(f) == "centroid"]
+    profile_files = [f for f in ms_files if _rainbow_channel_kind(f) == "profile"]
+    grid_files = [f for f in ms_files if _rainbow_channel_kind(f) == "grid"]
+    # Mirror the adapter channel priority: centroid wins, profile is kept when
+    # no centroid channel decoded, legacy grid files are handled separately.
+    selected = centroid_files or profile_files or grid_files
+
     summaries: list[BenchSpectrum] = []
+    # Per-scan profile/centroid peak lists are raw pairs; only the legacy
+    # shared-grid file bins m/z onto a 1-Da grid and counts nonzero cells.
+    basis = "raw-pairs" if (centroid_files or profile_files) else "binned-grid-nonzero"
     decode_start = time.perf_counter()
-    for datafile in datadir.datafiles:
-        if str(getattr(datafile, "detector", "") or "") != "MS":
-            continue
-        data = np.asarray(datafile.data)
-        xlabels = np.asarray(datafile.xlabels)
-        ylabels = np.asarray(datafile.ylabels)
-        if data.ndim == 1:
-            data = data.reshape(-1, 1)
-        for row_idx in range(data.shape[0]):
-            row = data[row_idx]
-            nz = np.flatnonzero(row)
-            mz = ylabels[nz].astype(np.float64)
-            intensity = row[nz].astype(np.float64)
-            rt_min = float(xlabels[row_idx]) if row_idx < xlabels.shape[0] else np.nan
-            validate_arrays(mz, intensity, f"rainbow scan {row_idx}")
+    global_index = 0
+    for file_index, datafile in enumerate(selected):
+        kind = _rainbow_channel_kind(datafile)
+        xlabels = getattr(datafile, "xlabels", None)
+        try:
+            scan_count = len(xlabels)
+        except TypeError:
+            scan_count = 0
+        native_file = str(getattr(datafile, "name", f"ms-{file_index}"))
+        for scan_index in range(scan_count):
+            mz, intensity = _rainbow_scan_pair(datafile, scan_index)
+            if kind == "grid":
+                row = intensity
+                nz = np.flatnonzero(row)
+                mz = mz[nz]
+                intensity = row[nz]
+            try:
+                rt_min = float(xlabels[scan_index])
+            except (TypeError, ValueError, IndexError):
+                rt_min = float("nan")
+            validate_arrays(mz, intensity, f"rainbow {native_file}:{scan_index}")
             summaries.append(
                 BenchSpectrum(
-                    scan_id=f"rb-{row_idx}",
-                    index=row_idx,
-                    retention_time=rt_min * 60.0,  # rainbow stores minutes
+                    scan_id=f"rb-{native_file}:{scan_index}",
+                    index=global_index,
+                    retention_time=rt_min * 60.0 if np.isfinite(rt_min) else None,
                     mz_array=mz,
                     intensity_array=intensity,
-                    metadata={"backend": "rainbow", "bins_per_da": 1.0},
+                    metadata={
+                        "backend": "rainbow",
+                        "native_file": native_file,
+                        "channel": kind,
+                        "peak_basis": basis,
+                        "bins_per_da": 1.0 if kind == "grid" else None,
+                    },
                 )
             )
+            global_index += 1
+
+    if not summaries:
+        # An MS-bearing bundle that decodes to zero scans is a decode failure,
+        # not an empty-by-design acquisition (audit FF-05).
+        raise BenchmarkIntegrityError(
+            f"rainbow decoded 0 MS scans from {path}; the bundle carries MS "
+            "payloads but no spectra were produced (check hrms/centroid flags "
+            "and the per-scan m/z axis accessor)."
+        )
     decode_s = time.perf_counter() - decode_start
     return summaries, open_s, decode_s, False
 
@@ -436,6 +635,11 @@ def _run_openaraw(path: Path) -> tuple[list[BenchSpectrum], float, float, bool]:
         )
         index += 1
     decode_s = time.perf_counter() - decode_start
+    if not summaries:
+        raise BenchmarkIntegrityError(
+            f"openaraw decoded 0 MS scans from {path}; empty result is a "
+            "decode failure, not an empty acquisition"
+        )
     return summaries, open_s, decode_s, True
 
 
@@ -462,6 +666,24 @@ def run_decode_backend(
         )
 
     source_bytes, _ = collect_source_bytes(path)
+
+    # Cold-cache guard (audit FF-04): without a real drop_caches step the run
+    # stays warm. Do not time it under a ``cold`` label; record the cache state
+    # as unsupported/warm and leave all timing metrics null.
+    cold_cache_invalidated = False
+    cache_note: Optional[str] = None
+    effective_cache = cache
+    if cache == "cold":
+        cold_cache_invalidated, cache_note = _try_drop_caches()
+        if not cold_cache_invalidated:
+            effective_cache = "unsupported"
+            return DecodeResult(
+                backend=backend, dataset=dataset, status="blocked",
+                reason=f"cold-cache measurement unavailable: {cache_note}",
+                source_bytes=source_bytes, cache=effective_cache,
+                cold_cache_invalidated=False, cache_note=cache_note,
+            )
+
     last_error: Optional[BaseException] = None
     run_decode_s: list[float] = []
     summaries: list[BenchSpectrum] = []
@@ -477,13 +699,17 @@ def run_decode_backend(
             return DecodeResult(
                 backend=backend, dataset=dataset, status="blocked",
                 reason=f"optional dependency not importable: {exc}",
-                source_bytes=source_bytes, cache=cache, stage_separable=separable,
+                source_bytes=source_bytes, cache=effective_cache,
+                cold_cache_invalidated=cold_cache_invalidated,
+                cache_note=cache_note, stage_separable=separable,
             )
         except BenchmarkIntegrityError as exc:
             return DecodeResult(
                 backend=backend, dataset=dataset, status="error",
                 reason=f"integrity violation: {exc}",
-                source_bytes=source_bytes, cache=cache, stage_separable=separable,
+                source_bytes=source_bytes, cache=effective_cache,
+                cold_cache_invalidated=cold_cache_invalidated,
+                cache_note=cache_note, stage_separable=separable,
             )
         except Exception as exc:  # noqa: BLE001 - benchmark boundary records, not masks
             last_error = exc
@@ -494,16 +720,31 @@ def run_decode_backend(
         status = "blocked" if isinstance(last_error, (RuntimeError, ValueError)) else "error"
         return DecodeResult(
             backend=backend, dataset=dataset, status=status,
-            reason=reason[:500], source_bytes=source_bytes, cache=cache,
+            reason=reason[:500], source_bytes=source_bytes, cache=effective_cache,
+            cold_cache_invalidated=cold_cache_invalidated, cache_note=cache_note,
             stage_separable=separable,
         )
 
     scans = len(summaries)
+    if scans == 0:
+        # An MS-bearing bundle decoded to zero scans is a failure, not an empty
+        # acquisition (audit FF-05).
+        return DecodeResult(
+            backend=backend, dataset=dataset, status="error",
+            reason="decoded 0 MS scans from an MS-bearing bundle; empty result "
+            "is treated as a decode failure",
+            source_bytes=source_bytes, cache=effective_cache,
+            cold_cache_invalidated=cold_cache_invalidated, cache_note=cache_note,
+            stage_separable=separable,
+        )
+
     peaks = sum(_spectrum_peak_count(s) for s in summaries)
     median_decode = float(np.median(run_decode_s)) if run_decode_s else None
     e2e_s = (open_s or 0.0) + (median_decode or 0.0)
     rates = _derive_rates(scans, peaks, source_bytes, median_decode or 0.0, e2e_s)
-    peak_basis = "binned-grid-nonzero" if backend == "rainbow" else "raw-pairs"
+    delegate = summaries[0].metadata.get("delegate_backend")
+    peak_basis = summaries[0].metadata.get("peak_basis", "raw-pairs")
+    rss_mb, rss_source, rss_note = _rss_sample_mb()
     return DecodeResult(
         backend=backend,
         dataset=dataset,
@@ -523,8 +764,14 @@ def run_decode_backend(
         payload_mb_per_s_e2e=rates["payload_mb_per_s_e2e"],
         source_mb_per_s_e2e=rates["source_mb_per_s_e2e"],
         peak_basis=peak_basis,
-        peak_rss_mb=_peak_rss_mb(),
-        cache=cache,
+        peak_rss_mb=rss_mb,
+        rss_sample_mb=rss_mb,
+        rss_source=rss_source,
+        rss_note=rss_note,
+        delegate_backend=delegate,
+        cache=effective_cache,
+        cold_cache_invalidated=cold_cache_invalidated,
+        cache_note=cache_note,
         stage_separable=separable,
         runs=run_decode_s,
     )
@@ -547,6 +794,7 @@ def run_synthetic(runs: int = 1) -> DecodeResult:
     peaks = sum(_spectrum_peak_count(s) for s in summaries)
     median_decode = float(np.median(run_decode_s))
     rates = _derive_rates(scans, peaks, peaks * 16, median_decode, median_decode)
+    rss_mb, rss_source, rss_note = _rss_sample_mb()
     return DecodeResult(
         backend="synthetic-smoke",
         dataset="synthetic",
@@ -566,7 +814,10 @@ def run_synthetic(runs: int = 1) -> DecodeResult:
         payload_mb_per_s_e2e=rates["payload_mb_per_s_e2e"],
         source_mb_per_s_e2e=rates["source_mb_per_s_e2e"],
         peak_basis="raw-pairs",
-        peak_rss_mb=_peak_rss_mb(),
+        peak_rss_mb=rss_mb,
+        rss_sample_mb=rss_mb,
+        rss_source=rss_source,
+        rss_note=rss_note,
         runs=run_decode_s,
         provisional=True,  # synthetic plumbing figure, never a headline number
     )
@@ -645,6 +896,71 @@ def compare_spectra(
 
 
 # --------------------------------------------------------------------------- #
+# Fair-comparability view (no cross-basis multiplier)
+# --------------------------------------------------------------------------- #
+
+
+def comparable_pair(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
+    """Decide whether two real entries may be compared head-to-head.
+
+    Rules (audit FF-02 / FF-07):
+    * both ``ok`` and on the same dataset;
+    * same ``peak_basis`` — raw-pairs vs binned-grid-nonzero peak counts are
+      not the same workload, so no peak-rate or throughput multiplier is
+      published across bases;
+    * the two entries must not delegate to the same backend (an ``agilent``
+      wrapper over the rainbow delegate compared against rainbow itself is a
+      same-backend self-comparison).
+
+    The returned ``e2e_speedup_a_over_b`` / ``peak_rate_ratio`` stay ``None``
+    whenever the pair is not comparable.
+    """
+    pair: dict[str, Any] = {
+        "a": a.get("backend"),
+        "b": b.get("backend"),
+        "status": "not_comparable",
+        "reason": None,
+        "e2e_speedup_a_over_b": None,
+        "peak_rate_ratio": None,
+    }
+    if a.get("status") != "ok" or b.get("status") != "ok":
+        pair["reason"] = "one or both backends did not decode successfully"
+        return pair
+    if a.get("dataset") != b.get("dataset"):
+        pair["reason"] = "datasets differ"
+        return pair
+    if a.get("peak_basis") != b.get("peak_basis"):
+        pair["reason"] = (
+            f"peak basis differs: {a.get('peak_basis')} vs "
+            f"{b.get('peak_basis')}; peak counts and peak rates are not "
+            "comparable across bases"
+        )
+        return pair
+    delegate_a = a.get("delegate_backend")
+    delegate_b = b.get("delegate_backend")
+    if delegate_a and delegate_a == delegate_b:
+        pair["reason"] = (
+            f"both entries delegate to the same backend ({delegate_a}); "
+            "this is a same-backend self-comparison, not a backend race"
+        )
+        return pair
+
+    pair["status"] = "comparable"
+    pair["peak_basis"] = a.get("peak_basis")
+    e2e_a, e2e_b = a.get("e2e_s"), b.get("e2e_s")
+    if e2e_a is not None and e2e_b is not None and e2e_b > 0:
+        pair["e2e_speedup_a_over_b"] = e2e_a / e2e_b
+    peaks_a, peaks_b = a.get("peaks_per_s"), b.get("peaks_per_s")
+    if peaks_a and peaks_b:
+        pair["peak_rate_ratio"] = peaks_a / peaks_b
+    pair["note"] = (
+        "same dataset and peak basis; scan-set parity is still checked "
+        "separately before any pointwise claim"
+    )
+    return pair
+
+
+# --------------------------------------------------------------------------- #
 # Report assembly
 # --------------------------------------------------------------------------- #
 
@@ -666,17 +982,26 @@ def build_report(
             "Same fixture and same machine for every backend in one report.",
             "Decode arrays stay float64; no precision reduction for timing.",
             "Every yielded spectrum is validated and counted; drops are errors.",
-            "rainbow bins m/z to a 1 Da grid by default, so peak counts are not "
-            "pointwise comparable with raw-pair readers; only scan count and RT "
-            "range are cross-checked there.",
+            "Peak bases differ between raw-pair readers and the 1-Da binned "
+            "grid; peak counts and peak rates are never turned into a "
+            "cross-basis multiplier (see comparisons section).",
+            "Each agilent entry records its delegate backend; an agilent "
+            "wrapper over the same delegate is not raced against that delegate.",
+            "RSS is a whole-process sample: see rss_source / rss_note; it is "
+            "only a high-water mark when rss_source == 'peak_rss'.",
+            "source_bytes recursively counts MS payloads and the MSScan.bin "
+            "scan index in AcqData bundles; metadata XML/XSD are excluded.",
             "openaraw results count only samples its wheel can decode; blocked "
             "samples carry the backend reason.",
+            "A requested cold-cache run is recorded unsupported/warm unless "
+            "page caches were actually dropped (cold_cache_invalidated).",
             "Synthetic figures measure harness plumbing only and are flagged "
             "provisional; they must not be quoted as vendor-file throughput.",
         ],
         "synthetic": [],
         "real": [],
         "blocked": [],
+        "comparisons": [],
     }
 
     if include_synthetic:
@@ -696,9 +1021,16 @@ def build_report(
                 # The timed pass releases decoded arrays to bound RSS. Pointwise
                 # equivalence between comparable backends is exercised in the
                 # test suite; here we only record the comparability class.
+                same_basis = [
+                    e["backend"] for e in real_entries
+                    if e.get("status") == "ok"
+                    and e.get("peak_basis") == entry.get("peak_basis")
+                ]
                 entry["equivalence"] = {
                     "status": "not_comparable",
-                    "comparable_with": [] if backend == "rainbow" else "raw-pair readers",
+                    "peak_basis": entry.get("peak_basis"),
+                    "comparable_with": same_basis,
+                    "delegate_backend": entry.get("delegate_backend"),
                     "detail": "arrays are released after the timed pass; see "
                     "tests/test_benchmarks.py for pointwise equivalence checks.",
                 }
@@ -707,6 +1039,11 @@ def build_report(
                     {"backend": backend, "dataset": dataset, "reason": result.reason}
                 )
         report["real"] = real_entries
+        report["comparisons"] = [
+            comparable_pair(real_entries[i], real_entries[j])
+            for i in range(len(real_entries))
+            for j in range(i + 1, len(real_entries))
+        ]
     elif fixture is not None:
         report["real"].append(
             {"backend": "all", "dataset": str(fixture), "status": "blocked",
