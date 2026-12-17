@@ -67,6 +67,9 @@ _CHARGE_STATE = ("MS:1000041", "charge state")
 _NO_COMBINATION = ("MS:1000795", "no combination")
 _DISSOCIATION_METHOD = ("MS:1000044", "dissociation method")
 _COLLISION_ENERGY = ("MS:1000045", "collision energy")
+_ISOLATION_TARGET = ("MS:1000827", "isolation window target m/z")
+_ISOLATION_LOWER = ("MS:1000828", "isolation window lower offset")
+_ISOLATION_UPPER = ("MS:1000829", "isolation window upper offset")
 _MZ_ARRAY = ("MS:1000514", "m/z array")
 _INTENSITY_ARRAY = ("MS:1000515", "intensity array")
 _CONVERSION_TO_MZML = ("MS:1000544", "Conversion to mzML")
@@ -419,6 +422,50 @@ class _MzmlWriter:
         ]
         return "".join(lines)
 
+    def _isolation_block(
+        self, spectrum: Any, precursor_meta: Mapping[Any, Any]
+    ) -> str:
+        """Render a complete decoded isolation window without guessing offsets."""
+        names = (
+            "isolation_target_mz",
+            "isolation_lower_offset",
+            "isolation_upper_offset",
+        )
+        values: dict[str, float | None] = {}
+        for name in names:
+            value = getattr(spectrum, name, None)
+            if value is None:
+                value = precursor_meta.get(name)
+            values[name] = _coerce_optional_float(
+                value, name, non_negative=True
+            )
+        if all(values[name] is None for name in names):
+            return ""
+        if any(values[name] is None for name in names):
+            raise FormatError(
+                "mzML isolationWindow requires target, lower offset and upper "
+                "offset together; an isolation width alone is not expanded"
+            )
+        return (
+            "          <isolationWindow>\n"
+            + self._cvparam(
+                _ISOLATION_TARGET,
+                _fmt_float(values["isolation_target_mz"]),
+                unit=_UNIT_MZ,
+            )
+            + self._cvparam(
+                _ISOLATION_LOWER,
+                _fmt_float(values["isolation_lower_offset"]),
+                unit=_UNIT_MZ,
+            )
+            + self._cvparam(
+                _ISOLATION_UPPER,
+                _fmt_float(values["isolation_upper_offset"]),
+                unit=_UNIT_MZ,
+            )
+            + "          </isolationWindow>\n"
+        )
+
     def _activation_block(
         self, spectrum: Any, precursor_meta: Mapping[Any, Any]
     ) -> str:
@@ -433,6 +480,8 @@ class _MzmlWriter:
         lines.append(self._cvparam(_DISSOCIATION_METHOD, ""))
 
         activation = precursor_meta.get("activation")
+        if activation is None:
+            activation = getattr(spectrum, "activation_method", None)
         if activation is None:
             activation = _spectrum_meta(spectrum, "activation")
         if isinstance(activation, str) and activation:
@@ -454,6 +503,8 @@ class _MzmlWriter:
             first = energies[0]
             if isinstance(first, Mapping):
                 energy = first.get("value", energy)
+        if energy is None:
+            energy = getattr(spectrum, "collision_energy", None)
         if energy is None:
             energy = _spectrum_meta(spectrum, "collision_energy")
         energy_number: float | None = None
@@ -511,6 +562,12 @@ class _MzmlWriter:
         precursor_charge = _coerce_optional_int(
             getattr(spectrum, "precursor_charge", None), "precursor_charge"
         )
+        if ms_level >= 2 and precursor_mz is None:
+            raise FormatError(
+                f"MS{ms_level} spectrum {getattr(spectrum, 'scan_id', '<unknown>')!r} "
+                "has no precursor m/z; refusing to serialize an MSn spectrum "
+                "without precursor identity"
+            )
 
         index = getattr(spectrum, "index", None)
         if index is None:
@@ -593,7 +650,8 @@ class _MzmlWriter:
             precursor_block = (
                 "      <precursorList count=\"1\">\n"
                 "        <precursor>\n"
-                "          <selectedIonList count=\"1\">\n"
+                + self._isolation_block(spectrum, precursor_meta)
+                + "          <selectedIonList count=\"1\">\n"
                 "            <selectedIon>\n"
                 + self._cvparam(
                     _SELECTED_ION_MZ,

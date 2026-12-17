@@ -34,6 +34,14 @@
       "directory": "orange.D",
       "family": "chemstation",
       "note": "LC/MSD full-scan ChemStation .MS; ELSD channel ADC1A.CH alongside.",
+      "ms_semantics": {
+        "ms_levels": {"1": 469},
+        "precursor_mz_scans": 0,
+        "precursor_charge_scans": 0,
+        "isolation_window_scans": 0,
+        "collision_energy_scans": 0,
+        "evidence_scope": "Observed through the pinned rainbow reader; MS1 acquisition, not fragmentation MS/MS."
+      },
       "default": true,
       "roundtrip": true,
       "bundle_reference": {
@@ -826,6 +834,14 @@
       "directory": "amber.D",
       "family": "masshunter_acqdata",
       "note": "500-scan m/z-windowed slice of a real Q-TOF acquisition; see scripts/make_amber_fixture.py upstream.",
+      "ms_semantics": {
+        "ms_levels": {"1": 500},
+        "precursor_mz_scans": 0,
+        "precursor_charge_scans": 0,
+        "isolation_window_scans": 0,
+        "collision_energy_scans": 0,
+        "evidence_scope": "Observed through the pinned rainbow reader; no validated precursor fields."
+      },
       "default": true,
       "roundtrip": true,
       "bundle_reference": {
@@ -1051,6 +1067,14 @@
       "directory": "silver.D",
       "family": "masshunter_acqdata",
       "note": "Agilent 8900 ICP-MS, two monitored m/z channels; uncompressed profile.",
+      "ms_semantics": {
+        "ms_levels": {"2": 1861},
+        "precursor_mz_scans": 0,
+        "precursor_charge_scans": 0,
+        "isolation_window_scans": 0,
+        "collision_energy_scans": 0,
+        "evidence_scope": "Vendor MSLevel=2 monitoring only; not fragmentation MS/MS and not precursor-bearing evidence."
+      },
       "default": true,
       "roundtrip": false,
       "bundle_reference": {

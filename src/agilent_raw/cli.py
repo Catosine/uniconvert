@@ -337,6 +337,41 @@ def cmd_info(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
             f"scan count: {scan_count if scan_count is not None else 'unknown'}\n"
         )
 
+        iter_spectra = getattr(reader, "iter_spectra", None)
+        if callable(iter_spectra):
+            ms_levels: dict[int, int] = {}
+            precursor_scans = 0
+            isolation_scans = 0
+            collision_scans = 0
+            for spectrum in iter_spectra():
+                level = getattr(spectrum, "ms_level", 1)
+                ms_levels[level] = ms_levels.get(level, 0) + 1
+                if getattr(spectrum, "precursor_mz", None) is not None:
+                    precursor_scans += 1
+                spectrum_metadata = getattr(spectrum, "metadata", None) or {}
+                precursor_metadata = spectrum_metadata.get("precursor") or {}
+                if (
+                    getattr(spectrum, "isolation_target_mz", None) is not None
+                    or precursor_metadata.get("isolation_target_mz") is not None
+                    or precursor_metadata.get("isolation_width") is not None
+                ):
+                    isolation_scans += 1
+                if (
+                    getattr(spectrum, "collision_energy", None) is not None
+                    or spectrum_metadata.get("collision_energy") is not None
+                    or precursor_metadata.get("collision_energy") is not None
+                ):
+                    collision_scans += 1
+            distribution = ", ".join(
+                f"MS{level}={count}" for level, count in sorted(ms_levels.items())
+            )
+            out.write(f"ms levels: {distribution or 'none'}\n")
+            out.write(f"precursor-bearing scans: {precursor_scans}\n")
+            out.write(f"isolation-window scans: {isolation_scans}\n")
+            out.write(f"collision-energy scans: {collision_scans}\n")
+        else:
+            out.write("ms levels / precursor summary: unavailable\n")
+
         channels = list(reader.iter_chromatograms())
         if channels:
             kinds = ", ".join(sorted({ch.kind for ch in channels}))

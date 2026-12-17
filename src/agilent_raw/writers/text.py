@@ -34,9 +34,10 @@ What it cannot carry, and how this writer degrades it:
   representation is recorded on an ``I Representation`` free-text line
   (``centroid``/``profile``) as an agilent-raw extension. Profile spectra are
   written as plain m/z–intensity rows with no profile-specific encoding.
-* **No scan window, isolation width, activation method, collision energy,
-  ion mobility/CCS, per-peak charge or S/N arrays, and no chromatograms.**
-  These live in :attr:`Spectrum.metadata` and are not translated.
+* **No scan window, ion mobility/CCS, per-peak charge or S/N arrays, and no
+  chromatograms.** MS1/MS2 still do not translate isolation/activation/CE;
+  MGF carries decoded isolation, activation and collision energy through
+  explicitly labelled extension keys. Other native fields remain in metadata.
 * **Retention time unit is not mandated by the format.** The contract model
   stores seconds; this writer labels the line ``RTimeSec`` and writes seconds.
 * **MS2 ``Z`` line.** The spec's second ``Z`` field is the predicted
@@ -59,7 +60,11 @@ What it cannot carry, and how this writer degrades it:
 
 MGF limitations: polarity has no canonical parameter; profile/centroid is not
 expressible; precursor intensity is not on the contract model;
-``RTINSECONDS`` is written in seconds.
+``RTINSECONDS`` is written in seconds. ``COLLISION_ENERGY``, ``ACTIVATION``
+and complete ``ISOLATION_TARGET_MZ`` / ``ISOLATION_LOWER_OFFSET`` /
+``ISOLATION_UPPER_OFFSET`` lines are explicit agilent-raw extension keys for
+MS/MS scans; downstream MGF readers may preserve them as free parameters or
+ignore them, so they are not claimed as a universal MGF standard mapping.
 
 **MSP** follows the NIST spectral-library text convention (``Name:`` /
 ``PrecursorMZ:`` / ``Charge:`` / ``Num Peaks:`` header, peak rows, blank line
@@ -220,6 +225,12 @@ def _collect(spectrum: Any) -> dict[str, Any]:
         "centroid": getattr(spectrum, "centroid", True),
         "precursor_mz": getattr(spectrum, "precursor_mz", None),
         "precursor_charge": getattr(spectrum, "precursor_charge", None),
+        "isolation_target_mz": getattr(spectrum, "isolation_target_mz", None),
+        "isolation_lower_offset": getattr(spectrum, "isolation_lower_offset", None),
+        "isolation_upper_offset": getattr(spectrum, "isolation_upper_offset", None),
+        "isolation_width": getattr(spectrum, "isolation_width", None),
+        "collision_energy": getattr(spectrum, "collision_energy", None),
+        "activation_method": getattr(spectrum, "activation_method", None),
         "metadata": metadata,
     }
 
@@ -445,6 +456,17 @@ def write_ms2(
 # --------------------------------------------------------------------------- #
 
 
+def _mgf_semantic(scan: dict[str, Any], key: str) -> Any:
+    """Read first-class semantics with legacy precursor-metadata fallback."""
+    value = scan.get(key)
+    if value is not None:
+        return value
+    precursor = scan["metadata"].get("precursor")
+    if isinstance(precursor, dict) and precursor.get(key) is not None:
+        return precursor[key]
+    return scan["metadata"].get(key)
+
+
 def _write_mgf_header(handle: Any, metadata: dict[str, Any]) -> None:
     for key, value in metadata.items():
         if value is None:
@@ -500,6 +522,31 @@ def write_mgf(
             charge = _charge_token(scan["precursor_charge"], scan["polarity"])
             if scan["ms_level"] >= 2 and charge is not None:
                 handle.write(f"CHARGE={charge}\n")
+            if scan["ms_level"] >= 2:
+                collision_energy = _mgf_semantic(scan, "collision_energy")
+                if collision_energy is not None:
+                    handle.write(
+                        f"COLLISION_ENERGY={_clean_text(collision_energy)}\n"
+                    )
+                activation = _mgf_semantic(scan, "activation_method")
+                if activation is None:
+                    activation = _mgf_semantic(scan, "activation")
+                if activation is not None:
+                    handle.write(f"ACTIVATION={_clean_text(activation)}\n")
+                isolation_keys = (
+                    "isolation_target_mz",
+                    "isolation_lower_offset",
+                    "isolation_upper_offset",
+                )
+                isolation = {key: _mgf_semantic(scan, key) for key in isolation_keys}
+                if any(value is not None for value in isolation.values()):
+                    if any(value is None for value in isolation.values()):
+                        raise FormatError(
+                            "MGF isolation extension requires target, lower and "
+                            "upper offsets together"
+                        )
+                    for key, value in isolation.items():
+                        handle.write(f"{key.upper()}={_clean_text(value)}\n")
             for row in _peak_rows(scan["mz"], scan["intensity"]):
                 handle.write(row + "\n")
             handle.write("END IONS\n\n")

@@ -86,6 +86,12 @@ class Spectrum:
         centroid: ``True`` for centroid data, ``False`` for profile data.
         precursor_mz: Precursor m/z for MS/MS scans, otherwise ``None``.
         precursor_charge: Precursor charge state for MS/MS scans, otherwise ``None``.
+        isolation_target_mz: Isolation-window target m/z, when explicitly decoded.
+        isolation_lower_offset: Lower isolation offset in m/z units.
+        isolation_upper_offset: Upper isolation offset in m/z units.
+        isolation_width: Native full isolation width; never substituted for offsets.
+        collision_energy: Collision energy in the source-reported units.
+        activation_method: Native activation/dissociation label or PSI-MS accession.
         metadata: Free-form native fields (TIC/BPC, analyzer, MRM channel, ...).
     """
 
@@ -99,6 +105,12 @@ class Spectrum:
     centroid: bool = True
     precursor_mz: float | None = None
     precursor_charge: int | None = None
+    isolation_target_mz: float | None = None
+    isolation_lower_offset: float | None = None
+    isolation_upper_offset: float | None = None
+    isolation_width: float | None = None
+    collision_energy: float | None = None
+    activation_method: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -128,6 +140,22 @@ class Spectrum:
         self.precursor_charge = _check_optional_int(
             self.precursor_charge, "precursor_charge", minimum=1
         )
+        for field_name in (
+            "isolation_target_mz",
+            "isolation_lower_offset",
+            "isolation_upper_offset",
+            "isolation_width",
+            "collision_energy",
+        ):
+            setattr(
+                self,
+                field_name,
+                _check_optional_float(getattr(self, field_name), field_name),
+            )
+        if self.activation_method is not None:
+            if not isinstance(self.activation_method, str) or not self.activation_method.strip():
+                raise FormatError("activation_method must be a non-empty string or None")
+            self.activation_method = self.activation_method.strip()
         self.metadata = _check_dict(self.metadata, "metadata")
 
 

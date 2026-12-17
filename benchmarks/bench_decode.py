@@ -267,6 +267,7 @@ def generate_synthetic(
                 mz_array=mz,
                 intensity_array=intensity,
                 ms_level=2 if i % 7 == 6 else 1,
+                precursor_mz=float(mz[n_peaks // 2]) if i % 7 == 6 else None,
                 polarity="positive",
                 centroid=True,
                 metadata={"synthetic": True, "seed": seed},

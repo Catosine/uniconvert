@@ -5,9 +5,10 @@ the MS2/precursor gap audit, so support claims cannot drift back to
 overstatement. It does not exercise reader/writer behavior, does not
 implement any model extension, and does not hide a failing anchor.
 
-The 9 plain failing anchors live in
+The nine synthetic contract behaviors live in
 `tests/test_ms2_precursor_contract_redteam.py`. This file verifies those
-anchors stay ordinary failures and are not counted in any green-suite claim.
+contracts remain explicit, ordinary tests and are not misrepresented as real
+MS/MS sample validation.
 """
 from __future__ import annotations
 
@@ -160,17 +161,29 @@ def test_silver_entry_never_asserts_precursor_identity() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_contract_file_gap_anchors_are_not_hidden() -> None:
+def test_contract_file_behavior_anchors_are_not_hidden() -> None:
     source = _read(CONTRACT_FILE)
     assert "pytest.mark.xfail" not in source
     assert "pytest.skip" not in source
     assert "skipif" not in source
-    gap_tests = re.findall(r"def\s+(test_gap_\w+)", source)
-    assert len(gap_tests) == 9, f"expected 9 gap anchors, found {len(gap_tests)}"
+    contract_tests = {
+        "test_model_has_first_class_isolation_window",
+        "test_model_has_first_class_collision_energy_and_activation",
+        "test_rainbow_reader_maps_precursor_semantics",
+        "test_openaraw_reader_promotes_isolation_and_collision_energy",
+        "test_isolation_window_is_emitted_in_mzml",
+        "test_ms2_without_precursor_mz_is_rejected_loudly",
+        "test_mgf_carries_isolation_window_and_collision_energy",
+        "test_cli_info_reports_ms_level_and_precursor_summary",
+        "test_manifest_captures_ms_level_and_precursor_reference",
+    }
+    discovered = set(re.findall(r"def\s+(test_\w+)", source))
+    missing = contract_tests - discovered
+    assert not missing, f"missing positive MS2 contracts: {sorted(missing)}"
 
 
-def test_gap_anchor_file_is_not_counted_in_green_suite_claims() -> None:
-    """The 9 failing anchors must not be cited as a passing suite."""
+def test_synthetic_contract_file_is_not_cited_as_real_msms_evidence() -> None:
+    """Synthetic contract tests must not be quoted as real-corpus validation."""
     for doc_name in ("CEO_ACCEPTANCE.md", "OKR.md", "README.md"):
         path = DOCS_DIR / doc_name
         if not path.exists():

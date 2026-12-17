@@ -190,6 +190,19 @@ def _as_positive_float(value: Any) -> float | None:
     return number
 
 
+def _as_charge(value: Any) -> int | None:
+    """Return a positive integral charge magnitude, preserving sign via polarity."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number) or not number.is_integer() or number == 0:
+        return None
+    return abs(int(number))
+
+
 def _as_int_level(value: Any) -> int:
     """Coerce an MS level to a positive integer, defaulting to 1."""
     if value is None:
@@ -681,6 +694,31 @@ class MassHunterRainbowReader(RawReader):
         precursor_mz = _as_positive_float(
             _scan_scalar(scans, "precursor_mz", scan_index)
         )
+        precursor_charge = _as_charge(
+            _scan_scalar(scans, "precursor_charge", scan_index)
+        )
+        if precursor_charge is None:
+            precursor_charge = _as_charge(_scan_scalar(scans, "charge", scan_index))
+        isolation_target_mz = _as_positive_float(
+            _scan_scalar(scans, "isolation_target_mz", scan_index)
+        )
+        isolation_lower_offset = _as_positive_float(
+            _scan_scalar(scans, "isolation_lower_offset", scan_index)
+        )
+        isolation_upper_offset = _as_positive_float(
+            _scan_scalar(scans, "isolation_upper_offset", scan_index)
+        )
+        isolation_width = _as_positive_float(
+            _scan_scalar(scans, "isolation_width", scan_index)
+        )
+        collision_energy = _as_positive_float(
+            _scan_scalar(scans, "collision_energy", scan_index)
+        )
+        activation_method = _scan_scalar(scans, "activation_method", scan_index)
+        if activation_method is None:
+            activation_method = _scan_scalar(scans, "activation", scan_index)
+        if not isinstance(activation_method, str) or not activation_method.strip():
+            activation_method = None
 
         native_file = str(getattr(datafile, "name", f"ms-{file_index}"))
         scan_type = _scan_scalar(scans, "scan_type", scan_index)
@@ -692,9 +730,12 @@ class MassHunterRainbowReader(RawReader):
             "cycle": _scan_scalar(scans, "cycle", scan_index),
             "scan_method": _scan_scalar(scans, "scan_method", scan_index),
             "time_segment": _scan_scalar(scans, "time_segment", scan_index),
-            "collision_energy": _scan_scalar(
-                scans, "collision_energy", scan_index
-            ),
+            "collision_energy": collision_energy,
+            "precursor_charge": precursor_charge,
+            "isolation_target_mz": isolation_target_mz,
+            "isolation_lower_offset": isolation_lower_offset,
+            "isolation_upper_offset": isolation_upper_offset,
+            "isolation_width": isolation_width,
             "mz_range_min": _scan_scalar(scans, "mz_range_min", scan_index),
             "mz_range_max": _scan_scalar(scans, "mz_range_max", scan_index),
             "acquisition_mode": file_meta.get("acquisition_mode"),
@@ -715,7 +756,13 @@ class MassHunterRainbowReader(RawReader):
             polarity=polarity,
             centroid=_classify_centroid(datafile),
             precursor_mz=precursor_mz,
-            precursor_charge=None,
+            precursor_charge=precursor_charge,
+            isolation_target_mz=isolation_target_mz,
+            isolation_lower_offset=isolation_lower_offset,
+            isolation_upper_offset=isolation_upper_offset,
+            isolation_width=isolation_width,
+            collision_energy=collision_energy,
+            activation_method=activation_method,
             metadata=metadata,
         )
 

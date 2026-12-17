@@ -185,6 +185,32 @@ def _precursor_fields(precursor: Any) -> tuple[float | None, int | None, dict[st
     return precursor_mz, precursor_charge, metadata
 
 
+def _precursor_semantics(precursor: Any) -> dict[str, Any]:
+    """Promote explicit precursor semantics without inventing missing offsets."""
+    if not isinstance(precursor, dict):
+        precursor = {}
+    energies = precursor.get("collision_energies")
+    collision_energy = precursor.get("collision_energy")
+    if collision_energy is None and isinstance(energies, list) and energies:
+        first = energies[0]
+        collision_energy = first.get("value") if isinstance(first, dict) else first
+    activation = _first_not_none(
+        precursor.get("activation_method"), precursor.get("activation")
+    )
+    if not isinstance(activation, str) or not activation.strip():
+        activation = None
+    return {
+        "isolation_target_mz": _first_not_none(
+            precursor.get("isolation_target_mz"), precursor.get("target_mz")
+        ),
+        "isolation_lower_offset": precursor.get("isolation_lower_offset"),
+        "isolation_upper_offset": precursor.get("isolation_upper_offset"),
+        "isolation_width": precursor.get("isolation_width"),
+        "collision_energy": collision_energy,
+        "activation_method": activation,
+    }
+
+
 class MassHunterOpenArawReader(RawReader):
     """Context-manager reader for a modern MassHunter ``.d/AcqData`` bundle.
 
@@ -324,6 +350,7 @@ class MassHunterOpenArawReader(RawReader):
         precursor_mz, precursor_charge, precursor_meta = _precursor_fields(
             getattr(record, "precursor", None)
         )
+        precursor_semantics = _precursor_semantics(getattr(record, "precursor", None))
 
         ms_level_raw = getattr(record, "ms_level", 1)
         try:
@@ -377,6 +404,12 @@ class MassHunterOpenArawReader(RawReader):
             centroid=_normalize_centroid(getattr(record, "scan_mode", None)),
             precursor_mz=precursor_mz,
             precursor_charge=precursor_charge,
+            isolation_target_mz=precursor_semantics["isolation_target_mz"],
+            isolation_lower_offset=precursor_semantics["isolation_lower_offset"],
+            isolation_upper_offset=precursor_semantics["isolation_upper_offset"],
+            isolation_width=precursor_semantics["isolation_width"],
+            collision_energy=precursor_semantics["collision_energy"],
+            activation_method=precursor_semantics["activation_method"],
             metadata=metadata,
         )
 
