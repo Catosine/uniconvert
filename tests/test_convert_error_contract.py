@@ -12,10 +12,12 @@ gaps G4 and G7 (see ``docs/RED_TEAM_CORE.md``):
   FormatError` carrying the writer and staged/destination path context,
   instead of leaking a bare :class:`FileNotFoundError` from ``os.replace``;
   the partial stage is removed and the reader closed.
-* **B2** — the ABF report sidecar is staged beside the partial main file and
-  promoted in the same pair as the main ABF; a failed export rolls back and
-  removes any staged or committed sidecar, so no orphan ``.partial.json``
-  survives and the final ``<out>.json`` lands next to the final ABF.
+* **B2/B33** — the ABF report sidecar is committed beside the final ABF; the
+  pipeline hands the writer the final sidecar path so the report JSON and the
+  ABF header comment reference the final ``<out>.json`` rather than a staged
+  ``.partial.json``. A failure rolls back any committed sidecar, so no orphan
+  report survives; a caller-supplied explicit ``sidecar`` option is passed
+  through untouched.
 
 Existing contracts preserved:
 
@@ -162,6 +164,7 @@ def _abf_writer(seen: dict[str, Any], payload: bytes = b"abf-bytes") -> Any:
         seen["sidecar_option"] = options.get("sidecar")
         sidecar = options.get("sidecar")
         if sidecar is not None:
+            Path(sidecar).parent.mkdir(parents=True, exist_ok=True)
             Path(sidecar).write_text(json.dumps({"resampled": True, "lossy": True}))
         return len(seen["items"])
 
@@ -394,11 +397,11 @@ def test_missing_output_directory_keeps_bare_filenotfounderror(
 
 
 # --------------------------------------------------------------------------- #
-# B2: ABF sidecar staged beside the partial and promoted as one pair
+# B2/B33: ABF sidecar references the final file; failure rolls it back
 # --------------------------------------------------------------------------- #
 
 
-def test_abf_sidecar_promoted_beside_final_abf(
+def test_abf_sidecar_receives_final_path_and_lands_beside_abf(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     reader = _FakeReader(
@@ -418,15 +421,13 @@ def test_abf_sidecar_promoted_beside_final_abf(
     assert report["resampled"] is True
     assert reader.closed
     assert result.output_path == destination
-    # The writer was handed the staged sidecar, not a final path.
-    staged_sidecar = seen["sidecar_option"]
-    assert staged_sidecar is not None
-    assert staged_sidecar != sidecar_final
-    assert ".partial" in staged_sidecar.name
+    # The writer is handed the final sidecar path, so the report record and
+    # ABF header comment name the final file, not a staged partial.
+    assert seen["sidecar_option"] == sidecar_final
     assert not _hidden_leftovers(tmp_path), "no staged partial or sidecar residue"
 
 
-def test_abf_writer_failure_removes_staged_sidecar(
+def test_abf_writer_failure_removes_committed_sidecar(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     reader = _FakeReader("fake.d", chroms=[_chrom([0.0, 1.0], [1.0, 2.0])])
@@ -450,7 +451,7 @@ def test_abf_writer_failure_removes_staged_sidecar(
     assert reader.closed
     assert not destination.exists()
     assert not sidecar_final.exists()
-    assert not _hidden_leftovers(tmp_path), "staged sidecar must be cleaned up"
+    assert not _hidden_leftovers(tmp_path), "committed sidecar must be rolled back"
 
 
 def test_abf_missing_staged_file_leaves_no_committed_sidecar(
@@ -468,6 +469,30 @@ def test_abf_missing_staged_file_leaves_no_committed_sidecar(
     assert reader.closed
     assert not destination.exists()
     assert not sidecar_final.exists()
+    assert not _hidden_leftovers(tmp_path)
+
+
+def test_explicit_sidecar_option_is_passed_through(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A caller-supplied ``sidecar`` path is honored; no default JSON appears."""
+    reader = _FakeReader("fake.d", chroms=[_chrom([0.0, 1.0], [1.0, 2.0])])
+    _install_reader(monkeypatch, lambda p, **kw: reader)
+    seen: dict[str, Any] = {}
+    _install_writer(monkeypatch, _abf_writer(seen))
+    destination = tmp_path / "explicit.abf"
+    explicit = tmp_path / "reports" / "trace.json"
+
+    convert_mod.convert(
+        "fake.d",
+        destination,
+        output_format="abf",
+        writer_options={"sidecar": explicit},
+    )
+
+    assert seen["sidecar_option"] == explicit
+    assert explicit.exists()
+    assert not Path(str(destination) + ".json").exists()
     assert not _hidden_leftovers(tmp_path)
 
 
@@ -498,5 +523,6 @@ def test_real_resample_sidecar_lands_next_to_final_abf(
     assert report["resampled"] is True
     assert report["lossy"] is True
     assert report["raw_intensities"] is False
+    assert report["sidecar"] == sidecar.name
     assert report["target_grid"]["num_points"] == 200
     assert not _hidden_leftovers(tmp_path), "no partial residue left behind"
