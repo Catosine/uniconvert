@@ -18,7 +18,7 @@
 | A4 | 目录 / 单文件 / 多文件语义 | 显式 `.ms` 文件 = 单通道；目录 = 目录内全部 `.ms`，每通道独立出 TIC；通道身份写入谱图元数据。 | 1 / 2 / 4 通道夹具均验证（§4、§5） |
 | A5 | GC / LC 计数端序 | LC 读 BE `>I` @0x116；GC 读 LE `<H` @0x142，与 rainbow 参考实现一致。**但现有 GC 夹具两端序取值相同，端序判别缺乏夹具级证据**（G6）。 | 部分验证（§5） |
 | A6 | footer 索引与顺序 | footer 摘要按声明扫描数截断；偏移严格递增、RT/TIC 与段头一致才采信，否则回退顺序走查。orange 的 520 槽位中 469 条有效、51 条零填充占位。 | 已实测验证（§5） |
-| A7 | RT 单位与单调性 | 契约报告**秒**；单调性在**单通道内**成立。当前合并流按通道拼接，跨通道边界 RT 不单调（G2）。 | 已实测验证（§4、G2） |
+| A7 | RT 单位与单调性 | 契约报告**秒**；单调性在**单通道内**成立。合并流按通道拼接，跨通道边界 RT 不单调；不重排不丢弃（G2 已固化）。 | 已实测验证（§4、G2） |
 | A8 | 强度公式 / m/z 网格 | 强度 = `base * 8**power`（power = 编码高 2 位）；m/z = 原始 short / 20（0.05 Da 网格）。三夹具共 44.8 万名义质量 bin，与 rainbow 逐点对比 0 个 >5% 偏差。 | 已实测验证（§2） |
 | A9 | 空 / 截断 / 越界长度 | 空文件、段内截断、pair count 越界均抛 `FormatError`；声明数大于正文不伪造扫描；空 pair 谱图输出空数组；文本魔数拒绝。 | 已实测验证（§6） |
 
@@ -126,29 +126,27 @@ orange 首谱（RT 1.420 s，768 对）在文件中的原始顺序为**高质量
 - 现状：`registry.detect_reader` 已改为目录内存在顶层 `.ms` 时优先返回 `chemstation_ms`；`open_raw(yellow.D)` 实测返回 `ChemStationMSReader`，2616 条可达。
 - 保留要求：回归测试 `test_open_raw_directory_reaches_chemstation_legacy_reader` 钉住该优先级。
 
-### G2 合并流按通道块拼接，跨通道 RT 非单调 —— 待决策
+### G2 合并流按通道块拼接，跨通道 RT 非单调 —— 已按方案 1 固化
 
 - 实测：合并流在第 1307 条处换通道，RT 由 509.63 s 跳回 5.612 s；单通道内 RT 非递减，整段流不单调。
 - 影响：对整流断言“RT 单调”会失败；TIC/BPC 若按整流取基峰也会混入通道边界伪影。
-- 建议（二选一，需显式写明）：
-  1. 保持通道块拼接，文档化“单调性/时间轴判据仅在单通道内成立”，上层按通道分组后再做时序分析；或
-  2. 提供按 RT 交错的合并视图，每条谱图保留通道标签。
+- **决策（方案 1）**：保持通道块拼接，文档化“RT 单调性/时间轴判据仅在单通道内成立”，上层按通道分组后再做时序分析。解码器**不重排、不丢弃**跨通道乱序扫描；通道内非递减，跨通道允许非全局单调。未提供按 RT 交错的合并视图。
 - 不建议把两通道峰表合并到一张共享 m/z 轴（Scan 百级峰 vs SIM 2 离子，采样网格不同）。
 
-### G3 来源通道元数据键不统一 —— 待修复（当前 xfail）
+### G3 来源通道元数据键不统一 —— 已修复
 
-- 现状：ChemStation 解码器写 `metadata["source_file"]`；manifest / `test_real_samples` 选择器按 `native_file` 拆分通道；rainbow 适配层写 `native_file`。选择器在 ChemStation 流上匹配不到，子集为空。
-- 建议：契约统一一个键（建议 `source_file`），另一键作为别名单独输出；测试 `test_source_recording_metadata_key_matches_manifest_selector` 以 xfail 记录该缺口。
+- 原现状：ChemStation 解码器写 `metadata["source_file"]`；manifest / `test_real_samples` 选择器按 `native_file` 拆分通道；rainbow 适配层写 `native_file`。选择器在 ChemStation 流上匹配不到，子集为空。
+- 现状：契约键为 `source_file`，同时输出同义别名 `native_file`，二者值相同；manifest/rainbow 任一选择器均可匹配。原 xfail 测试已转为普通测试，并由 `tests/test_chemstation_semantic_repair.py` 的合成回归覆盖。
 
-### G4 过滤后色谱图未跟随过滤 —— 待明确
+### G4 过滤后色谱图未跟随过滤 —— 已修复
 
-- 实测：`monitoring=True` 只出 1309 条 SIM 谱图，但 `iter_chromatograms` 仍输出未过滤的两条全通道 TIC（1307 / 1309）。
-- 建议：明确语义——色谱图要么跟随当前过滤视图，要么固定返回全通道并在元数据注明“未过滤”；契约测试中 TIC 长度与谱图数的对齐关系需按通道分组判定，不能拿整流扫描数去套每条通道 TIC。
+- 原实测：`monitoring=True` 只出 1309 条 SIM 谱图，但 `iter_chromatograms` 仍输出未过滤的两条全通道 TIC（1307 / 1309）。
+- 现状：TIC 跟随当前过滤视图——只保留通过 `monitoring` / `scan_types` 过滤的段；被过滤整通道的通道不出色谱图；每条 TIC 的点数与该通道保留的扫描数对齐。元数据注明 `filtered` 标志与 `n_points`。
 
-### G5 单通道谱图缺来源通道名 —— 待补齐
+### G5 单通道谱图缺来源通道名 —— 已补齐
 
-- 实测：`main_only` 目录打开与显式单文件打开时，谱图元数据不含 `source_file`；仅多通道时填充。
-- 建议：只要 reader 知道来源文件名就始终填充，便于上层统一按通道归组。
+- 原实测：`main_only` 目录打开与显式单文件打开时，谱图元数据不含 `source_file`；仅多通道时填充。
+- 现状：只要 reader 知道来源文件名就始终填充 `source_file` / `native_file`，显式单文件、`main_only`、多通道三种形态一致。
 
 ### G6 GC 扫描数端序缺乏夹具级判别 —— 证据缺口
 
@@ -164,10 +162,10 @@ orange 首谱（RT 1.420 s，768 对）在文件中的原始顺序为**高质量
 
 - 1 Da 分箱标签与网格原值最大可差 0.2 Da；m/z 断言容差不得小于该偏差（manifest 已用 0.5 Da 并记 `bin_note`）。逐点配对比较应在网格原值上做，不要在名义标签上反查强度。
 
-### G9 partial 走查缺少段头合理性护栏 —— 残余风险
+### G9 partial 走查段头合理性护栏 —— 已硬化
 
-- green partial 走查结果与 rainbow 一致（147,192 条），但顺序走查主要依赖 count 字段；未校验扫描类型码 ∈ {1,3}、RT 合理区间、段长字段一致性。遇到损坏的 partial 文件可能在垃圾对齐上走出大量伪扫描。
-- 建议：在走查中加入段头 sanity 检查（类型码、RT 有限且非负、段长与 count 自洽），连续异常即停止；当前无夹具触发该失败，列为硬化项而非已确认缺陷。
+- 原残余风险：green partial 走查结果与 rainbow 一致（147,192 条），但顺序走查主要依赖 count 字段；未校验扫描类型码 ∈ {1,3}、RT 合理区间、段长字段一致性。遇到损坏的 partial 文件可能在垃圾对齐上走出大量伪扫描。
+- 现状：顺序/partial 走查对每个段头做 sanity 检查——扫描类型码 ∈ {1,3}、RT ∈ [0, 24 h]、段长字段与 pair 计数自洽（`18 + 4n + 10` 字节）；pair 体越界仍按既有边界检查拒绝。首个段即异常抛 `FormatError`；已解出若干好段后遇到异常则停在最后一条好段，不伪造后续扫描。footer 索引路径受摘要交叉校验保护，不走该 sanity 门槛。合成对抗回归见 `tests/test_chemstation_semantic_repair.py`。
 
 ## 8. 新增独立测试
 
@@ -175,7 +173,7 @@ orange 首谱（RT 1.420 s，768 对）在文件中的原始顺序为**高质量
 
 - 合成层：配对随排序一起重排（含同 m/z tie）、8 幂强度表与 m/z 网格边界、空 pair、空文件、段内截断、越界 count、声明数溢出不伪造、文本魔数拒绝、目录全通道保留与三类过滤拆分。
 - 真实夹具：orange 头字段/footer 截断、独立走查配对一致性、升序首峰、rainbow 逐点对比；yellow 双通道保留、过滤拆分、交错非重复判定、按通道 rainbow 逐点对比；目录工厂可达性。
-- 1 条 xfail：G3 元数据键统一（`test_source_recording_metadata_key_matches_manifest_selector`）。
+- G3 元数据键统一已转为普通测试；G3/G4/G5/G9 与生命周期硬化的合成回归见 `tests/test_chemstation_semantic_repair.py`。
 
 运行：
 
