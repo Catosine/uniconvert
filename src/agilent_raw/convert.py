@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator
 
@@ -43,6 +44,25 @@ def _load_writer(module_name: str, function_name: str) -> Callable[..., int]:
     from importlib import import_module
 
     return getattr(import_module(module_name), function_name)
+
+
+def _metadata_mapping(metadata: Any) -> dict[str, Any]:
+    """Project reader run metadata onto the mapping text writers consume.
+
+    Text writers read ``instrument`` / ``instrument_type`` and
+    ``creation_date`` / ``acquisition_time`` from a plain mapping; the
+    contract object exposes them as attributes. A missing instrument stays
+    ``None`` and the writer omits its header line rather than guessing.
+    """
+    if metadata is None:
+        return {}
+    if isinstance(metadata, Mapping):
+        return {k: v for k, v in metadata.items() if v is not None}
+    mapping = {
+        "instrument": getattr(metadata, "instrument", None),
+        "creation_date": getattr(metadata, "acquisition_time", None),
+    }
+    return {k: v for k, v in mapping.items() if v is not None}
 
 
 def _tic_from_spectra(spectra: Iterable[Spectrum]) -> Iterator[Chromatogram]:
@@ -145,9 +165,15 @@ def convert(
                             progress(spectra_written)
                         yield spectrum
 
-                common: dict[str, Any] = {}
                 if canonical == "mzml":
-                    common = {"source": source, "metadata": reader.metadata}
+                    common: dict[str, Any] = {
+                        "source": source, "metadata": reader.metadata,
+                    }
+                else:
+                    # Text writers take a metadata mapping (instrument,
+                    # acquisition time); an absent instrument is left None so
+                    # the writer omits the header line instead of guessing.
+                    common = {"metadata": _metadata_mapping(reader.metadata)}
                 common.update(options)
                 writer(counted(), temporary, **common)
                 if spectra_written == 0:

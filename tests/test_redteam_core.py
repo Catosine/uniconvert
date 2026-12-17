@@ -582,7 +582,11 @@ def test_writer_options_passed_through_overwrite_popped(
         writer_options={"overwrite": True, "precision": 32},
     )
     assert "overwrite" not in seen["options"]
-    assert seen["options"] == {"precision": 32}
+    # Caller options pass through untouched; the pipeline additionally hands
+    # the text writer the projected run-metadata mapping (empty here because
+    # the fake reader exposes no instrument or acquisition time).
+    assert seen["options"]["precision"] == 32
+    assert seen["options"]["metadata"] == {}
 
 
 def test_convert_missing_input_raises(tmp_path: Path) -> None:
@@ -672,14 +676,14 @@ def test_abf_writer_receives_no_spectrum_payloads(
         assert not hasattr(item, "mz_array"), "ABF must never receive m/z spectra"
 
 
-def test_abf_derived_tic_missing_retention_time_raises(
+def test_abf_derived_tic_missing_retention_time_raises_typed_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Gap G4: missing RT in the derived TIC raises a bare ``ValueError``.
+    """Missing RT in the derived TIC must raise a contract ``FormatError``.
 
-    The contract error family is :class:`AgilentRawError`; today this branch
-    leaks a plain ``ValueError``. The test locks the observable exception;
-    the taxonomy fix is tracked in ``docs/RED_TEAM_CORE.md``.
+    The error belongs to the :class:`AgilentRawError` family; on failure the
+    partial stage is cleaned up, no destination is written, and the reader
+    is closed.
     """
     reader = _FakeReader(
         "fake.d",
@@ -688,9 +692,15 @@ def test_abf_derived_tic_missing_retention_time_raises(
     )
     _install_reader(monkeypatch, lambda p, **kw: reader)
     _install_writer(monkeypatch, _recording_writer({}))
+    destination = tmp_path / "out.abf"
 
-    with pytest.raises(ValueError, match="retention time"):
-        convert_mod.convert("fake.d", tmp_path / "out.abf", output_format="abf")
+    with pytest.raises(FormatError, match="retention time") as exc_info:
+        convert_mod.convert("fake.d", destination, output_format="abf")
+
+    assert isinstance(exc_info.value, AgilentRawError)
+    assert reader.closed
+    assert not destination.exists()
+    assert not list(tmp_path.glob(".*.partial"))
 
 
 @pytest.mark.real

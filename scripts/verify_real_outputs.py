@@ -4,14 +4,16 @@
 Scope
 -----
 Real committed fixtures ``orange.D`` / ``copper.D`` / ``gold.D`` /
-``amber.D`` are converted through the project :func:`agilent_raw.convert`
-entry point, then every produced export is read back by **independent**
-parsers that do not reuse the project writers:
+``amber.D`` plus the external ``silver.D`` ICP-MS bundle are converted
+through the project :func:`agilent_raw.convert` entry point, then every
+produced export is read back by **independent** parsers that do not reuse
+the project writers:
 
 * ``mzML`` -- `pyteomics.mzml` pointwise comparison, `pymzml` second
   count / retention-time cross-check.
-* ``MS1`` / ``MS2`` / ``MGF`` / ``MSP`` / ``CSV`` -- explicit line-based
-  or :mod:`csv` parsers implemented in this module.
+* ``MS2`` -- `pyteomics.ms2` independent reader.
+* ``MS1`` / ``MGF`` / ``MSP`` / ``CSV`` -- explicit line-based or
+  :mod:`csv` parsers implemented in this module.
 
 Audit dimensions: spectrum count, peak count, per-scan m/z and intensity
 values, retention time (seconds), and run/per-scan metadata. Manifest
@@ -25,9 +27,17 @@ Rules
   tokens, the count of negative points is reported, and sign alone never
   fails a check. Only non-finite (NaN/Inf) values and mismatched m/z /
   intensity lengths are rejected.
-* **No mock substitute.** A conversion that fails is recorded as a blocker
-  with error type and message; no synthetic spectrum is fabricated to fill
-  a missing export.
+* **Expected format boundary, not engineering failure.** When the MS2
+  writer reasonably rejects an MS1-only input, that is recorded as an
+  ``expected_boundary`` (documented format limit), not a blocker. An
+  unexpected reader/writer/readback failure is still a blocker.
+* **CSV empty-scan sentinel.** An empty spectrum emits one row with empty
+  ``mz`` and ``intensity`` fields; the independent parser recognizes the
+  paired-empty sentinel, keeps the scan identity, and never coerces the
+  empty fields to NaN or drops the row.
+* **No mock substitute.** A conversion that fails unexpectedly is recorded
+  as a blocker with error type and message; no synthetic spectrum is
+  fabricated to fill a missing export.
 * **Yellow Scan/SIM retention.** Interleaved Scan and SIM records are both
   kept; selectors split the two modes without dropping either stream.
 
@@ -65,6 +75,8 @@ SRC_DIR = ROOT / "src"
 FIXTURE_DIR = ROOT / "tests" / "fixtures"
 MANIFEST_PATH = ROOT / "tests" / "golden_manifest.json"
 EVIDENCE_PATH = ROOT / "artifacts" / "verification" / "real_output_evidence.json"
+#: External sample root (silver.D lives outside the committed fixtures).
+EXTERNAL_SAMPLE_DIR = ROOT.parent / "artifacts" / "samples"
 
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
@@ -75,6 +87,7 @@ SCOPE_SAMPLES: list[dict[str, str]] = [
     {"id": "copper-masshunter-centroid", "directory": "copper.D"},
     {"id": "gold-masshunter-centroid", "directory": "gold.D"},
     {"id": "amber-masshunter-profile", "directory": "amber.D"},
+    {"id": "silver-masshunter-icpms", "directory": "silver.D"},
 ]
 
 #: Output formats covered by the audit. ``key`` is the convert() format name;
@@ -82,11 +95,27 @@ SCOPE_SAMPLES: list[dict[str, str]] = [
 FORMATS: list[dict[str, str]] = [
     {"key": "mzml", "ext": "mzML", "label": "mzML", "reader": "mzml"},
     {"key": "ms1", "ext": "ms1", "label": "MS1", "reader": "unified"},
-    {"key": "ms2", "ext": "ms2", "label": "MS2", "reader": "unified"},
+    {"key": "ms2", "ext": "ms2", "label": "MS2", "reader": "ms2_pyteomics"},
     {"key": "mgf", "ext": "mgf", "label": "MGF", "reader": "mgf"},
     {"key": "msp", "ext": "msp", "label": "MSP", "reader": "msp"},
     {"key": "csv", "ext": "csv", "label": "CSV", "reader": "csv"},
 ]
+
+
+def resolve_sample_dir(directory: str) -> tuple[Path | None, str]:
+    """Locate a sample bundle: committed fixture, env root, then external dir."""
+    committed = FIXTURE_DIR / directory
+    if committed.exists():
+        return committed, "committed_fixture"
+    env_root = os.environ.get("AGILENT_RAW_SAMPLE_ROOT")
+    if env_root:
+        env_path = Path(env_root) / directory
+        if env_path.exists():
+            return env_path, "sample_root_env"
+    external = EXTERNAL_SAMPLE_DIR / directory
+    if external.exists():
+        return external, "external_samples"
+    return None, "missing"
 
 #: Roundtrip tolerances for writer output versus reader-produced source.
 #: mzML keeps 64-bit floats; text formats round m/z to 6 decimals and
@@ -222,6 +251,26 @@ def source_summary(spectra: list[Any]) -> dict[str, Any]:
         bool(np.isfinite(s.intensity_array).all()) for s in spectra
     )
     finite_mz = all(bool(np.isfinite(s.mz_array).all()) for s in spectra)
+
+    first_peak: tuple[float, float] | None = None
+    for spectrum in spectra:
+        nz = np.nonzero(spectrum.intensity_array > 0)[0]
+        if nz.size:
+            i = int(nz[0])
+            first_peak = (float(spectrum.mz_array[i]), float(spectrum.intensity_array[i]))
+            break
+    rt_arr = np.asarray([rt for rt in rts if rt is not None])
+    rt_monotonic = bool(np.all(np.diff(rt_arr) >= -1e-9)) if rt_arr.size else True
+
+    negative_peaks: list[dict[str, Any]] = []
+    for scan_index, spectrum in enumerate(spectra):
+        for peak_index in np.nonzero(spectrum.intensity_array < 0)[0]:
+            negative_peaks.append({
+                "scan_index": scan_index,
+                "mz": float(spectrum.mz_array[int(peak_index)]),
+                "intensity": float(spectrum.intensity_array[int(peak_index)]),
+            })
+
     return {
         "scan_count": len(spectra),
         "peak_count": sum(peak_counts),
@@ -233,6 +282,9 @@ def source_summary(spectra: list[Any]) -> dict[str, Any]:
         "tic_max_scan_index": int(np.argmax(tics)) if tics else None,
         "tic_total": sum(tics) if tics else None,
         "negative_intensity_points": negative,
+        "negative_peaks": negative_peaks,
+        "first_nonzero_peak": list(first_peak) if first_peak else None,
+        "rt_monotonic_nondecreasing": rt_monotonic,
         "all_mz_finite": finite_mz,
         "all_intensity_finite": finite_intensity,
         "ms_levels": sorted({int(s.ms_level) for s in spectra}),
@@ -314,6 +366,39 @@ def read_mzml_pymzml(path: Path) -> list[dict[str, Any]]:
             "mz": mz,
             "intensity": intensity,
         })
+    return out
+
+
+def read_ms2_pyteomics(path: Path) -> list[dict[str, Any]]:
+    """Independent MS2 unified-dialect reader via :mod:`pyteomics.ms2`.
+
+    RT and metadata ride in the record ``params`` block; peaks are the
+    ``m/z array`` / ``intensity array`` columns. Negative intensity rows
+    survive intact (e.g. silver ICP-MS baseline -1.0 points).
+    """
+    from pyteomics import ms2
+
+    out: list[dict[str, Any]] = []
+    with ms2.read(str(path)) as records:
+        for rec in records:
+            params = rec.get("params", {}) or {}
+            scan_token = params.get("scan")
+            scan_no: int | None = None
+            if isinstance(scan_token, (tuple, list)) and scan_token:
+                scan_no = int(scan_token[0])
+            elif scan_token is not None:
+                scan_no = int(scan_token)
+            out.append({
+                "scan_id": params.get("ScanId"),
+                "index": (scan_no - 1) if scan_no is not None else len(out),
+                "ms_level": 2,
+                "rt": _finite_float(params.get("RTimeSec")),
+                "polarity": params.get("Polarity", "unknown"),
+                "precursor_mz": None,
+                "precursor_charge": None,
+                "mz": np.asarray(rec.get("m/z array", []), dtype=np.float64),
+                "intensity": np.asarray(rec.get("intensity array", []), dtype=np.float64),
+            })
     return out
 
 
@@ -450,7 +535,7 @@ def read_msp(path: Path) -> list[dict[str, Any]]:
                 if line.startswith("Name:"):
                     cur = {
                         "scan_id": line.split(":", 1)[1].strip(), "scan_no": None,
-                        "ms_level": 1, "rt": None, "polarity": "unknown",
+                        "ms_level": None, "rt": None, "polarity": "unknown",
                         "precursor_mz": None, "precursor_charge": None,
                         "num_peaks": None, "mz": [], "intensity": [],
                     }
@@ -491,30 +576,45 @@ def read_msp(path: Path) -> list[dict[str, Any]]:
 
 
 def read_csv(path: Path) -> list[dict[str, Any]]:
+    """Independent CSV long-format reader.
+
+    An empty spectrum writes one sentinel row whose ``mz`` and
+    ``intensity`` fields are both empty. That row keeps the scan identity
+    but contributes no peak; the empty fields are never coerced to NaN and
+    the row is never dropped. A normal row carries an ``mz, intensity``
+    pair, including negative intensities.
+    """
     groups: dict[str, dict[str, Any]] = {}
     order: list[str] = []
     with path.open(encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
         for row in reader:
-            scan_id = row["scan_id"]
+            scan_id = row["scan_id"].strip() or f"index:{row['index'].strip()}"
             if scan_id not in groups:
-                rt = _finite_float(row["retention_time_sec"])
+                charge_raw = row["precursor_charge"].strip()
                 groups[scan_id] = {
                     "scan_id": scan_id,
                     "index": int(row["index"]),
                     "ms_level": int(row["ms_level"]),
-                    "rt": rt,
+                    "rt": _finite_float(row["retention_time_sec"]),
                     "polarity": row["polarity"] or "unknown",
                     "precursor_mz": _finite_float(row["precursor_mz"]),
-                    "precursor_charge": _charge_token(row["precursor_charge"])
-                    if row["precursor_charge"].strip() else None,
+                    "precursor_charge": _charge_token(charge_raw) if charge_raw else None,
                     "mz": [],
                     "intensity": [],
+                    "sentinel": False,
                 }
                 order.append(scan_id)
             group = groups[scan_id]
-            group["mz"].append(float(row["mz"]))
-            group["intensity"].append(float(row["intensity"]))
+            mz_text = row["mz"].strip()
+            int_text = row["intensity"].strip()
+            if mz_text == "" and int_text == "":
+                # Empty-spectrum sentinel: scan metadata kept, no peak row.
+                group["sentinel"] = True
+                continue
+            group["mz"].append(float(mz_text))
+            group["intensity"].append(float(int_text))
+
     blocks = [groups[key] for key in order]
     for block in blocks:
         block["mz"] = np.asarray(block["mz"], dtype=np.float64)
@@ -524,6 +624,7 @@ def read_csv(path: Path) -> list[dict[str, Any]]:
 
 READERS = {
     "mzml": read_mzml_pyteomics,
+    "ms2_pyteomics": read_ms2_pyteomics,
     "unified": read_unified_text,
     "mgf": read_mgf,
     "msp": read_msp,
@@ -640,9 +741,35 @@ def compare_manifest_reference(
     }
     ref_peak = reference.get("first_scan_nonzero_peak")
     if ref_peak is not None:
+        actual_peak = summary.get("first_nonzero_peak")
+        mz_tol = tol.get("mz_atol_da", 0.5)
+        mz_rtol = tol.get("mz_rtol", 2e-5)
+        peak_match = False
+        if actual_peak is not None:
+            peak_match = math.isclose(actual_peak[0], ref_peak["mz"],
+                                     abs_tol=mz_tol, rel_tol=mz_rtol) and \
+                math.isclose(actual_peak[1], ref_peak["intensity"],
+                             rel_tol=int_rtol)
         checks["first_nonzero_peak"] = {
-            "expected": ref_peak, "present": summary["scan_count"] > 0,
+            "expected": ref_peak, "actual": actual_peak, "match": peak_match,
         }
+    ref_neg = reference.get("negative_peaks")
+    if ref_neg:
+        actual_neg = {(p["scan_index"], round(p["mz"], 6)): p["intensity"]
+                      for p in summary.get("negative_peaks", [])}
+        neg_details: list[dict[str, Any]] = []
+        neg_match = True
+        for entry in ref_neg:
+            key = (entry["scan_index"], round(entry["mz"], 6))
+            actual_intensity = actual_neg.get(key)
+            point_match = actual_intensity is not None and math.isclose(
+                actual_intensity, entry["intensity"], rel_tol=int_rtol, abs_tol=1e-9)
+            neg_details.append({"expected": entry, "actual_intensity": actual_intensity,
+                                "match": point_match})
+            neg_match = neg_match and point_match
+        checks["negative_peaks"] = {"match": neg_match, "details": neg_details}
+
+    checks["rt_monotonic"] = {"match": summary.get("rt_monotonic_nondecreasing", True)}
     checks["all_match"] = all(v["match"] for k, v in checks.items()
                                if isinstance(v, dict) and "match" in v)
     return checks
@@ -732,7 +859,8 @@ def audit_metadata(
     than a numeric mismatch; this audit does not modify writers to fill it.
     """
     checks: dict[str, bool] = {}
-    gaps: list[str] = []
+    gaps: list[dict[str, Any]] = []
+    notes: list[dict[str, Any]] = []
     reader = format_spec["reader"]
 
     if reader == "mzml":
@@ -743,7 +871,12 @@ def audit_metadata(
             if meta.get("instrument_model"):
                 checks["instrument_model"] = meta.get("instrument_model") == source_instrument
             else:
-                gaps.append("instrument_model absent from mzML instrument configuration")
+                gaps.append({
+                    "field": "instrument_model",
+                    "recoverable_from_run_metadata": True,
+                    "action": "small writer fix: emit run instrument into mzML instrument configuration",
+                    "detail": f"reader metadata instrument={source_instrument!r}",
+                })
     elif reader == "unified":
         headers = meta.get("headers", {})
         checks["extractor"] = headers.get("Extractor") == "agilent-raw"
@@ -753,13 +886,51 @@ def audit_metadata(
             if headers.get("InstrumentType"):
                 checks["instrument_type"] = headers.get("InstrumentType") == source_instrument
             else:
-                gaps.append("InstrumentType header absent (text writer did not receive run metadata)")
+                gaps.append({
+                    "field": "InstrumentType",
+                    "recoverable_from_run_metadata": True,
+                    "action": "small writer fix: pass run metadata into text exporters so "
+                               "InstrumentType is emitted",
+                    "detail": f"reader metadata instrument={source_instrument!r}",
+                })
+        else:
+            notes.append({
+                "field": "InstrumentType",
+                "recoverable_from_run_metadata": False,
+                "action": "uncovered metadata: the reader exposes no instrument for this "
+                           "bundle; document, do not block",
+            })
     elif reader == "csv":
         checks["columns"] = meta.get("columns") == _CSV_EXPECTED_COLUMNS
 
     checks["gaps"] = gaps
-    checks["all_match"] = all(checks.values()) if checks else True
+    checks["notes"] = notes
+    booleans = {k: v for k, v in checks.items() if k not in ("gaps", "notes")}
+    checks["all_match"] = all(booleans.values()) and not gaps
     return checks
+
+
+def _classify_conversion_error(exc: Exception) -> dict[str, Any]:
+    """Distinguish a documented format boundary from an unexpected failure.
+
+    The MS2 writer reasonably rejects MS1-only input (``ms_level >= 2``);
+    that is an expected format limit, not an engineering blocker.
+    """
+    message = str(exc)
+    is_boundary = (
+        type(exc).__name__ == "FormatError"
+        and (
+            "ms_level >= 2" in message or "MS/MS" in message
+            or "ms_level == 1" in message or "full-scan" in message
+        )
+    )
+    return {
+        "type": type(exc).__name__,
+        "message": message,
+        "stage": "convert",
+        "traceback": traceback.format_exc(limit=4),
+        "classification": "expected_format_boundary" if is_boundary else "unexpected_failure",
+    }
 
 
 def audit_export(
@@ -783,7 +954,8 @@ def audit_export(
     try:
         from agilent_raw import convert
     except ImportError as exc:  # pragma: no cover - environment dependent
-        result["error"] = {"type": "ImportError", "message": str(exc), "stage": "import"}
+        result["error"] = {"type": "ImportError", "message": str(exc), "stage": "import",
+                           "classification": "unexpected_failure"}
         return result
 
     try:
@@ -791,13 +963,10 @@ def audit_export(
             str(source_path), str(out_path), format_spec["key"],
             writer_options={"overwrite": True},
         )
-    except Exception as exc:  # noqa: BLE001 - blocker boundary
-        result["error"] = {
-            "type": type(exc).__name__,
-            "message": str(exc),
-            "stage": "convert",
-            "traceback": traceback.format_exc(limit=4),
-        }
+    except Exception as exc:  # noqa: BLE001 - boundary vs blocker recorded here
+        result["error"] = _classify_conversion_error(exc)
+        if result["error"]["classification"] == "expected_format_boundary":
+            result["status"] = "boundary"
         return result
 
     if not out_path.exists():
@@ -862,25 +1031,29 @@ def audit_sample(
 ) -> dict[str, Any]:
     sample_id = entry["id"]
     directory = entry["directory"]
-    fixture_path = FIXTURE_DIR / directory
+    fixture_path, resolved_from = resolve_sample_dir(directory)
     sample_result: dict[str, Any] = {
         "directory": directory,
-        "fixture_exists": fixture_path.exists(),
+        "resolved_from": resolved_from,
+        "fixture_exists": fixture_path is not None,
         "reader": {"status": "blocked", "error": None, "spectra": 0},
         "reference": {"available": False, "checks": None},
         "exports": {},
     }
 
-    if not fixture_path.exists():
+    if fixture_path is None:
         sample_result["reader"]["error"] = {
-            "type": "FixtureMissing", "message": f"committed fixture not found: {fixture_path}",
+            "type": "FixtureMissing",
+            "message": f"sample bundle not found in committed fixtures, AGILENT_RAW_SAMPLE_ROOT, "
+                       f"or {EXTERNAL_SAMPLE_DIR}",
             "stage": "locate",
+            "classification": "unexpected_failure",
         }
         for fmt in FORMATS:
             sample_result["exports"][fmt["key"]] = {
                 "format": fmt["label"], "status": "blocked",
-                "error": {"type": "FixtureMissing", "message": "source fixture absent",
-                          "stage": "locate"},
+                "error": {"type": "FixtureMissing", "message": "source bundle absent",
+                          "stage": "locate", "classification": "unexpected_failure"},
             }
         return sample_result
 
@@ -977,6 +1150,7 @@ def run_audit(work_dir: Path | None = None) -> dict[str, Any]:
 
     samples: dict[str, Any] = {}
     blockers: list[dict[str, Any]] = []
+    expected_boundaries: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
     for entry in SCOPE_SAMPLES:
         result = audit_sample(entry, work_dir, manifest)
@@ -985,12 +1159,21 @@ def run_audit(work_dir: Path | None = None) -> dict[str, Any]:
             blockers.append({"sample": entry["id"], "format": "*",
                              **(result["reader"].get("error") or {})})
         for fmt_key, export in result["exports"].items():
-            if export["status"] != "ok":
+            error = export.get("error") or {}
+            if export["status"] == "boundary" or error.get("classification") == "expected_format_boundary":
+                expected_boundaries.append({
+                    "sample": entry["id"], "format": export["format"],
+                    "stage": error.get("stage"),
+                    "error_type": error.get("type"),
+                    "message": error.get("message"),
+                })
+            elif export["status"] != "ok":
                 blockers.append({
                     "sample": entry["id"], "format": export["format"],
-                    "stage": (export.get("error") or {}).get("stage"),
-                    "error_type": (export.get("error") or {}).get("type"),
-                    "message": (export.get("error") or {}).get("message"),
+                    "stage": error.get("stage"),
+                    "error_type": error.get("type"),
+                    "message": error.get("message"),
+                    "classification": error.get("classification", "unexpected_failure"),
                 })
             elif not export.get("readback", {}).get("all_match", True):
                 findings.append({
@@ -1000,14 +1183,18 @@ def run_audit(work_dir: Path | None = None) -> dict[str, Any]:
                     "rt_match": export["readback"].get("rt_match"),
                     "metadata_match": export.get("metadata_checks", {}).get("all_match"),
                     "metadata_gaps": export.get("metadata_checks", {}).get("gaps", []),
+                    "metadata_notes": export.get("metadata_checks", {}).get("notes", []),
                     "mismatches": export["readback"].get("mismatches", [])[:3],
                 })
 
     exports_ok = sum(
         1 for s in samples.values() for e in s["exports"].values() if e["status"] == "ok"
     )
+    exports_boundary = sum(
+        1 for s in samples.values() for e in s["exports"].values() if e["status"] == "boundary"
+    )
     exports_blocked = sum(
-        1 for s in samples.values() for e in s["exports"].values() if e["status"] != "ok"
+        1 for s in samples.values() for e in s["exports"].values() if e["status"] == "blocked"
     )
     all_roundtrips_match = all(
         e.get("readback", {}).get("all_match", True)
@@ -1032,9 +1219,18 @@ def run_audit(work_dir: Path | None = None) -> dict[str, Any]:
                 "is never flagged illegal. Only NaN/Inf values and m/z-intensity "
                 "length mismatches are rejected."
             ),
+            "expected_boundary": (
+                "The MS2 writer reasonably rejecting an MS1-only input is a "
+                "documented format boundary, recorded separately from blockers."
+            ),
             "no_mock": (
-                "Failed conversions are recorded as blockers with error type and "
+                "Unexpected failures are recorded as blockers with error type and "
                 "message; no synthetic/mock spectrum fills a missing real export."
+            ),
+            "csv_sentinel": (
+                "Empty-spectrum CSV rows keep scan metadata with paired-empty "
+                "mz/intensity fields; the parser recognizes the sentinel and "
+                "never coerces empty fields to NaN or drops the row."
             ),
             "yellow": (
                 "Interleaved Scan and SIM records are both retained; selectors "
@@ -1044,10 +1240,12 @@ def run_audit(work_dir: Path | None = None) -> dict[str, Any]:
         "samples": samples,
         "yellow_guard": yellow_guard(manifest),
         "blockers": blockers,
+        "expected_boundaries": expected_boundaries,
         "findings": findings,
         "summary": {
             "samples": len(samples),
             "exports_ok": exports_ok,
+            "exports_boundary": exports_boundary,
             "exports_blocked": exports_blocked,
             "findings": len(findings),
             "all_roundtrips_match": all_roundtrips_match,
@@ -1074,6 +1272,9 @@ def main() -> int:
         print(f"BLOCKER {blocker['sample']} {blocker['format']}: "
               f"{blocker.get('error_type')} @ {blocker.get('stage')}: "
               f"{blocker.get('message')}")
+    for boundary in evidence["expected_boundaries"]:
+        print(f"BOUNDARY {boundary['sample']} {boundary['format']}: "
+              f"{boundary.get('error_type')}: {boundary.get('message')}")
     for finding in evidence["findings"]:
         print(f"FINDING {finding['sample']} {finding['format']}: "
               f"count={finding['count_match']} peaks={finding['peaks_match']} "
