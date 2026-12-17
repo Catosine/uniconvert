@@ -22,10 +22,6 @@ from .exceptions import (
 )
 from .models import Chromatogram, ConversionResult, RunMetadata, Spectrum
 from .registry import open_raw
-# The conversion module itself lazy-loads all writers. Importing this thin
-# function eagerly avoids Python replacing ``agilent_raw.convert`` with the
-# same-named submodule after the first call.
-from .convert import convert
 
 __all__ = [
     # Data model
@@ -46,3 +42,16 @@ __all__ = [
 ]
 
 __version__ = "0.1.0"
+
+
+def convert(*args: Any, **kwargs: Any) -> ConversionResult:
+    """Delegate to the streaming converter while keeping this attribute callable.
+
+    Importing a submodule normally replaces the same-named package attribute.
+    Restore this wrapper after the import so the second and subsequent calls do
+    not accidentally try to call the module object.
+    """
+    from .convert import convert as implementation
+
+    globals()["convert"] = convert
+    return implementation(*args, **kwargs)
