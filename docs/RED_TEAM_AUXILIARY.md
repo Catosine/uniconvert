@@ -100,11 +100,13 @@ to isolate the reader contract. Whether the registry should expose auxiliary
 channels alongside an MS reader is an integrator/registry decision outside this
 reader's scope.
 
-A loose standalone `.ch` file is classified `auxiliary` by the registry, but
-neither the reader constructor nor the rainbow backend decodes a single
-channel outside a bundle. The failure is loud (`UnsupportedFormatError`, an
-`AgilentRawError`), not a silent empty reader; this is pinned by
-`test_standalone_ch_file_fails_loudly_instead_of_empty`.
+A loose standalone `.ch` file is **not** classified `auxiliary`: the auxiliary
+reader decodes channels inside a `.d` bundle only, and neither the reader
+constructor nor the rainbow backend opens a single channel outside a bundle.
+The registry raises `UnsupportedFormatError` (an `AgilentRawError`) in the
+routing layer before any reader is constructed; this is pinned by
+`test_standalone_ch_file_rejected_at_routing_layer` and
+`test_detect_standalone_ch_file_rejected_at_routing`.
 
 ### O2 (coverage limitation) — no real FLD bundle in the corpus
 

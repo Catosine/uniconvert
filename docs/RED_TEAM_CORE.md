@@ -110,20 +110,20 @@ argument 'backend'`。
 **测试现状**：`test_chemstation_reader_post_close_is_not_reusable` 锁定"关闭后不可
 复用"（抛任意 `Exception`）；异常族归属缺口记于此，待实现方统一。
 
-### G3 — 独立 `.ch` 文件路由到 auxiliary reader，但该 reader 只接受目录
+### G3 — 独立 `.ch` 文件：检测层拒绝目录-only reader 的能力不一致（已修复）
 
 **复现**：新建独立 `channel.ch`（非空）。
 
-**实测**：`detect_reader(channel.ch) == "auxiliary"`；随后 `open_raw(channel.ch)` 抛
-`UnsupportedFormatError: not a directory: ...; Agilent auxiliary channels live
-inside a .d directory`。
+**修复后行为**：auxiliary reader 只接受 `.d` 目录，rainbow 后端也不支持包外单通道文件；检测层不再承诺 auxiliary 键，`detect_reader(channel.ch)` 直接抛
+`UnsupportedFormatError: standalone channel file ... is not supported: auxiliary
+chromatography channels (.ch/.uv) live inside an Agilent .d directory`。`open_raw`
+在加载任何 reader 之前抛同一异常，不存在构造后裸 `ValueError`。
 
-**契约要求（二选一）**：auxiliary reader 支持独立 `.ch` 文件；或检测规则不为单
-文件 `.ch` 承诺 auxiliary reader（例如单文件 `.ch` 路由到一个文件型 reader，或在
-检测层拒绝）。当前是注册表承诺与 reader 能力不一致。
-
-**测试现状**：`test_standalone_ch_routes_to_auxiliary_but_reader_requires_directory`
-锁定当前可观察行为（检测 auxiliary、打开拒绝）。
+**测试现状**：`test_standalone_ch_rejected_at_routing_layer`、
+`test_detect_standalone_auxiliary_channel`、`test_detect_case_insensitive_extensions`
+与 `tests/test_registry_real_layouts.py` 中的 `test_standalone_ch_file_rejected_at_routing` /
+`test_open_raw_standalone_ch_never_loads_reader` 锁定该契约。单文件 `.ch` 解码支持
+留待后端（rainbow）出现文件级 API 后再评估。
 
 ### G4 — ABF 派生 TIC 缺 retention time 抛裸 `ValueError`
 

@@ -15,7 +15,10 @@ Container detection (evidence, checked in this order):
   folder with ``Contents.xml``, ``MSScan.bin``, ``MSPeak.bin``, ... — see
   https://github.com/Sigilweaver/OpenARaw/blob/main/docs/docs/format/overview.md
   — routed only when no legacy ``*.ms`` channel sits at the bundle top level.
-* Auxiliary chromatography channels: ``.ch`` binaries (UV / FLD / FID ...).
+* Auxiliary chromatography channels: ``.ch`` binaries (UV / FLD / FID ...)
+  carried inside a ``.d`` directory. A loose standalone ``.ch`` file is not
+  decodable by the auxiliary reader and raises :class:`UnsupportedFormatError`
+  at routing time.
 
 Mixed bundles
 -------------
@@ -92,7 +95,16 @@ def detect_reader(path: str | os.PathLike[str]) -> str:
         if suffix == ".ms":
             return "chemstation_ms"
         if suffix == ".ch":
-            return "auxiliary"
+            # Capability mismatch: the auxiliary reader decodes channels
+            # inside a ``.d`` bundle only; neither it nor the rainbow
+            # backend can open a loose channel file. Raise here in the
+            # routing layer instead of handing the path to a reader that
+            # cannot construct it.
+            raise UnsupportedFormatError(
+                f"standalone channel file {source.name!r} is not supported: "
+                "auxiliary chromatography channels (.ch/.uv) live inside an "
+                "Agilent .d directory; point the reader at the bundle folder."
+            )
         raise UnsupportedFormatError(
             f"Unsupported raw file {source.name!r} (extension {suffix or '<none>'!r})"
         )

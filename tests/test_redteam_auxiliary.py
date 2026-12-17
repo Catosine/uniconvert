@@ -432,20 +432,22 @@ def test_non_directory_path_raises_unsupported_format(tmp_path: Path) -> None:
         aux.AgilentChromatographyReader(file_path)
 
 
-def test_standalone_ch_file_fails_loudly_instead_of_empty() -> None:
-    # The registry routes a loose ``.ch`` to this reader, but neither the reader
-    # constructor nor the rainbow backend can decode a standalone channel
-    # outside a bundle. The failure must stay loud (AgilentRawError family);
-    # it must not surface as an empty reader.
-    from agilent_raw import registry
+def test_standalone_ch_file_rejected_at_routing_layer() -> None:
+    # The auxiliary reader only decodes channels inside a ``.d`` bundle; neither
+    # the reader constructor nor the rainbow backend can open a loose channel
+    # file. Detection must raise UnsupportedFormatError in the routing layer
+    # (AgilentRawError family) instead of mapping the file to ``auxiliary`` and
+    # failing after construction.
+    from agilent_raw import open_raw, registry
 
     loose = REPO_FIXTURES / "orange.D" / "ADC1A.CH"
     if not loose.is_file():
         pytest.skip(f"standalone channel absent: {loose}")
 
-    assert registry.detect_reader(loose) == "auxiliary"
+    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
+        registry.detect_reader(loose)
     with pytest.raises(AgilentRawError):
-        aux.AgilentChromatographyReader(loose)
+        open_raw(loose)
 
 
 def test_non_finite_signal_is_rejected() -> None:

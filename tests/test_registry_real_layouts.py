@@ -113,6 +113,36 @@ def test_auxiliary_only_routes_to_auxiliary(tmp_path: Path) -> None:
     assert detect_reader(bundle) == "auxiliary"
 
 
+def test_standalone_ms_file_routes_to_chemstation(tmp_path: Path) -> None:
+    standalone = tmp_path / "data.ms"
+    standalone.write_bytes(b"\x00\x01")
+    assert detect_reader(standalone) == "chemstation_ms"
+
+
+def test_standalone_ch_file_rejected_at_routing(tmp_path: Path) -> None:
+    # The auxiliary reader supports bundle directories only. A loose .ch is a
+    # capability mismatch: routing raises UnsupportedFormatError before any
+    # reader is constructed, rather than returning a key that cannot open it.
+    standalone = tmp_path / "ADC1A.CH"
+    standalone.write_bytes(b"\x00\x01")
+    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
+        detect_reader(standalone)
+
+
+def test_open_raw_standalone_ch_never_loads_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    standalone = tmp_path / "ADC1A.CH"
+    standalone.write_bytes(b"\x00\x01")
+
+    def boom(_key: str) -> type[RawReader]:
+        pytest.fail("reader loader must not be reached for a loose .ch")
+
+    monkeypatch.setattr("agilent_raw.registry.load_reader_class", boom)
+    with pytest.raises(UnsupportedFormatError, match="standalone channel file"):
+        open_raw(standalone)
+
+
 # --------------------------------------------------------------------------- #
 # Real bundle routing
 # --------------------------------------------------------------------------- #
