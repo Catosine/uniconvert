@@ -4,7 +4,7 @@
   "elapsed_seconds": 66.601,
   "pytest_runs": {
     "default": {
-      "log": "/tmp/real_default.log",
+      "log": "<scratch>/real_default.log",
       "available": true,
       "summary": {
         "passed": 11,
@@ -96,7 +96,7 @@
       ]
     },
     "include_all": {
-      "log": "/tmp/real_all_after.log",
+      "log": "<scratch>/real_all_after.log",
       "available": true,
       "summary": {
         "passed": 15
@@ -191,7 +191,7 @@
       "green-chemstation-multi-ms": {
         "directory": "green.D",
         "within_repo_path": "tests/inputs/green.D",
-        "local_path": "/tmp/agilent-rainbow-verify/tests/inputs/green.D",
+        "local_path": "<rainbow-corpus-root>/green.D",
         "verification": {
           "files_checked": 15,
           "missing": [],
@@ -202,7 +202,7 @@
       "pink-chemstation-uv": {
         "directory": "pink.D",
         "within_repo_path": "tests/inputs/pink.D",
-        "local_path": "/tmp/agilent-rainbow-verify/tests/inputs/pink.D",
+        "local_path": "<rainbow-corpus-root>/pink.D",
         "verification": {
           "files_checked": 7,
           "missing": [],
@@ -213,7 +213,7 @@
       "red-chemstation-uv-cad": {
         "directory": "red.D",
         "within_repo_path": "tests/inputs/red.D",
-        "local_path": "/tmp/agilent-rainbow-verify/tests/inputs/red.D",
+        "local_path": "<rainbow-corpus-root>/red.D",
         "verification": {
           "files_checked": 21,
           "missing": [],
@@ -299,7 +299,7 @@
       "error": {
         "type": "FormatError",
         "message": "Acquisition contains no mass spectra",
-        "traceback": "Traceback (most recent call last):\n  File \"/tmp/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
+        "traceback": "Traceback (most recent call last):\n  File \"<scratch>/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
         "stage": "convert"
       }
     },
@@ -310,7 +310,7 @@
       "error": {
         "type": "FormatError",
         "message": "Acquisition contains no mass spectra",
-        "traceback": "Traceback (most recent call last):\n  File \"/tmp/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
+        "traceback": "Traceback (most recent call last):\n  File \"<scratch>/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
         "stage": "convert"
       }
     },
@@ -321,7 +321,7 @@
       "error": {
         "type": "FormatError",
         "message": "Acquisition contains no mass spectra",
-        "traceback": "Traceback (most recent call last):\n  File \"/tmp/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
+        "traceback": "Traceback (most recent call last):\n  File \"<scratch>/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
         "stage": "convert"
       }
     },
@@ -332,7 +332,7 @@
       "error": {
         "type": "FormatError",
         "message": "Acquisition contains no mass spectra",
-        "traceback": "Traceback (most recent call last):\n  File \"/tmp/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
+        "traceback": "Traceback (most recent call last):\n  File \"<scratch>/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
         "stage": "convert"
       }
     }
@@ -348,12 +348,12 @@
       "pyteomics": "5.0.2",
       "pymzml": "2.6.1",
       "rainbow": "1.10.0",
-      "agilent_raw_source": "/home/user/Doubao/chats/38461044007572994/agilent-raw/src"
+      "agilent_raw_source": "<repo-root>/src"
     },
-    "sample_root": "/tmp/agilent-rainbow-verify/tests/inputs",
+    "sample_root": "<rainbow-corpus-root>",
     "env": {
       "AGILENT_RAW_SAMPLE_INCLUDE_ALL": "1",
-      "AGILENT_RAW_SAMPLE_ROOT": "/tmp/agilent-rainbow-verify/tests/inputs",
+      "AGILENT_RAW_SAMPLE_ROOT": "<rainbow-corpus-root>",
       "AGILENT_RAW_RUN_REAL": null
     }
   },
@@ -376,7 +376,7 @@
       "roundtrip": true,
       "note": "LC/MSD full-scan ChemStation .MS; ELSD channel ADC1A.CH alongside.",
       "resolved_from": "committed_fixture",
-      "expected_path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/orange.D",
+      "expected_path": "<repo-root>/tests/fixtures/orange.D",
       "present": true,
       "channel_files": [
         "ACQ.M/ACQ.MS",
@@ -1088,7 +1088,7 @@
       "roundtrip": false,
       "note": "GC-MS simultaneous Scan/SIM run; FID1A.ch analog channel. AcqData copy is the same scans.",
       "resolved_from": "sample_root",
-      "expected_path": "/tmp/agilent-rainbow-verify/tests/inputs/yellow.D",
+      "expected_path": "<rainbow-corpus-root>/yellow.D",
       "present": true,
       "channel_files": [
         "AcqData-CumulativeAuditTrail.xml",
@@ -1450,7 +1450,7 @@
       "roundtrip": false,
       "note": "Large bundle (~39 MB); four partial MS traces plus DAD1.UV. Excluded from default run.",
       "resolved_from": "sample_root",
-      "expected_path": "/tmp/agilent-rainbow-verify/tests/inputs/green.D",
+      "expected_path": "<rainbow-corpus-root>/green.D",
       "present": true,
       "channel_files": [
         "CSlbk.ini",
@@ -1878,7 +1878,7 @@
       "roundtrip": true,
       "note": "500-scan m/z-windowed slice of a real Q-TOF acquisition; see scripts/make_amber_fixture.py upstream.",
       "resolved_from": "committed_fixture",
-      "expected_path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/amber.D",
+      "expected_path": "<repo-root>/tests/fixtures/amber.D",
       "present": true,
       "channel_files": [
         "AcqData/DefaultMassCal.xml",
@@ -2571,7 +2571,7 @@
       "roundtrip": false,
       "note": "3-scan Q-TOF profile slice, same source acquisition as amber/magenta.",
       "resolved_from": "sample_root",
-      "expected_path": "/tmp/agilent-rainbow-verify/tests/inputs/cyan.D",
+      "expected_path": "<rainbow-corpus-root>/cyan.D",
       "present": true,
       "channel_files": [
         "AcqData/DefaultMassCal.xml",
@@ -2767,7 +2767,7 @@
       "roundtrip": false,
       "note": "3-scan Q-TOF profile slice. OpenARaw rejects its LZF segment.",
       "resolved_from": "sample_root",
-      "expected_path": "/tmp/agilent-rainbow-verify/tests/inputs/magenta.D",
+      "expected_path": "<rainbow-corpus-root>/magenta.D",
       "present": true,
       "channel_files": [
         "AcqData/DefaultMassCal.xml",
@@ -2963,7 +2963,7 @@
       "roundtrip": false,
       "note": "Agilent 8900 ICP-MS, two monitored m/z channels; uncompressed profile.",
       "resolved_from": "sample_root",
-      "expected_path": "/tmp/agilent-rainbow-verify/tests/inputs/silver.D",
+      "expected_path": "<rainbow-corpus-root>/silver.D",
       "present": true,
       "channel_files": [
         "AcqData/MSProfile.bin",
@@ -3202,7 +3202,7 @@
       "roundtrip": false,
       "note": "Centroid (MSPeak.bin) + profile bundle. Reference numbers not captured: blocked on python-lzf.",
       "resolved_from": "committed_fixture",
-      "expected_path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/copper.D",
+      "expected_path": "<repo-root>/tests/fixtures/copper.D",
       "present": true,
       "channel_files": [
         "AcqData/DefaultMassCal.xml",
@@ -3328,7 +3328,7 @@
       "roundtrip": false,
       "note": "Centroid (MSPeak.bin) + profile bundle. Reference numbers not captured: blocked on python-lzf.",
       "resolved_from": "committed_fixture",
-      "expected_path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/gold.D",
+      "expected_path": "<repo-root>/tests/fixtures/gold.D",
       "present": true,
       "channel_files": [
         "AcqData/DefaultMassCal.xml",
@@ -3453,7 +3453,7 @@
       "roundtrip": false,
       "note": "DAD1*.cg/.sp UV bundle; no MS spectrum. Backs chromatogram/UV reader coverage, not MS golden tests.",
       "resolved_from": "sample_root",
-      "expected_path": "/tmp/agilent-rainbow-verify/tests/inputs/bronze.D",
+      "expected_path": "<rainbow-corpus-root>/bronze.D",
       "present": true,
       "channel_files": [
         "AcqData/DAD1.cd",
@@ -5552,7 +5552,7 @@
           "error": {
             "type": "FormatError",
             "message": "Acquisition contains no mass spectra",
-            "traceback": "Traceback (most recent call last):\n  File \"/tmp/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
+            "traceback": "Traceback (most recent call last):\n  File \"<scratch>/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
             "stage": "convert"
           }
         }
@@ -5604,7 +5604,7 @@
       "roundtrip": false,
       "note": "31-version UV bundle; no MS.",
       "resolved_from": "sample_root",
-      "expected_path": "/tmp/agilent-rainbow-verify/tests/inputs/brown.D",
+      "expected_path": "<rainbow-corpus-root>/brown.D",
       "present": true,
       "channel_files": [
         "dad1.uv",
@@ -8035,7 +8035,7 @@
           "error": {
             "type": "FormatError",
             "message": "Acquisition contains no mass spectra",
-            "traceback": "Traceback (most recent call last):\n  File \"/tmp/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
+            "traceback": "Traceback (most recent call last):\n  File \"<scratch>/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
             "stage": "convert"
           }
         }
@@ -8087,7 +8087,7 @@
       "roundtrip": false,
       "note": "131/30-container DAD bundle; no MS.",
       "resolved_from": "sample_root",
-      "expected_path": "/tmp/agilent-rainbow-verify/tests/inputs/pink.D",
+      "expected_path": "<rainbow-corpus-root>/pink.D",
       "present": true,
       "channel_files": [
         "DAD1.uv",
@@ -9375,7 +9375,7 @@
           "error": {
             "type": "FormatError",
             "message": "Acquisition contains no mass spectra",
-            "traceback": "Traceback (most recent call last):\n  File \"/tmp/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
+            "traceback": "Traceback (most recent call last):\n  File \"<scratch>/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
             "stage": "convert"
           }
         }
@@ -9432,7 +9432,7 @@
       "roundtrip": false,
       "note": "DAD spectrum/channels and CAD channel; no MS.",
       "resolved_from": "sample_root",
-      "expected_path": "/tmp/agilent-rainbow-verify/tests/inputs/red.D",
+      "expected_path": "<rainbow-corpus-root>/red.D",
       "present": true,
       "channel_files": [
         "ACQRES.REG",
@@ -10701,7 +10701,7 @@
           "error": {
             "type": "FormatError",
             "message": "Acquisition contains no mass spectra",
-            "traceback": "Traceback (most recent call last):\n  File \"/tmp/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
+            "traceback": "Traceback (most recent call last):\n  File \"<scratch>/audit_all_real.py\", line 210, in audit_export\n    conversion = agilent_raw.convert(str(source_path), str(out_path), fmt_key,\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 180, in convert\n    raise FormatError(\"Acquisition contains no mass spectra\")\nagilent_raw.exceptions.FormatError: Acquisition contains no mass spectra\n",
             "stage": "convert"
           }
         }

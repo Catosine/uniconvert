@@ -15,8 +15,9 @@ owned by the packaging/release worker together with `pyproject.toml`,
 - Source layout: package lives under `src/agilent_raw`; setuptools discovers it
   via `[tool.setuptools.packages.find]`.
 - Python floor: **>=3.10** (core legacy ChemStation self-built decoder, data
-  model, text/mzML/ABF writers, CLI). Linux and macOS only; no Windows-only
-  stdlib module is imported.
+  model, text/mzML/ABF writers, CLI). Linux and macOS are the contract /
+  static-check scope only; no Windows-only stdlib module is imported. macOS has
+  no local runner execution evidence yet (see section 8 and `docs/MACOS_EXECUTION.md`).
 - Runtime core dependency: `numpy>=1.26,<3`.
 - Console script: `agilent-raw = agilent_raw.cli:main`; `python -m agilent_raw`
   works as the module entry point.
@@ -58,12 +59,12 @@ Notes:
   (`prune .research` in `MANIFEST.in`).
 - `tests/data/` — downloaded external acquisitions; gitignored.
 - Fixture binary payloads under `tests/fixtures/` (slices of the public rainbow
-  corpus): kept in git for local/CI runs but stripped from sdist/wheel; only
-  `tests/fixtures/README.md` provenance ships. The rainbow upstream *source
-  code* is LGPL-3.0-or-later, but no separate license grant for the fixture
-  *data* was found; data redistribution permission must not be inferred from
-  the source license. See subsection 4.1 for the provenance audit and opt-in
-  scheme.
+  corpus): gitignored locally, only `tests/fixtures/README.md` provenance is
+  tracked, and every binary is stripped from sdist/wheel. The rainbow upstream
+  *source code* is LGPL-3.0-or-later, but no separate license grant for the
+  fixture *data* was found; data redistribution permission must not be
+  inferred from the source license. See subsection 4.1 for the provenance audit
+  and opt-in scheme.
 
 ### 4.1 Fixture data provenance audit (blocker B34)
 
@@ -97,12 +98,18 @@ Packaging boundary in this tree:
   large-corpus job); downloaded bundles land in gitignored `tests/data/`.
   No fixture URL, checksum or credential is committed to the packaging inputs.
 
-History handoff (not actioned by the packaging worker):
+History and rights status (B34, split):
 
-- The fixture binaries are already tracked in the git history from the
-  baseline corpus commit. Removing them from history, rewriting history, or
-  redistributing a snapshot that contains them is a main-Agent/CEO decision.
-  This worker does not rewrite history, does not push, and does not
+- **Local history hygiene — completed.** The baseline fixture binaries were
+  removed from the rewritten local history; the archive scan covers 449 history
+  object paths with 0 forbidden fixture / derived-signal paths, and the
+  sanitized Notebook carries no embedded real PNG. A fresh clean clone was
+  retested: 928 passed / 0 failed / 19 skipped
+  (`artifacts/verification/public_history_scan.json`,
+  `logs/public_clean_clone_suite.log`).
+- **Redistribution authorization — still open.** No written grant for the
+  fixture measurement data was found, and remote/fork/mirror copies have not
+  been checked (origin has not been pushed). This worker does not push or
   force-push.
 - A public Alpha or stable release must not ship the unresolved-data fixtures
   until redistribution rights are confirmed or the fixtures are replaced by
@@ -179,24 +186,30 @@ This is a development snapshot, not a published release.
   the fixture provenance README. No `.research/`, `artifacts/`, `benchmarks/`,
   `tests/data/`, fixture binary payload, cache or generated egg-info metadata
   appears in either artifact.
-- Full suite snapshot (`pytest tests/ -q -m "not external and not slow"`):
-  **not all green** in this parallel-development snapshot; counts and the
-  failing set move between runs. Current open rows, owners and evidence are in
-  `docs/BLOCKERS.md`, and the latest captured full-suite log is referenced from
-  `docs/CEO_ACCEPTANCE.md`. This release note does not pin a disputed total.
+- Full-suite counts are environment-specific; the two recorded runs are:
+  development checkout with local fixtures — **942 passed / 0 failed / 5
+  skipped** (`logs/acceptance_full_suite_20261217.log`); clean public clone —
+  **928 passed / 0 failed / 19 skipped**
+  (`logs/public_clean_clone_suite.log`). Earlier parallel-development
+  snapshots that recorded failing rows are historical trace only and must not
+  be read as the current result. Current open rows, owners and evidence are in
+  `docs/BLOCKERS.md` and `docs/CEO_ACCEPTANCE.md`.
 
 ## 8. Release status and boundaries
 
 - Version `0.1.0` (**Alpha development snapshot**). This is not a stable or
   published release: no tag, GitHub release, or PyPI upload exists. The
-  unresolved fixture-data authorization (B34) independently blocks any claim
-  of a redistributable stable release.
-- Suite status at snapshot time: the routine test run is **not all green**.
-  Open decoder, writer, red-team, benchmark and legal rows are tracked in
-  `docs/BLOCKERS.md` with owners and evidence; plain gaps are not masked as
-  `xfail`. Packaging-owned checks (`tests/test_packaging.py`) pass; other
-  failing modules belong to their respective workers and are not claimed fixed
-  here.
+  unresolved fixture-data authorization and unchecked remote/fork/mirror
+  copies (the open half of B34) independently block any claim of a
+  redistributable stable release; the local history-hygiene half of B34 is
+  already closed on the evidence listed in section 4.1.
+- Suite status: the recorded development-checkout run is **942 passed / 0
+  failed / 5 skipped**, and the clean public clone is **928 passed / 0 failed /
+  19 skipped**; environment labels are in section 7. Open decoder, writer,
+  red-team, benchmark and legal rows are tracked in `docs/BLOCKERS.md` with
+  owners and evidence; plain gaps are not masked as `xfail`. Packaging-owned
+  checks (`tests/test_packaging.py`) pass; other modules belong to their
+  respective workers and are not claimed fixed here.
 - Packaging boundary verified locally: wheel and sdist build and install in
   isolated environments, the console and module entry points run, and optional
   backends stay out of the core install.

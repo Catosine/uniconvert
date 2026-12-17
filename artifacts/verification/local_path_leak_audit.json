@@ -1,0 +1,3010 @@
+{
+  "schema_version": "agilent-raw-local-path-leak-audit/1",
+  "generated_at": "2026-12-17T20:42:19+0800",
+  "audit_base": {
+    "commit": "9a14151e2257ca1e1c17c35ada54c936294737b8",
+    "scope": "Tracked files at HEAD only; uncommitted working-tree artifacts and other agents' scratch output were excluded."
+  },
+  "summary": {
+    "tracked_files": 143,
+    "files_with_hits": 53,
+    "hits_total": 279,
+    "secret_values_found": 0,
+    "by_category": {
+      "benign_secret_name": 23,
+      "privacy_home_path": 122,
+      "non_reproducible_temp_artifact": 50,
+      "non_reproducible_candidate_root": 34,
+      "benign_platform_metadata": 7,
+      "fixture_metadata_record": 1,
+      "non_reproducible_interpreter": 11,
+      "benign_upstream_url": 1,
+      "privacy_hostname": 1,
+      "synthetic_test_placeholder": 29
+    },
+    "by_severity": {
+      "info": 32,
+      "high": 122,
+      "medium": 85,
+      "low": 40
+    }
+  },
+  "categories": {
+    "privacy_home_path": {
+      "severity": "high",
+      "description": "Absolute /home checkout/workspace path. Reveals the OS username, the internal session/workspace id and the internal project directory name.",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    "privacy_session_id": {
+      "severity": "high",
+      "description": "Bare agent session id or agent-mode workspace reference.",
+      "cleanup": "Drop the session id and the .doubao/agent_mode fallback; resolve any workspace directory exclusively through an environment variable."
+    },
+    "privacy_hostname": {
+      "severity": "medium",
+      "description": "Build/sandbox hostname captured in a committed log.",
+      "cleanup": "Record OS/kernel/generic platform only; redact the sandbox hostname from committed logs."
+    },
+    "non_reproducible_temp_artifact": {
+      "severity": "medium",
+      "description": "A /tmp working script, venv, log, or audit output captured into committed evidence/docs/logs. The path does not exist in a fresh clone and is not reproducible.",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    "non_reproducible_candidate_root": {
+      "severity": "medium",
+      "description": "A /tmp sample-root fallback baked into a script or doc.",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    "non_reproducible_interpreter": {
+      "severity": "low",
+      "description": "Build-machine absolute interpreter prefix.",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    "synthetic_test_placeholder": {
+      "severity": "low",
+      "description": "In-memory fixture path or obviously fake credential URL inside a unit test. Not a real host, user, or secret.",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    "benign_upstream_url": {
+      "severity": "info",
+      "description": "Third-party reference URL or mailman thread; no local path or credential.",
+      "cleanup": "None."
+    },
+    "benign_secret_name": {
+      "severity": "info",
+      "description": "Secret/variable name referenced in CI or docs; no value committed.",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    "benign_platform_metadata": {
+      "severity": "info",
+      "description": "Generic OS/kernel release string without hostname.",
+      "cleanup": "None."
+    },
+    "fixture_metadata_record": {
+      "severity": "info",
+      "description": "Vendor acquisition path / operator recorded as fixture provenance in documentation. Not a build-machine path; redistribution anonymization depends on the fixture data-rights review.",
+      "cleanup": "Keep only if the fixture license permits redistribution; otherwise anonymize the captured sample path/operator with the fixture bundle. No build-machine exposure here."
+    }
+  },
+  "secret_value_hits": [],
+  "findings": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 126,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_URL",
+      "context": "# CORPUS_FIXTURE_URL and CORPUS_FIXTURE_SHA256 come from repository",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 126,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_SHA256",
+      "context": "# CORPUS_FIXTURE_URL and CORPUS_FIXTURE_SHA256 come from repository",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 127,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_DIR",
+      "context": "# secrets; CORPUS_FIXTURE_DIR comes from a repository variable. None",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 131,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_URL",
+      "context": "CORPUS_FIXTURE_URL: ${{ secrets.CORPUS_FIXTURE_URL }}",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 131,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "secrets.CORPUS_FIXTURE_URL",
+      "context": "CORPUS_FIXTURE_URL: ${{ secrets.CORPUS_FIXTURE_URL }}",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 132,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_SHA256",
+      "context": "CORPUS_FIXTURE_SHA256: ${{ secrets.CORPUS_FIXTURE_SHA256 }}",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 132,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "secrets.CORPUS_FIXTURE_SHA",
+      "context": "CORPUS_FIXTURE_SHA256: ${{ secrets.CORPUS_FIXTURE_SHA256 }}",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 133,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_DIR",
+      "context": "CORPUS_FIXTURE_DIR: ${{ vars.CORPUS_FIXTURE_DIR }}",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 133,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_DIR",
+      "context": "CORPUS_FIXTURE_DIR: ${{ vars.CORPUS_FIXTURE_DIR }}",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 136,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_URL",
+      "context": "if [ -z \"${CORPUS_FIXTURE_URL:-}\" ]; then",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 137,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "secrets.CORPUS_FIXTURE_URL",
+      "context": "echo \"::error::Configure secrets.CORPUS_FIXTURE_URL before running this manual job\"",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 141,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_URL",
+      "context": "curl -fL --retry 3 -o tests/data/corpus.bundle \"${CORPUS_FIXTURE_URL}\"",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 142,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_SHA256",
+      "context": "if [ -n \"${CORPUS_FIXTURE_SHA256:-}\" ]; then",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 143,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_SHA256",
+      "context": "echo \"${CORPUS_FIXTURE_SHA256}  tests/data/corpus.bundle\" | sha256sum -c -",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 148,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_DIR",
+      "context": "AGILENT_RAW_TEST_BUNDLE: ${{ vars.CORPUS_FIXTURE_DIR || 'tests/data/corpus.bundle' }}",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": "INTERFACE_CONTRACT.md",
+      "line": 3,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "Repository root: `<repo-root>`",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 7,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/real_default.log",
+      "context": "\"log\": \"<scratch>/real_default.log\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 99,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/real_all_after.log",
+      "context": "\"log\": \"<scratch>/real_all_after.log\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 194,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/green.D",
+      "context": "\"local_path\": \"<rainbow-corpus-root>/green.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 205,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/pink.D",
+      "context": "\"local_path\": \"<rainbow-corpus-root>/pink.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 216,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/red.D",
+      "context": "\"local_path\": \"<rainbow-corpus-root>/red.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 302,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 302,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 302,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/audit_all_real.py\\",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 313,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 313,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 313,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/audit_all_real.py\\",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 324,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 324,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 324,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/audit_all_real.py\\",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 335,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 335,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 335,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/audit_all_real.py\\",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 341,
+      "category": "benign_platform_metadata",
+      "severity": "info",
+      "match": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+      "context": "\"platform\": \"Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35\",",
+      "cleanup": "None."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 351,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src",
+      "context": "\"agilent_raw_source\": \"<repo-root>/src\"",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 353,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "\"sample_root\": \"<rainbow-corpus-root>\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 356,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "\"AGILENT_RAW_SAMPLE_ROOT\": \"<rainbow-corpus-root>\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 379,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/orange.D",
+      "context": "\"expected_path\": \"<repo-root>/tests/fixtures/orange.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 1091,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/yellow.D",
+      "context": "\"expected_path\": \"<rainbow-corpus-root>/yellow.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 1453,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/green.D",
+      "context": "\"expected_path\": \"<rainbow-corpus-root>/green.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 1881,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/amber.D",
+      "context": "\"expected_path\": \"<repo-root>/tests/fixtures/amber.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 2574,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/cyan.D",
+      "context": "\"expected_path\": \"<rainbow-corpus-root>/cyan.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 2770,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/magenta.D",
+      "context": "\"expected_path\": \"<rainbow-corpus-root>/magenta.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 2966,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/silver.D",
+      "context": "\"expected_path\": \"<rainbow-corpus-root>/silver.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 3205,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/copper.D",
+      "context": "\"expected_path\": \"<repo-root>/tests/fixtures/copper.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 3331,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/gold.D",
+      "context": "\"expected_path\": \"<repo-root>/tests/fixtures/gold.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 3456,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/bronze.D",
+      "context": "\"expected_path\": \"<rainbow-corpus-root>/bronze.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 5555,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 5555,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 5555,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/audit_all_real.py\\",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 5607,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/brown.D",
+      "context": "\"expected_path\": \"<rainbow-corpus-root>/brown.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 8038,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 8038,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 8038,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/audit_all_real.py\\",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 8090,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/pink.D",
+      "context": "\"expected_path\": \"<rainbow-corpus-root>/pink.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 9378,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 9378,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 9378,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/audit_all_real.py\\",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 9435,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/red.D",
+      "context": "\"expected_path\": \"<rainbow-corpus-root>/red.D\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 10704,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 10704,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "line": 10704,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/audit_all_real.py\\",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<scratch>/audit_all_real.py\\\", line 210, in audit_export\\n    conversion = agilent_raw.convert(str(source_path), str(out_path)",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/amber_evidence.json",
+      "line": 3,
+      "category": "benign_platform_metadata",
+      "severity": "info",
+      "match": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+      "context": "\"platform\": \"Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35\",",
+      "cleanup": "None."
+    },
+    {
+      "file": "artifacts/verification/bench_orange_20261217.json",
+      "line": 5,
+      "category": "benign_platform_metadata",
+      "severity": "info",
+      "match": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+      "context": "\"platform\": \"Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35\",",
+      "cleanup": "None."
+    },
+    {
+      "file": "artifacts/verification/bench_write_latest.json",
+      "line": 5,
+      "category": "benign_platform_metadata",
+      "severity": "info",
+      "match": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+      "context": "\"platform\": \"Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35\",",
+      "cleanup": "None."
+    },
+    {
+      "file": "artifacts/verification/bench_write_latest.json",
+      "line": 150,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/orange.D",
+      "context": "\"source\": \"<repo-root>/tests/fixtures/orange.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/bench_write_latest.json",
+      "line": 189,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/orange.D",
+      "context": "\"source\": \"<repo-root>/tests/fixtures/orange.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/bench_write_latest.json",
+      "line": 233,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/amber.D",
+      "context": "\"source\": \"<repo-root>/tests/fixtures/amber.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/bench_write_latest.json",
+      "line": 272,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/amber.D",
+      "context": "\"source\": \"<repo-root>/tests/fixtures/amber.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/macos_actions.json",
+      "line": 6,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "\"local_path\": \"<repo-root>\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/macos_actions.json",
+      "line": 17,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "GITHUB_TOKEN",
+      "context": "\"credentials\": \"anonymous; no usable GitHub token. GITHUB_TOKEN environment variable is present but empty.\",",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 4,
+      "category": "benign_platform_metadata",
+      "severity": "info",
+      "match": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+      "context": "\"platform\": \"Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35\",",
+      "cleanup": "None."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 597,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/orange-chemstation-ms.mzML",
+      "context": "\"output\": \"<audit-workdir>/orange-chemstation-ms.mzML\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 644,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/orange-chemstation-ms.ms1",
+      "context": "\"output\": \"<audit-workdir>/orange-chemstation-ms.ms1\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 695,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/scripts/verify_real_outputs.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 695,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 695,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 695,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/text.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 702,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/orange-chemstation-ms.mgf",
+      "context": "\"output\": \"<audit-workdir>/orange-chemstation-ms.mgf\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 740,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/orange-chemstation-ms.msp",
+      "context": "\"output\": \"<audit-workdir>/orange-chemstation-ms.msp\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 775,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/orange-chemstation-ms.csv",
+      "context": "\"output\": \"<audit-workdir>/orange-chemstation-ms.csv\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 872,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/copper-masshunter-centroid.mzML",
+      "context": "\"output\": \"<audit-workdir>/copper-masshunter-centroid.mzML\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 918,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/copper-masshunter-centroid.ms1",
+      "context": "\"output\": \"<audit-workdir>/copper-masshunter-centroid.ms1\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 973,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/scripts/verify_real_outputs.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 973,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 973,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 973,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/text.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 980,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/copper-masshunter-centroid.mgf",
+      "context": "\"output\": \"<audit-workdir>/copper-masshunter-centroid.mgf\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1015,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/copper-masshunter-centroid.msp",
+      "context": "\"output\": \"<audit-workdir>/copper-masshunter-centroid.msp\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1049,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/copper-masshunter-centroid.csv",
+      "context": "\"output\": \"<audit-workdir>/copper-masshunter-centroid.csv\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1145,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/gold-masshunter-centroid.mzML",
+      "context": "\"output\": \"<audit-workdir>/gold-masshunter-centroid.mzML\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1191,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/gold-masshunter-centroid.ms1",
+      "context": "\"output\": \"<audit-workdir>/gold-masshunter-centroid.ms1\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1246,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/scripts/verify_real_outputs.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1246,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1246,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1246,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/text.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1253,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/gold-masshunter-centroid.mgf",
+      "context": "\"output\": \"<audit-workdir>/gold-masshunter-centroid.mgf\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1288,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/gold-masshunter-centroid.msp",
+      "context": "\"output\": \"<audit-workdir>/gold-masshunter-centroid.msp\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1322,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/gold-masshunter-centroid.csv",
+      "context": "\"output\": \"<audit-workdir>/gold-masshunter-centroid.csv\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 1958,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/amber-masshunter-profile.mzML",
+      "context": "\"output\": \"<audit-workdir>/amber-masshunter-profile.mzML\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 2004,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/amber-masshunter-profile.ms1",
+      "context": "\"output\": \"<audit-workdir>/amber-masshunter-profile.ms1\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 2059,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/scripts/verify_real_outputs.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 2059,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 2059,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 2059,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/text.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 2066,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/amber-masshunter-profile.mgf",
+      "context": "\"output\": \"<audit-workdir>/amber-masshunter-profile.mgf\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 2101,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/amber-masshunter-profile.msp",
+      "context": "\"output\": \"<audit-workdir>/amber-masshunter-profile.msp\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 2135,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/amber-masshunter-profile.csv",
+      "context": "\"output\": \"<audit-workdir>/amber-masshunter-profile.csv\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 4180,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/silver-masshunter-icpms.mzML",
+      "context": "\"output\": \"<audit-workdir>/silver-masshunter-icpms.mzML\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 4233,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/scripts/verify_real_outputs.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 4233,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 4233,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 4233,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/text.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_real_outputs.py\\\", line 962, in audit_export\\n    co",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 4240,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/silver-masshunter-icpms.ms2",
+      "context": "\"output\": \"<audit-workdir>/silver-masshunter-icpms.ms2\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 4274,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/silver-masshunter-icpms.mgf",
+      "context": "\"output\": \"<audit-workdir>/silver-masshunter-icpms.mgf\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 4309,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/silver-masshunter-icpms.msp",
+      "context": "\"output\": \"<audit-workdir>/silver-masshunter-icpms.msp\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "line": 4343,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<audit-workdir>/silver-masshunter-icpms.csv",
+      "context": "\"output\": \"<audit-workdir>/silver-masshunter-icpms.csv\",",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 4,
+      "category": "benign_platform_metadata",
+      "severity": "info",
+      "match": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+      "context": "\"platform\": \"Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35\",",
+      "cleanup": "None."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 42,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/amber.D",
+      "context": "\"fixture\": \"<repo-root>/tests/fixtures/amber.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 115,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/scripts/verify_variant_evidence_redteam.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 115,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 115,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 115,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/abf.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 115,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/abf.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 125,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/copper.D",
+      "context": "\"fixture\": \"<repo-root>/tests/fixtures/copper.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 198,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/scripts/verify_variant_evidence_redteam.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 198,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 198,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 198,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/abf.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 198,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/abf.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 208,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/gold.D",
+      "context": "\"fixture\": \"<repo-root>/tests/fixtures/gold.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 300,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/orange.D",
+      "context": "\"fixture\": \"<repo-root>/tests/fixtures/orange.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 374,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/scripts/verify_variant_evidence_redteam.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 374,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/__init__.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 374,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/convert.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 374,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/abf.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 374,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/writers/abf.py",
+      "context": "\"traceback\": \"Traceback (most recent call last):\\n  File \\\"<repo-root>/scripts/verify_variant_evidence_redteam.py\\\", line 525, in check_ab",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 382,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/cyan.D",
+      "context": "\"fixture\": \"<external-samples-root>/cyan.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 474,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/magenta.D",
+      "context": "\"fixture\": \"<external-samples-root>/magenta.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "line": 566,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/silver.D",
+      "context": "\"fixture\": \"<external-samples-root>/silver.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 4,
+      "category": "benign_platform_metadata",
+      "severity": "info",
+      "match": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+      "context": "\"platform\": \"Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35\",",
+      "cleanup": "None."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 14,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "\"<rainbow-corpus-root>\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 15,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures",
+      "context": "\"<repo-root>/tests/fixtures\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 16,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>",
+      "context": "\"<external-samples-root>\"",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 48,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/cyan.D",
+      "context": "\"selected_path\": \"<external-samples-root>/cyan.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 51,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>",
+      "context": "\"root\": \"<external-samples-root>\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 52,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/cyan.D",
+      "context": "\"path\": \"<external-samples-root>/cyan.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 352,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/magenta.D",
+      "context": "\"selected_path\": \"<external-samples-root>/magenta.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 355,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>",
+      "context": "\"root\": \"<external-samples-root>\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 356,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/magenta.D",
+      "context": "\"path\": \"<external-samples-root>/magenta.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 656,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/gold.D",
+      "context": "\"selected_path\": \"<repo-root>/tests/fixtures/gold.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 659,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures",
+      "context": "\"root\": \"<repo-root>/tests/fixtures\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 660,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/gold.D",
+      "context": "\"path\": \"<repo-root>/tests/fixtures/gold.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 674,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>",
+      "context": "\"root\": \"<external-samples-root>\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 675,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/gold.D",
+      "context": "\"path\": \"<external-samples-root>/gold.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 947,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/copper.D",
+      "context": "\"selected_path\": \"<repo-root>/tests/fixtures/copper.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 950,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures",
+      "context": "\"root\": \"<repo-root>/tests/fixtures\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 951,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/tests/fixtures/copper.D",
+      "context": "\"path\": \"<repo-root>/tests/fixtures/copper.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 965,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>",
+      "context": "\"root\": \"<external-samples-root>\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 966,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/copper.D",
+      "context": "\"path\": \"<external-samples-root>/copper.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 1240,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/silver.D",
+      "context": "\"selected_path\": \"<external-samples-root>/silver.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 1243,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>",
+      "context": "\"root\": \"<external-samples-root>\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 1244,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/silver.D",
+      "context": "\"path\": \"<external-samples-root>/silver.D\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "line": 1578,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>/ground_truth/silver/MSProfile.csv",
+      "context": "\"csv_path\": \"<external-samples-root>/ground_truth/silver/MSProfile.csv\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/ALL_REAL_SAMPLES.md",
+      "line": 6,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "- \u6837\u672c\u6839\u76ee\u5f55\uff1a`<rainbow-corpus-root>`",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/ALL_REAL_SAMPLES.md",
+      "line": 45,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "| \u672c\u5730\u6839\u76ee\u5f55 | `<rainbow-corpus-root>` |",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/ALL_REAL_SAMPLES.md",
+      "line": 124,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "\u6837\u672c\u6839\u76ee\u5f55\u56fa\u5b9a\u4e3a `<rainbow-corpus-root>`\uff1a",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/ALL_REAL_SAMPLES.md",
+      "line": 127,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "cd <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/ALL_REAL_SAMPLES.md",
+      "line": 130,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "PYTHONPATH=src AGILENT_RAW_SAMPLE_ROOT=<rainbow-corpus-root> \\",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/ALL_REAL_SAMPLES.md",
+      "line": 134,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "PYTHONPATH=src AGILENT_RAW_SAMPLE_ROOT=<rainbow-corpus-root> \\",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/ALL_REAL_SAMPLES.md",
+      "line": 141,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "PYTHONPATH=src:scripts AGILENT_RAW_SAMPLE_ROOT=<rainbow-corpus-root> \\",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/ALL_REAL_SAMPLES.md",
+      "line": 142,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/audit_all_real.py",
+      "context": "AGILENT_RAW_SAMPLE_INCLUDE_ALL=1 python3 <scratch>/audit_all_real.py",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/ALL_REAL_SAMPLES.md",
+      "line": 146,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/audit_all_real.py",
+      "context": "> `<scratch>/audit_all_real.py` \u4e3a\u4f1a\u8bdd\u4e34\u65f6 runner\uff0c\u4e0d\u5728\u4ed3\u5e93\u5185\uff1b\u843d\u5e93\u53ef\u590d\u8dd1\u5165\u53e3\u662f\u4e0a\u9762\u4e24\u6761 pytest \u547d\u4ee4\u3002`scripts/verify_real_outputs.py`\uff08\u5199 `real_output_evidence.json`\uff09\u672c\u8f6e\u672a\u6267\u884c\uff0c\u907f\u514d\u8986\u76d6\u5176\u4ed6 agent \u5728\u9014\u4ea7\u7269\u3002",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/CEO_ACCEPTANCE.md",
+      "line": 30,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "AGILENT_RAW_SAMPLE_ROOT=<rainbow-corpus-root> \\",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/CI.md",
+      "line": 73,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_URL",
+      "context": "from repository secrets (`CORPUS_FIXTURE_URL`, `CORPUS_FIXTURE_SHA256`); the",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": "docs/CI.md",
+      "line": 73,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_SHA256",
+      "context": "from repository secrets (`CORPUS_FIXTURE_URL`, `CORPUS_FIXTURE_SHA256`); the",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": "docs/CI.md",
+      "line": 75,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_DIR",
+      "context": "(`CORPUS_FIXTURE_DIR`). No URL, token, or checksum is committed to the",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": "docs/CLI_TESTING.md",
+      "line": 135,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "cd <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/FIXTURE_DATA_RIGHTS.md",
+      "line": 79,
+      "category": "fixture_metadata_record",
+      "severity": "info",
+      "match": "C:\\Chem32\\1\\DATA\\11NOV2019_TEST",
+      "context": "- `MSPARMS.txt`\uff1a\u91c7\u96c6\u8def\u5f84 `C:\\Chem32\\1\\DATA\\11NOV2019_TEST 2019-11-14 15-07-42\\002-0101.D`\uff1bOperator `Sample Analyst`\uff1bInstrument `LCMS_2-305A`\uff1b\u91c7\u96c6\u65f6\u95f4 `Thu Nov 14 15:11:33 2019`\u3002",
+      "cleanup": "Keep only if the fixture license permits redistribution; otherwise anonymize the captured sample path/operator with the fixture bundle. No build-machine exposure here."
+    },
+    {
+      "file": "docs/FIXTURE_DATA_RIGHTS.md",
+      "line": 121,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_URL",
+      "context": "- CI\uff08`.github/workflows/ci.yml`\uff09\uff1a\u5927\u8bed\u6599\u4efb\u52a1\u4ec5\u624b\u52a8\u89e6\u53d1\uff1b`CORPUS_FIXTURE_URL`\u3001`CORPUS_FIXTURE_SHA256` \u6765\u81ea\u4ed3\u5e93 secrets\uff0c`CORPUS_FIXTURE_DIR` \u6765\u81ea\u4ed3\u5e93\u53d8\u91cf\uff1b\u4ed3\u5e93\u914d\u7f6e\u4e2d\u4e0d\u63d0\u4ea4 fixture URL\u3001\u4ee4\u724c\u6216\u6821\u9a8c\u548c\uff1b\u4e0b\u8f7d\u843d\u70b9\u4e3a gitignored \u7684 `te",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": "docs/FIXTURE_DATA_RIGHTS.md",
+      "line": 121,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_SHA256",
+      "context": "- CI\uff08`.github/workflows/ci.yml`\uff09\uff1a\u5927\u8bed\u6599\u4efb\u52a1\u4ec5\u624b\u52a8\u89e6\u53d1\uff1b`CORPUS_FIXTURE_URL`\u3001`CORPUS_FIXTURE_SHA256` \u6765\u81ea\u4ed3\u5e93 secrets\uff0c`CORPUS_FIXTURE_DIR` \u6765\u81ea\u4ed3\u5e93\u53d8\u91cf\uff1b\u4ed3\u5e93\u914d\u7f6e\u4e2d\u4e0d\u63d0\u4ea4 fixture URL\u3001\u4ee4\u724c\u6216\u6821\u9a8c\u548c\uff1b\u4e0b\u8f7d\u843d\u70b9\u4e3a gitignored \u7684 `te",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": "docs/FIXTURE_DATA_RIGHTS.md",
+      "line": 121,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "CORPUS_FIXTURE_DIR",
+      "context": "- CI\uff08`.github/workflows/ci.yml`\uff09\uff1a\u5927\u8bed\u6599\u4efb\u52a1\u4ec5\u624b\u52a8\u89e6\u53d1\uff1b`CORPUS_FIXTURE_URL`\u3001`CORPUS_FIXTURE_SHA256` \u6765\u81ea\u4ed3\u5e93 secrets\uff0c`CORPUS_FIXTURE_DIR` \u6765\u81ea\u4ed3\u5e93\u53d8\u91cf\uff1b\u4ed3\u5e93\u914d\u7f6e\u4e2d\u4e0d\u63d0\u4ea4 fixture URL\u3001\u4ee4\u724c\u6216\u6821\u9a8c\u548c\uff1b\u4e0b\u8f7d\u843d\u70b9\u4e3a gitignored \u7684 `te",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": "docs/LINUX.md",
+      "line": 51,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python3",
+      "context": "- \u89e3\u91ca\u5668\uff1aPython 3.12.11\uff08`/opt/python3.12/bin/python3`\uff09",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "docs/LINUX.md",
+      "line": 109,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "cd <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/MACOS_EXECUTION.md",
+      "line": 5,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "\u6838\u9a8c\u65f6\u95f4\uff1a2026-12-17 18:23 (+08:00)\uff1b\u672c\u5730\u68c0\u51fa\u8def\u5f84\uff1a`<repo-root>`\u3002",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/MACOS_EXECUTION.md",
+      "line": 11,
+      "category": "benign_secret_name",
+      "severity": "info",
+      "match": "GITHUB_TOKEN",
+      "context": "- \u51ed\u8bc1\u72b6\u6001\uff1a\u533f\u540d\u8bbf\u95ee\uff1b\u73af\u5883\u4e2d\u7684 `GITHUB_TOKEN` \u4e3a\u7a7a\uff0c\u65e0\u53ef\u7528 GitHub \u51ed\u8bc1\u3002",
+      "cleanup": "None; keep confirming no secret value is ever written."
+    },
+    {
+      "file": "docs/OKR.md",
+      "line": 89,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "- **\u5f53\u524d\u72b6\u6001**\uff1a\ud83d\udfe1 \u6e05\u5355\u7ed3\u6784\u3001\u5b9a\u4f4d/\u54c8\u5e0c/\u5206\u7ea7\u673a\u5236\u5728\u4f4d\uff1b\u5916\u90e8\u8bed\u6599\u6302\u8f7d\u4e8e `<rainbow-corpus-root>`\uff0842 \u9879\uff09\uff0c\u90e8\u5206\u6761\u76ee\u771f\u5b9e\u53c2\u4e0e\u6bd4\u5bf9\uff1b`yellow` GC-MS \u626b\u63cf\u6570 2616 vs \u53c2\u8003 1307 \u7b49\u4e0d\u4e00\u81f4\u5f53\u6b21\u5931\u8d25\u3002manifest \u4e2d `copper` / `gold` \u7684 rainbo",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/OKR_EVIDENCE.md",
+      "line": 13,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python3",
+      "context": "| Python | 3.12.11\uff08`/opt/python3.12/bin/python3`\uff09 | `python3 -V` |",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "docs/OKR_EVIDENCE.md",
+      "line": 18,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "| \u5916\u90e8\u8bed\u6599\u6302\u8f7d | `<rainbow-corpus-root>`\uff0842 \u9879\uff0crainbow \u516c\u5f00\u6d4b\u8bd5\u8bed\u6599\uff09 | \u76ee\u5f55\u5217\u4e3e |",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/OKR_EVIDENCE.md",
+      "line": 28,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "cd <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/PERFORMANCE_AUDIT.md",
+      "line": 30,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "| \u5916\u90e8\u8bed\u6599 | \u672c\u8f6e `<rainbow-corpus-root>` \u672a\u6302\u8f7d\uff1b\u4ec5\u5df2\u63d0\u4ea4 fixture \u53ef\u6d4b | \u76ee\u5f55\u5217\u4e3e |",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/PERFORMANCE_AUDIT.md",
+      "line": 35,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "cd <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/PORTABILITY_AUDIT.md",
+      "line": 4,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "- \u4ed3\u5e93\uff1a`agilent-raw`\uff08`<repo-root>`\uff09",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/PORTABILITY_AUDIT.md",
+      "line": 27,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python3",
+      "context": "| \u89e3\u91ca\u5668 | Python 3.12.11\uff08`/opt/python3.12/bin/python3`\uff09\uff0cpip 25.0.1\uff0csetuptools 84.2.1 | \u5b9e\u6d4b |",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "docs/PORTABILITY_AUDIT.md",
+      "line": 33,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/agcopy2",
+      "context": "\u4e3a\u907f\u514d\u6c61\u67d3\u4ed3\u5e93\uff0c\u628a\u5de5\u4f5c\u6811\u590d\u5236\u5230 `<scratch>/agcopy2` \u540e\u6267\u884c PEP 517 \u6784\u5efa\uff1a",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/PORTABILITY_AUDIT.md",
+      "line": 35,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/agwhl2",
+      "context": "1. **wheel \u6784\u5efa**\uff1a`pip wheel . --no-deps -w <scratch>/agwhl2` \u6210\u529f\uff0c\u4ea7\u7269",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/PORTABILITY_AUDIT.md",
+      "line": 38,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/agvenv",
+      "context": "3. **\u9694\u79bb venv \u5b89\u88c5**\uff1a\u65b0\u5efa `<scratch>/agvenv`\uff0c\u5b89\u88c5\u4e0a\u8ff0 wheel\uff08\u5e26\u4f9d\u8d56\u89e3\u6790\uff0c\u5f97\u5230 numpy 2.5.5\uff09\uff1a",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/PORTABILITY_AUDIT.md",
+      "line": 196,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "cd <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/RED_TEAM_AUXILIARY.md",
+      "line": 19,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "Sample root: `<rainbow-corpus-root>` (override with",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/RED_TEAM_AUXILIARY.md",
+      "line": 191,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "Sample bundles resolve against `<rainbow-corpus-root>` by",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/RED_TEAM_BINARY.md",
+      "line": 6,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<workspace-artifact>",
+      "context": "`../artifacts/reverse_engineering.md`\uff08\u4f1a\u8bdd\u5de5\u4f5c\u533a\u6839\uff1a`<workspace-artifact>`\uff09\u3002",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/RED_TEAM_BINARY.md",
+      "line": 237,
+      "category": "benign_upstream_url",
+      "severity": "info",
+      "match": "CACGwobmdcpCsEN6gZiAo8r_5xSokEJ5yjqeFqGha6s6LOzEYiA@mail.gmail.com",
+      "context": "- ProteoWizard \u90ae\u4ef6\u5217\u8868\uff08legacy `.ms` \u8ba8\u8bba\uff09\uff1ahttps://sourceforge.net/p/proteowizard/mailman/proteowizard-support/thread/CACGwobmdcpCsEN6gZiAo8r_5xSokEJ5yjqeFqGha6s6LOzEYiA@mail.gmail.com/",
+      "cleanup": "None."
+    },
+    {
+      "file": "docs/RED_TEAM_BINARY.md",
+      "line": 238,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<workspace-artifact>",
+      "context": "- \u7b2c\u4e00\u9636\u6bb5\u9006\u5411\u62a5\u544a\uff1a`<workspace-artifact>`",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/TEST_ISOLATION.md",
+      "line": 15,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/agilent-raw-verify",
+      "context": "\u662f\u4fee\u590d\u524d\u68c0\u51fa\u7269\uff08\u8fd0\u884c\u73af\u5883 `<scratch>/agilent-raw-verify`\uff0c\u8be5 venv \u5df2\u4e0d\u5b58\u5728\uff09\u3002",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/TEST_ISOLATION.md",
+      "line": 136,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python",
+      "context": "\u73af\u5883\uff1a`PYTHONPATH=src`\uff0c\u89e3\u91ca\u5668 `/opt/python3.12/bin/python`\uff08pytest 9.2.0\uff09\u3002",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "docs/TEST_ISOLATION.md",
+      "line": 214,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/agilent-raw-verify",
+      "context": "- \u65e7\u65e5\u5fd7\u8fd0\u884c\u4e8e\u5df2\u5220\u9664\u7684 `<scratch>/agilent-raw-verify` \u68c0\u51fa\uff0c\u65e0\u6cd5\u9010\u5e27\u56de\u6eaf\u5f53\u65f6\u7684",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/VALIDATION.md",
+      "line": 4,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "- \u4ed3\u5e93\uff1a`agilent-raw`\uff08`<repo-root>`\uff09",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/VARIANT_EVIDENCE.md",
+      "line": 26,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "1. **\u6765\u6e90\u4e0e\u4e0a\u6e38\u54c8\u5e0c**\uff1a\u5728\u5019\u9009\u6839\u76ee\u5f55\uff08`AGILENT_RAW_SAMPLE_ROOT` \u2192 `<rainbow-corpus-root>` \u2192 \u4ed3\u5e93 `tests/fixtures/` \u2192 `artifacts/samples/`\uff09\u5b9a\u4f4d\u526f\u672c\uff1b\u9010\u6587\u4ef6\u8bb0\u5f55\u5927\u5c0f\u4e0e sha256\uff0c\u5e76\u4e0e `tests/golden_man",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/VARIANT_EVIDENCE.md",
+      "line": 63,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "- \u6765\u6e90\uff1a`artifacts/samples/cyan.D`\uff085 \u6587\u4ef6\uff0c642,733 \u5b57\u8282\uff1b\u9010\u6587\u4ef6 sha256 \u4e0e\u6e05\u5355\u5168\u90e8 `match`\uff09\u3002\u8fd0\u884c\u65f6 `<rainbow-corpus-root>` \u526f\u672c\u5df2\u4e0d\u5b58\u5728\uff0c\u811a\u672c\u56de\u9000\u5230\u5176\u4f59\u5019\u9009\u6839\u3002",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "docs/evidence/chemstation_scientific_audit_20261217.log",
+      "line": 45,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/tmp1obrmjq3.ms",
+      "context": "empty file -> FormatError: Source file is empty: <scratch>/tmp1obrmjq3.ms",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/evidence/chemstation_scientific_audit_20261217.log",
+      "line": 50,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/tmps3_aziyu.m",
+      "context": "text magic '[Sig' -> UnsupportedFormatError: Unrecognised .ms header magic 0x5B536967: <scratch>/tmps3_aziyu.m",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/evidence/redteam_auxiliary_probe_20261217.log",
+      "line": 23,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/aux_probe.py",
+      "context": "File \"<scratch>/aux_probe.py\", line 30, in compare_bundle",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/evidence/redteam_auxiliary_probe_20261217.log",
+      "line": 26,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/readers/auxiliary.py",
+      "context": "File \"<repo-root>/src/agilent_raw/readers/auxiliary.py\", line 298, in iter_chromatograms",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/evidence/redteam_auxiliary_probe_20261217.log",
+      "line": 28,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/readers/auxiliary.py",
+      "context": "File \"<repo-root>/src/agilent_raw/readers/auxiliary.py\", line 309, in _chromatograms_from_file",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/evidence/redteam_auxiliary_probe_20261217.log",
+      "line": 39,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<scratch>/aux_probe.py",
+      "context": "File \"<scratch>/aux_probe.py\", line 30, in compare_bundle",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/evidence/redteam_auxiliary_probe_20261217.log",
+      "line": 42,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/readers/auxiliary.py",
+      "context": "File \"<repo-root>/src/agilent_raw/readers/auxiliary.py\", line 298, in iter_chromatograms",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/evidence/redteam_auxiliary_probe_20261217.log",
+      "line": 44,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>/src/agilent_raw/readers/auxiliary.py",
+      "context": "File \"<repo-root>/src/agilent_raw/readers/auxiliary.py\", line 309, in _chromatograms_from_file",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/evidence/redteam_auxiliary_suite_20261217.log",
+      "line": 2,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python3",
+      "context": "platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "docs/evidence/redteam_auxiliary_suite_20261217.log",
+      "line": 4,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "rootdir: <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/evidence/redteam_resample_scientific_suite_20261217.log",
+      "line": 2,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python3",
+      "context": "platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "docs/evidence/redteam_resample_scientific_suite_20261217.log",
+      "line": 4,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "rootdir: <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/evidence/redteam_text_suite_20261217.log",
+      "line": 2,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python",
+      "context": "platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "docs/evidence/redteam_text_suite_20261217.log",
+      "line": 4,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "rootdir: <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/evidence/redteam_text_suite_20261217.log",
+      "line": 73,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<site-packages>/pyteomics/mgf.py",
+      "context": "<site-packages>/pyteomics/mgf.py:407: UserWarning: IndexedMGF object has an empty index for file <pytest-tmp>/pytest-1/test_empty_iterable_ret",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/evidence/redteam_text_suite_20261217.log",
+      "line": 73,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<pytest-tmp>/pytest-1/test_empty_iterable_returns_ze0/roundtrip.mgf.",
+      "context": "<site-packages>/pyteomics/mgf.py:407: UserWarning: IndexedMGF object has an empty index for file <pytest-tmp>/pytest-1/test_empty_iterable_ret",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "docs/evidence/redteam_writers_suite_20261217.log",
+      "line": 2,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python3",
+      "context": "platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "docs/evidence/redteam_writers_suite_20261217.log",
+      "line": 4,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "rootdir: <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/evidence/validation_real_samples_20261217.log",
+      "line": 8,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python3",
+      "context": "platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "docs/evidence/validation_real_samples_20261217.log",
+      "line": 10,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "rootdir: <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "docs/redteam_run_latest.log",
+      "line": 5,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<pytest-tmp>/pytest-241/test_truncated_mspeak_bin_rais0",
+      "context": "tmp_path = PosixPath('<pytest-tmp>/pytest-241/test_truncated_mspeak_bin_rais0')",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "logs/acceptance_full_suite_20261217.log",
+      "line": 17,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<site-packages>/pymzml/spec.py",
+      "context": "<site-packages>/pymzml/spec.py:827: DeprecationWarning: Testing an element's truth value will always return True in future versions.  Use specific 'l",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "logs/acceptance_full_suite_20261217.log",
+      "line": 21,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<site-packages>/pyteomics/mgf.py",
+      "context": "<site-packages>/pyteomics/mgf.py:407: UserWarning: IndexedMGF object has an empty index for file <pytest-tmp>/pytest-5/test_empty_iterable_ret",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "logs/acceptance_full_suite_20261217.log",
+      "line": 21,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<pytest-tmp>/pytest-5/test_empty_iterable_returns_ze0/roundtrip.mgf.",
+      "context": "<site-packages>/pyteomics/mgf.py:407: UserWarning: IndexedMGF object has an empty index for file <pytest-tmp>/pytest-5/test_empty_iterable_ret",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "logs/linux_compat_20261217_174510.log",
+      "line": 3,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "repo root: <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "logs/linux_compat_20261217_174510.log",
+      "line": 5,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python3",
+      "context": "executable: /opt/python3.12/bin/python3",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "logs/linux_compat_20261217_174510.log",
+      "line": 7,
+      "category": "privacy_hostname",
+      "severity": "medium",
+      "match": "<sandbox-host>",
+      "context": "Linux <sandbox-host> 6.6.95.bck.4-rc6-amd64 #rc6 SMP Debian 6.6.95.bck.4-rc6 Thu Nov 19 15:10:04 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux",
+      "cleanup": "Record OS/kernel/generic platform only; redact the sandbox hostname from committed logs."
+    },
+    {
+      "file": "logs/linux_compat_20261217_174510.log",
+      "line": 56,
+      "category": "non_reproducible_interpreter",
+      "severity": "low",
+      "match": "/opt/python3.12/bin/python3",
+      "context": "platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3",
+      "cleanup": "Record the Python version (and pip/setuptools versions) instead of the absolute /opt prefix; invoke `python3`."
+    },
+    {
+      "file": "logs/linux_compat_20261217_174510.log",
+      "line": 58,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "rootdir: <repo-root>",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "logs/public_clean_clone_suite.log",
+      "line": 17,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<site-packages>/pymzml/spec.py",
+      "context": "<site-packages>/pymzml/spec.py:827: DeprecationWarning: Testing an element's truth value will always return True in future versions.  Use specific 'l",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "logs/public_clean_clone_suite.log",
+      "line": 21,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<site-packages>/pyteomics/mgf.py",
+      "context": "<site-packages>/pyteomics/mgf.py:407: UserWarning: IndexedMGF object has an empty index for file <pytest-tmp>/pytest-0/test_empty_iterable_ret",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "logs/public_clean_clone_suite.log",
+      "line": 21,
+      "category": "non_reproducible_temp_artifact",
+      "severity": "medium",
+      "match": "<pytest-tmp>/pytest-0/test_empty_iterable_returns_ze0/roundtrip.mgf.",
+      "context": "<site-packages>/pyteomics/mgf.py:407: UserWarning: IndexedMGF object has an empty index for file <pytest-tmp>/pytest-0/test_empty_iterable_ret",
+      "cleanup": "Keep numeric results in evidence; omit absolute temp working dirs and scratch script/log paths, or rewrite them as anonymous <workspace>/\u2026 placeholders. Do not commit scratch logs."
+    },
+    {
+      "file": "logs/public_clean_clone_suite.log",
+      "line": 26,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/yellow.D",
+      "context": "SKIPPED [1] tests/test_auxiliary_empty_ylabel.py:310: sample bundle absent: <rainbow-corpus-root>/yellow.D",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "logs/public_clean_clone_suite.log",
+      "line": 31,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/brown.D",
+      "context": "SKIPPED [1] tests/test_redteam_auxiliary.py:90: sample bundle absent: <rainbow-corpus-root>/brown.D",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "logs/public_clean_clone_suite.log",
+      "line": 32,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/pink.D",
+      "context": "SKIPPED [1] tests/test_redteam_auxiliary.py:90: sample bundle absent: <rainbow-corpus-root>/pink.D",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "logs/public_clean_clone_suite.log",
+      "line": 33,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>/yellow.D",
+      "context": "SKIPPED [1] tests/test_redteam_auxiliary.py:90: sample bundle absent: <rainbow-corpus-root>/yellow.D",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "logs/real_fixture_ci_rehearsal.log",
+      "line": 4,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<site-packages>/pymzml/spec.py",
+      "context": "<site-packages>/pymzml/spec.py:827: DeprecationWarning: Testing an element's truth value will always return True in future versions.  Use specific 'l",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "notebooks/quickstart.ipynb",
+      "line": 38,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<repo-root>",
+      "context": "\"repo root: <repo-root>\\n\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "scripts/verify_variant_evidence.py",
+      "line": 84,
+      "category": "non_reproducible_candidate_root",
+      "severity": "medium",
+      "match": "<rainbow-corpus-root>",
+      "context": "\"<rainbow-corpus-root>\",",
+      "cleanup": "Resolve sample roots from AGILENT_RAW_SAMPLE_ROOT and the repository fixtures only; remove the /tmp corpus copy fallback."
+    },
+    {
+      "file": "scripts/write_progress_report.py",
+      "line": 372,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<home>/.doubao/agent_mode/workspace/.sessions/<session-id>/agents",
+      "context": "Path(\"<home>/.doubao/agent_mode/workspace/.sessions/<session-id>/agents\"),",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "tests/golden_manifest.json",
+      "line": 4,
+      "category": "privacy_home_path",
+      "severity": "high",
+      "match": "<external-samples-root>",
+      "context": "\"sample_root_default\": \"<external-samples-root>\",",
+      "cleanup": "Replace with a repo-relative path (e.g. tests/fixtures/\u2026 or <repo-root>/\u2026). Regenerate committed evidence and notebook outputs from a clean checkout so tracebacks carry relative frames; remove the session id from any script fallback."
+    },
+    {
+      "file": "tests/test_abf_writer.py",
+      "line": 161,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/should-not-exist.abf",
+      "context": "write_abf([spectrum], \"<scratch>/should-not-exist.abf\")",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_abf_writer.py",
+      "line": 163,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/should-not-exist.abf",
+      "context": "write_abf([spectrum], \"<scratch>/should-not-exist.abf\")",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_abf_writer.py",
+      "line": 168,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/empty.abf",
+      "context": "write_abf([], \"<scratch>/empty.abf\")",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_auxiliary.py",
+      "line": 44,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "self.path = \"<scratch>/sample.d\"",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_auxiliary.py",
+      "line": 51,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "\"<scratch>/sample.d\", backend=lambda _path: dd, **kwargs",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_auxiliary.py",
+      "line": 249,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "assert meta.source == Path(\"<scratch>/sample.d\")",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_auxiliary.py",
+      "line": 316,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "\"<scratch>/sample.d\", backend=failing_backend",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_auxiliary_empty_ylabel.py",
+      "line": 48,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<rainbow-corpus-root>",
+      "context": "\"<rainbow-corpus-root>\",",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_auxiliary_empty_ylabel.py",
+      "line": 89,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "self.path = \"<scratch>/sample.d\"",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_auxiliary_empty_ylabel.py",
+      "line": 99,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "\"<scratch>/sample.d\", backend=lambda _path: datadir, **kwargs",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_chemstation_scientific.py",
+      "line": 371,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<rainbow-corpus-root>",
+      "context": "\"<rainbow-corpus-root>\")) / \"yellow.D\",",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_core_api.py",
+      "line": 181,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/run.d",
+      "context": "source=\"<scratch>/run.d\",",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_core_api.py",
+      "line": 188,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/run.d",
+      "context": "assert meta.source == Path(\"<scratch>/run.d\")",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_performance_fairness.py",
+      "line": 71,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<rainbow-corpus-root>",
+      "context": "\"<rainbow-corpus-root>\")",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_progress_report.py",
+      "line": 173,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "https://user:passw0rd@",
+      "context": "url = \"https://user:passw0rd@example.com/raw?access_token=tok-xyz&run=1\"",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_auxiliary.py",
+      "line": 73,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<rainbow-corpus-root>",
+      "context": "\"<rainbow-corpus-root>\",",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_auxiliary.py",
+      "line": 133,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "self.path = \"<scratch>/sample.d\"",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_auxiliary.py",
+      "line": 143,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "\"<scratch>/sample.d\", backend=lambda _path: datadir, **kwargs",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_auxiliary.py",
+      "line": 180,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "assert meta.source == Path(\"<scratch>/sample.d\")",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_auxiliary.py",
+      "line": 228,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "aux.AgilentChromatographyReader(\"<scratch>/sample.d\", backend=failing_backend)",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_auxiliary.py",
+      "line": 513,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "aux.AgilentChromatographyReader(\"<scratch>/sample.d\", backend=failing_backend)",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_auxiliary.py",
+      "line": 518,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "aux.AgilentChromatographyReader(\"<scratch>/sample.d\", backend=lambda _p: None)",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_auxiliary.py",
+      "line": 526,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "\"<scratch>/sample.d\", backend=lambda _p: BareDirectory()",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_core.py",
+      "line": 837,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "\"<scratch>/sample.d\", backend=lambda _path: _FakeDataDir()",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_writers.py",
+      "line": 482,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/redteam-no-spectrum.abf",
+      "context": "abf_writer.write_abf([spectrum], \"<scratch>/redteam-no-spectrum.abf\")",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_writers.py",
+      "line": 493,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/redteam-duck-spectrum.abf",
+      "context": "abf_writer.write_abf([impostor], \"<scratch>/redteam-duck-spectrum.abf\")",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_redteam_writers.py",
+      "line": 498,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/redteam-empty.abf",
+      "context": "abf_writer.write_abf([], \"<scratch>/redteam-empty.abf\")",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_standalone_channels.py",
+      "line": 52,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<rainbow-corpus-root>",
+      "context": "\"<rainbow-corpus-root>\",",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    },
+    {
+      "file": "tests/test_standalone_channels.py",
+      "line": 111,
+      "category": "synthetic_test_placeholder",
+      "severity": "low",
+      "match": "<scratch>/sample.d",
+      "context": "self.path = \"<scratch>/sample.d\"",
+      "cleanup": "Optional: use Path(\"sample.d\") / pytest tmp_path and keep the fake URL. No release-blocking action."
+    }
+  ],
+  "files": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "hit_count": 15,
+      "by_category": {
+        "benign_secret_name": 15
+      }
+    },
+    {
+      "file": "INTERFACE_CONTRACT.md",
+      "hit_count": 1,
+      "by_category": {
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "artifacts/verification/all_real_samples.json",
+      "hit_count": 46,
+      "by_category": {
+        "non_reproducible_temp_artifact": 10,
+        "non_reproducible_candidate_root": 14,
+        "privacy_home_path": 21,
+        "benign_platform_metadata": 1
+      }
+    },
+    {
+      "file": "artifacts/verification/amber_evidence.json",
+      "hit_count": 1,
+      "by_category": {
+        "benign_platform_metadata": 1
+      }
+    },
+    {
+      "file": "artifacts/verification/bench_orange_20261217.json",
+      "hit_count": 1,
+      "by_category": {
+        "benign_platform_metadata": 1
+      }
+    },
+    {
+      "file": "artifacts/verification/bench_write_latest.json",
+      "hit_count": 5,
+      "by_category": {
+        "benign_platform_metadata": 1,
+        "privacy_home_path": 4
+      }
+    },
+    {
+      "file": "artifacts/verification/macos_actions.json",
+      "hit_count": 2,
+      "by_category": {
+        "privacy_home_path": 1,
+        "benign_secret_name": 1
+      }
+    },
+    {
+      "file": "artifacts/verification/real_output_evidence.json",
+      "hit_count": 46,
+      "by_category": {
+        "benign_platform_metadata": 1,
+        "non_reproducible_temp_artifact": 25,
+        "privacy_home_path": 20
+      }
+    },
+    {
+      "file": "artifacts/verification/redteam_variant_evidence.json",
+      "hit_count": 23,
+      "by_category": {
+        "benign_platform_metadata": 1,
+        "privacy_home_path": 22
+      }
+    },
+    {
+      "file": "artifacts/verification/variant_evidence.json",
+      "hit_count": 24,
+      "by_category": {
+        "benign_platform_metadata": 1,
+        "non_reproducible_candidate_root": 1,
+        "privacy_home_path": 22
+      }
+    },
+    {
+      "file": "docs/ALL_REAL_SAMPLES.md",
+      "hit_count": 9,
+      "by_category": {
+        "non_reproducible_candidate_root": 6,
+        "privacy_home_path": 1,
+        "non_reproducible_temp_artifact": 2
+      }
+    },
+    {
+      "file": "docs/CEO_ACCEPTANCE.md",
+      "hit_count": 1,
+      "by_category": {
+        "non_reproducible_candidate_root": 1
+      }
+    },
+    {
+      "file": "docs/CI.md",
+      "hit_count": 3,
+      "by_category": {
+        "benign_secret_name": 3
+      }
+    },
+    {
+      "file": "docs/CLI_TESTING.md",
+      "hit_count": 1,
+      "by_category": {
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "docs/FIXTURE_DATA_RIGHTS.md",
+      "hit_count": 4,
+      "by_category": {
+        "fixture_metadata_record": 1,
+        "benign_secret_name": 3
+      }
+    },
+    {
+      "file": "docs/LINUX.md",
+      "hit_count": 2,
+      "by_category": {
+        "non_reproducible_interpreter": 1,
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "docs/MACOS_EXECUTION.md",
+      "hit_count": 2,
+      "by_category": {
+        "privacy_home_path": 1,
+        "benign_secret_name": 1
+      }
+    },
+    {
+      "file": "docs/OKR.md",
+      "hit_count": 1,
+      "by_category": {
+        "non_reproducible_candidate_root": 1
+      }
+    },
+    {
+      "file": "docs/OKR_EVIDENCE.md",
+      "hit_count": 3,
+      "by_category": {
+        "non_reproducible_interpreter": 1,
+        "non_reproducible_candidate_root": 1,
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "docs/PERFORMANCE_AUDIT.md",
+      "hit_count": 2,
+      "by_category": {
+        "non_reproducible_candidate_root": 1,
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "docs/PORTABILITY_AUDIT.md",
+      "hit_count": 6,
+      "by_category": {
+        "privacy_home_path": 2,
+        "non_reproducible_interpreter": 1,
+        "non_reproducible_temp_artifact": 3
+      }
+    },
+    {
+      "file": "docs/RED_TEAM_AUXILIARY.md",
+      "hit_count": 2,
+      "by_category": {
+        "non_reproducible_candidate_root": 2
+      }
+    },
+    {
+      "file": "docs/RED_TEAM_BINARY.md",
+      "hit_count": 3,
+      "by_category": {
+        "privacy_home_path": 2,
+        "benign_upstream_url": 1
+      }
+    },
+    {
+      "file": "docs/TEST_ISOLATION.md",
+      "hit_count": 3,
+      "by_category": {
+        "non_reproducible_temp_artifact": 2,
+        "non_reproducible_interpreter": 1
+      }
+    },
+    {
+      "file": "docs/VALIDATION.md",
+      "hit_count": 1,
+      "by_category": {
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "docs/VARIANT_EVIDENCE.md",
+      "hit_count": 2,
+      "by_category": {
+        "non_reproducible_candidate_root": 2
+      }
+    },
+    {
+      "file": "docs/evidence/chemstation_scientific_audit_20261217.log",
+      "hit_count": 2,
+      "by_category": {
+        "non_reproducible_temp_artifact": 2
+      }
+    },
+    {
+      "file": "docs/evidence/redteam_auxiliary_probe_20261217.log",
+      "hit_count": 6,
+      "by_category": {
+        "non_reproducible_temp_artifact": 2,
+        "privacy_home_path": 4
+      }
+    },
+    {
+      "file": "docs/evidence/redteam_auxiliary_suite_20261217.log",
+      "hit_count": 2,
+      "by_category": {
+        "non_reproducible_interpreter": 1,
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "docs/evidence/redteam_resample_scientific_suite_20261217.log",
+      "hit_count": 2,
+      "by_category": {
+        "non_reproducible_interpreter": 1,
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "docs/evidence/redteam_text_suite_20261217.log",
+      "hit_count": 4,
+      "by_category": {
+        "non_reproducible_interpreter": 1,
+        "privacy_home_path": 2,
+        "non_reproducible_temp_artifact": 1
+      }
+    },
+    {
+      "file": "docs/evidence/redteam_writers_suite_20261217.log",
+      "hit_count": 2,
+      "by_category": {
+        "non_reproducible_interpreter": 1,
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "docs/evidence/validation_real_samples_20261217.log",
+      "hit_count": 2,
+      "by_category": {
+        "non_reproducible_interpreter": 1,
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "docs/redteam_run_latest.log",
+      "hit_count": 1,
+      "by_category": {
+        "non_reproducible_temp_artifact": 1
+      }
+    },
+    {
+      "file": "logs/acceptance_full_suite_20261217.log",
+      "hit_count": 3,
+      "by_category": {
+        "privacy_home_path": 2,
+        "non_reproducible_temp_artifact": 1
+      }
+    },
+    {
+      "file": "logs/linux_compat_20261217_174510.log",
+      "hit_count": 5,
+      "by_category": {
+        "privacy_home_path": 2,
+        "non_reproducible_interpreter": 2,
+        "privacy_hostname": 1
+      }
+    },
+    {
+      "file": "logs/public_clean_clone_suite.log",
+      "hit_count": 7,
+      "by_category": {
+        "privacy_home_path": 2,
+        "non_reproducible_temp_artifact": 1,
+        "non_reproducible_candidate_root": 4
+      }
+    },
+    {
+      "file": "logs/real_fixture_ci_rehearsal.log",
+      "hit_count": 1,
+      "by_category": {
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "notebooks/quickstart.ipynb",
+      "hit_count": 1,
+      "by_category": {
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "scripts/verify_variant_evidence.py",
+      "hit_count": 1,
+      "by_category": {
+        "non_reproducible_candidate_root": 1
+      }
+    },
+    {
+      "file": "scripts/write_progress_report.py",
+      "hit_count": 1,
+      "by_category": {
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "tests/golden_manifest.json",
+      "hit_count": 1,
+      "by_category": {
+        "privacy_home_path": 1
+      }
+    },
+    {
+      "file": "tests/test_abf_writer.py",
+      "hit_count": 3,
+      "by_category": {
+        "synthetic_test_placeholder": 3
+      }
+    },
+    {
+      "file": "tests/test_auxiliary.py",
+      "hit_count": 4,
+      "by_category": {
+        "synthetic_test_placeholder": 4
+      }
+    },
+    {
+      "file": "tests/test_auxiliary_empty_ylabel.py",
+      "hit_count": 3,
+      "by_category": {
+        "synthetic_test_placeholder": 3
+      }
+    },
+    {
+      "file": "tests/test_chemstation_scientific.py",
+      "hit_count": 1,
+      "by_category": {
+        "synthetic_test_placeholder": 1
+      }
+    },
+    {
+      "file": "tests/test_core_api.py",
+      "hit_count": 2,
+      "by_category": {
+        "synthetic_test_placeholder": 2
+      }
+    },
+    {
+      "file": "tests/test_performance_fairness.py",
+      "hit_count": 1,
+      "by_category": {
+        "synthetic_test_placeholder": 1
+      }
+    },
+    {
+      "file": "tests/test_progress_report.py",
+      "hit_count": 1,
+      "by_category": {
+        "synthetic_test_placeholder": 1
+      }
+    },
+    {
+      "file": "tests/test_redteam_auxiliary.py",
+      "hit_count": 8,
+      "by_category": {
+        "synthetic_test_placeholder": 8
+      }
+    },
+    {
+      "file": "tests/test_redteam_core.py",
+      "hit_count": 1,
+      "by_category": {
+        "synthetic_test_placeholder": 1
+      }
+    },
+    {
+      "file": "tests/test_redteam_writers.py",
+      "hit_count": 3,
+      "by_category": {
+        "synthetic_test_placeholder": 3
+      }
+    },
+    {
+      "file": "tests/test_standalone_channels.py",
+      "hit_count": 2,
+      "by_category": {
+        "synthetic_test_placeholder": 2
+      }
+    }
+  ]
+}

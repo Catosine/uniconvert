@@ -1,10 +1,10 @@
 === agilent-raw Linux compat run ===
 timestamp: 2026-12-17T17:45:10+08:00
-repo root: /home/user/Doubao/chats/38461044007572994/agilent-raw
+repo root: <repo-root>
 python: Python 3.12.11
 executable: /opt/python3.12/bin/python3
 --- uname ---
-Linux vefaas-llu7ntyk-runihhcv8c-dchqp1858k664osjcl8g-sandbox 6.6.95.bck.4-rc6-amd64 #rc6 SMP Debian 6.6.95.bck.4-rc6 Thu Nov 19 15:10:04 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Linux <sandbox-host> 6.6.95.bck.4-rc6-amd64 #rc6 SMP Debian 6.6.95.bck.4-rc6 Thu Nov 19 15:10:04 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
 --- locale ---
 LANG=en_US.UTF-8
 LANGUAGE=en_US:en
@@ -55,7 +55,7 @@ pytest and psutil already available.
 ============================= test session starts ==============================
 platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3
 cachedir: .pytest_cache
-rootdir: /home/user/Doubao/chats/38461044007572994/agilent-raw
+rootdir: <repo-root>
 configfile: pytest.ini
 plugins: anyio-4.16.0, libtmux-0.62.0, platformdirs-4.14.5
 collecting ... collected 18 items

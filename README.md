@@ -112,7 +112,13 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 
 ## 当前状态
 
-产品/测试代码 HEAD：`5e3dff31146e2277a5dd2c5f6418d097f79f3c5a`；最终验收日志 commit：`737e0ded0531eb2a90d524ad69eead8012d57392`。Linux 默认全套：**942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**；真实样本 include-all 扩展：**15 passed / 0 failed / 0 skipped**。详细证据见 `docs/CEO_ACCEPTANCE.md`。
+产品/测试代码 HEAD：`5e3dff31146e2277a5dd2c5f6418d097f79f3c5a`；最终验收日志 commit：`737e0ded0531eb2a90d524ad69eead8012d57392`。两套套件计数分属不同环境，不要混用：
+
+- **开发检出默认全套（本地带本地夹具）：942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**，日志 `logs/acceptance_full_suite_20261217.log`；
+- **清理历史后的干净公开克隆：928 passed / 0 failed / 19 skipped**，日志 `logs/public_clean_clone_suite.log`，历史扫描 `artifacts/verification/public_history_scan.json`；
+- 真实样本 include-all 扩展：**15 passed / 0 failed / 0 skipped**。
+
+详细证据见 `docs/CEO_ACCEPTANCE.md`。
 
 能力按四个层次标注，避免把“已写代码”说成“已验证”：
 
@@ -129,10 +135,12 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 分层、数据流、模型与后端选择
 - [docs/FORMAT_SUPPORT.md](docs/FORMAT_SUPPORT.md) — 输入 / 输出格式矩阵与限制
-- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — 故障排查、平台状态与已知未通过项
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — 故障排查、平台状态与已知边界
 
 ## 许可证与来源
 
 - 本项目原创源码：MIT License，见 [LICENSE](LICENSE)。
 - 可选后端与验证工具的许可和来源见 [NOTICE.md](NOTICE.md)：OpenARaw（Apache-2.0）、rainbow-api 上游源码（LGPL-3.0-or-later）、NumPy（BSD-3-Clause）；pymzML / pyteomics / pyabf 仅用于校验，不是核心运行依赖。
-- 真实测量数据不因上游源码许可证而自动获得再分发权。公开树只保留下载器、校验清单和说明；本地真实样本、派生信号与临时输出均 gitignore。B34 已关闭：公开仓库全部历史已清理，干净克隆按文档下载样本后复验通过，证据见 `artifacts/verification/public_history_scan.json`。
+- 真实测量数据不因上游源码许可证而自动获得再分发权。公开树只保留下载器、校验清单和说明；本地真实样本、派生信号与临时输出均 gitignore。B34 需分两层看：
+  - **本地历史卫生（已完成）**：公开树与已改写历史中权利未决 fixture、派生信号与 Notebook 内嵌真实图均为 0；干净克隆按文档下载样本后复验 **928 passed / 0 failed / 19 skipped**，证据见 `artifacts/verification/public_history_scan.json` 与 `logs/public_clean_clone_suite.log`。
+  - **数据授权与远端核对（仍未解除）**：fixture 测量数据的再分发尚未取得书面授权；远端、fork、镜像与本地缓存副本尚未核对（origin 尚未推送）。在授权落实或样本替换为权属清晰的自生成/许可样本前，不构成可再分发的公开稳定发布。

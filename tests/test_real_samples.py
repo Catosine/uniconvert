@@ -127,6 +127,17 @@ def _opt_out() -> str | None:
     return None
 
 
+def _manifest_default_root() -> Path:
+    """Resolve the manifest default sample root against the repository root.
+
+    The manifest records a repo-relative ``sample_root_default`` (see
+    ``sample_root_default_resolution``); it must not resolve against the
+    caller's working directory.
+    """
+    default = Path(MANIFEST["sample_root_default"])
+    return default if default.is_absolute() else REPO_ROOT / default
+
+
 def _sample_path(entry: dict[str, Any]) -> Path:
     override_env = "AGILENT_RAW_SAMPLE_" + entry["id"].upper().replace("-", "_")
     override = os.environ.get(override_env)
@@ -135,9 +146,8 @@ def _sample_path(entry: dict[str, Any]) -> Path:
     committed = COMMITTED_FIXTURE_DIR / entry["directory"]
     if committed.exists():
         return committed
-    root = Path(
-        os.environ.get("AGILENT_RAW_SAMPLE_ROOT", MANIFEST["sample_root_default"])
-    )
+    env_root = os.environ.get("AGILENT_RAW_SAMPLE_ROOT")
+    root = Path(env_root) if env_root else _manifest_default_root()
     return root / entry["directory"]
 
 
@@ -575,6 +585,31 @@ def test_manifest_does_not_pinned_failing_backend_as_pass() -> None:
             assert oa.get("detail"), f"{entry['id']}: failing backend needs detail"
         assert not str(entry["directory"]).startswith("tests/data/"), (
             "manifest must not point at committed synthetic fixtures")
+
+
+def test_sample_root_default_resolves_against_repo_root(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The manifest default root resolves against the repo root, not CWD.
+
+    Regression: changing into an unrelated temporary directory must not move
+    the committed-fixture lookup or the default external root. Missing bundles
+    still resolve to a missing path; no location is synthesized.
+    """
+    monkeypatch.delenv("AGILENT_RAW_SAMPLE_ROOT", raising=False)
+    amber = next(s for s in MANIFEST["samples"] if s["directory"] == "amber.D")
+    override = "AGILENT_RAW_SAMPLE_" + amber["id"].upper().replace("-", "_")
+    monkeypatch.delenv(override, raising=False)
+    monkeypatch.chdir(tmp_path)
+
+    assert _manifest_default_root() == COMMITTED_FIXTURE_DIR
+    assert _sample_path(amber) == COMMITTED_FIXTURE_DIR / "amber.D"
+
+    missing = {"id": "no-such-bundle", "directory": "missing.D"}
+    resolved = _sample_path(missing)
+    assert resolved == REPO_ROOT / "tests" / "fixtures" / "missing.D"
+    assert resolved.is_absolute()
+    assert not resolved.exists()
 
 
 @pytest.mark.real

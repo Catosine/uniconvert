@@ -42,9 +42,9 @@ Scan n=1307 range 0.09555..8.49383; SIM n=1309 range 0.09353..8.50467; sum=2616
 SIM points inside Scan span: 0.998
 ### green/MSD1.MS partial: ours=147192 rb=147192 RT maxdiff=2.84e-14
 ### boundary adversarial probes
-empty file -> FormatError: Source file is empty: /tmp/tmp1obrmjq3.ms
+empty file -> FormatError: Source file is empty: <scratch>/tmp1obrmjq3.ms
 truncated mid-pair -> FormatError: Segment at offset 754 overruns body: 2 pairs end at 790, body stops at
 oversize count 60000 -> FormatError: Segment at offset 754 overruns body: 60000 pairs end at 240782, body s
 declared=9999 body=1 -> scans: 1
 empty-pair scan arrays: (0,) (0,)
-text magic '[Sig' -> UnsupportedFormatError: Unrecognised .ms header magic 0x5B536967: /tmp/tmps3_aziyu.m
+text magic '[Sig' -> UnsupportedFormatError: Unrecognised .ms header magic 0x5B536967: <scratch>/tmps3_aziyu.m

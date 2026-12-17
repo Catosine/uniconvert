@@ -17,8 +17,9 @@
 ## 2. 复现方式
 
 ```bash
-# 默认：样本根目录取 manifest.sample_root_default（本会话为
-# ../artifacts/samples，由样本研究 Agent 归集；可被环境变量覆盖）
+# 默认：仓库内回归副本 tests/fixtures/；仓库外样本目录由
+# AGILENT_RAW_SAMPLE_ROOT 或单样本环境变量显式指向。manifest 的
+# sample_root_default 是仓库相对路径，相对仓库根解析，不依赖调用者 CWD。
 python3 -m pytest tests/test_real_samples.py -v
 
 # 指向仓库外样本目录
@@ -35,14 +36,14 @@ AGILENT_RAW_RUN_REAL=0 python3 -m pytest tests/test_real_samples.py
 
 | 变量 | 作用 | 默认 |
 | --- | --- | --- |
-| `AGILENT_RAW_SAMPLE_ROOT` | 样本 bundle 根目录 | manifest 的 `sample_root_default`（本会话 `../artifacts/samples`） |
+| `AGILENT_RAW_SAMPLE_ROOT` | 仓库外样本 bundle 根目录，显式配置 | 未设置时回退仓库相对 `tests/fixtures`（相对仓库根解析，不依赖调用者 CWD） |
 | `AGILENT_RAW_SAMPLE_<SAMPLE_ID>` | 单 bundle 绝对路径覆盖（id 小写，`-` → `_`） | 无 |
 | `AGILENT_RAW_SAMPLE_CACHE` | 下载缓存目录（仓库外） | `~/.cache/agilent-raw-samples` |
 | `AGILENT_RAW_SAMPLE_DOWNLOAD` | `1` 时允许按 manifest URL 下载；否则缺样本即 skip | 关闭 |
 | `AGILENT_RAW_SAMPLE_INCLUDE_ALL` | `1` 时运行 `default: false` 的大/次要 bundle | 关闭 |
 | `AGILENT_RAW_RUN_REAL` | `0/false/no` 跳过全部真实样本测试 | 运行 |
 
-路径解析优先级：单样本环境变量 → 仓库内 `tests/fixtures/<目录>` 副本 → `AGILENT_RAW_SAMPLE_ROOT/<目录>`。
+路径解析优先级：单样本环境变量 → 仓库内 `tests/fixtures/<目录>` 副本 → `AGILENT_RAW_SAMPLE_ROOT/<目录>`；均未配置时，manifest 默认根（`tests/fixtures`）相对仓库根解析。
 
 ## 3. 断言契约
 
@@ -142,7 +143,8 @@ OpenARaw 状态为本机绑定实测记录：MassHunter 样本中 amber/copper/c
 ```jsonc
 {
   "schema_version": "1.0",
-  "sample_root_default": "../artifacts/samples",
+  "sample_root_default": "tests/fixtures",
+  "sample_root_default_resolution": "relative_to_repo_root",
   "provenance": { "repo_url": "...", "commit": "64d45b0…", "license": "…", "caveats": ["…"] },
   "samples": [{
     "id": "…", "directory": "…", "family": "chemstation | masshunter_acqdata",

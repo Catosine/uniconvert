@@ -41,7 +41,7 @@ agilent-raw info path/to/run.d
 
 | 平台 | 状态 | 说明 |
 | --- | --- | --- |
-| Linux x86_64 | 本环境实跑过 | 兼容检查用例通过（路径、句柄释放、mmap、流式内存、语法与依赖自检）；套件完整复跑存在未通过项，见下节 |
+| Linux x86_64 | 本环境实跑过 | 兼容检查用例通过（路径、句柄释放、mmap、流式内存、语法与依赖自检）。两套套件计数分属不同环境：开发检出默认全套 942 passed / 0 failed / 5 skipped；清理历史后的干净公开克隆 928 passed / 0 failed / 19 skipped。见下节与 `docs/CEO_ACCEPTANCE.md` |
 | macOS | CI 待验 | `.github/workflows/ci.yml` 已配置 `macos-latest` 矩阵（Python 3.10 / 3.12 / 3.13），但本环境未实际执行过 macOS 运行；在 macOS 通过之前，不表述为“macOS 已验证” |
 | Windows | 不在契约范围 | 代码未做 Windows 适配与测试 |
 
@@ -77,9 +77,11 @@ bash scripts/run_acceptance.sh
 ```
 
 工程回归通过不等于所有科学校验边界都已解除：macOS 尚无实际 runner 证据；
-B34 仍需清理公开历史并完成 clean-clone 下载复验；OpenARaw 对现有 MassHunter
-变体未成功解码；100×、冷缓存和 msconvert 对比未测；ABF1 的 signed-int16
-量化与可选线性插值均为 lossy，不得称为原始强度或无损导出。
+B34 分两层——本地历史卫生已完成（树内与历史扫描 0 禁入、干净克隆 928 passed /
+0 failed / 19 skipped），但 fixture 数据再分发授权未取得书面许可，远端/fork/镜像
+副本尚未核对（origin 未推送），仍阻断可再分发的公开稳定发布；OpenARaw 对现有
+MassHunter 变体未成功解码；100×、冷缓存和 msconvert 对比未测；ABF1 的
+signed-int16 量化与可选线性插值均为 lossy，不得称为原始强度或无损导出。
 
 ### 已留存的记录性证据
 

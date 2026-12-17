@@ -594,7 +594,7 @@
         "mzml": {
           "format": "mzML",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/orange-chemstation-ms.mzML",
+          "output": "<audit-workdir>/orange-chemstation-ms.mzML",
           "bytes": 2796755,
           "sha256": "0b601b437f8f99634e1a564a4c68a100b84af904d58a2effa2032e8bc39b980c",
           "error": null,
@@ -641,7 +641,7 @@
         "ms1": {
           "format": "MS1",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/orange-chemstation-ms.ms1",
+          "output": "<audit-workdir>/orange-chemstation-ms.ms1",
           "bytes": 4389587,
           "sha256": "f7be9d737e8b0f66247f43e73fd79c9da18b63bb35f2dbe2499e6df1cfb5b534",
           "error": null,
@@ -692,14 +692,14 @@
             "type": "FormatError",
             "message": "MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSD1.MS:1' has ms_level 1.",
             "stage": "convert",
-            "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_real_outputs.py\", line 962, in audit_export\n    conversion = convert(\n                 ^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 178, in convert\n    writer(counted(), temporary, **common)\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/text.py\", line 440, in write_ms2\n    return _write_unified(spectra, output, ms2=True, metadata=metadata)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nagilent_raw.exceptions.FormatError: MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSD1.MS:1' has ms_level 1.\n",
+            "traceback": "Traceback (most recent call last):\n  File \"<repo-root>/scripts/verify_real_outputs.py\", line 962, in audit_export\n    conversion = convert(\n                 ^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 178, in convert\n    writer(counted(), temporary, **common)\n  File \"<repo-root>/src/agilent_raw/writers/text.py\", line 440, in write_ms2\n    return _write_unified(spectra, output, ms2=True, metadata=metadata)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nagilent_raw.exceptions.FormatError: MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSD1.MS:1' has ms_level 1.\n",
             "classification": "expected_format_boundary"
           }
         },
         "mgf": {
           "format": "MGF",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/orange-chemstation-ms.mgf",
+          "output": "<audit-workdir>/orange-chemstation-ms.mgf",
           "bytes": 4391011,
           "sha256": "f3b445fff2ea4d0ce1813fca4362187c0d5dd3fa71bc779569b249af6efd2895",
           "error": null,
@@ -737,7 +737,7 @@
         "msp": {
           "format": "MSP",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/orange-chemstation-ms.msp",
+          "output": "<audit-workdir>/orange-chemstation-ms.msp",
           "bytes": 4397516,
           "sha256": "c9117ae5a40b10c1248e28e14ad256c86028d8f7790b607e7ad74f53d6156b57",
           "error": null,
@@ -772,7 +772,7 @@
         "csv": {
           "format": "CSV",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/orange-chemstation-ms.csv",
+          "output": "<audit-workdir>/orange-chemstation-ms.csv",
           "bytes": 15122580,
           "sha256": "525827dc861124d03d2aba207126d36c73d7a3021c5c3cdbcb94c879eb8b0747",
           "error": null,
@@ -869,7 +869,7 @@
         "mzml": {
           "format": "mzML",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/copper-masshunter-centroid.mzML",
+          "output": "<audit-workdir>/copper-masshunter-centroid.mzML",
           "bytes": 10925,
           "sha256": "d4f149831040fa82165df4e677c7b211c6294881bdbb70a3e84c03334c46d37c",
           "error": null,
@@ -915,7 +915,7 @@
         "ms1": {
           "format": "MS1",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/copper-masshunter-centroid.ms1",
+          "output": "<audit-workdir>/copper-masshunter-centroid.ms1",
           "bytes": 2611,
           "sha256": "dda1cfe9199f839d9b2f325460a73bfd7ac6e7baf19a6ef154f896194105c88c",
           "error": null,
@@ -970,14 +970,14 @@
             "type": "FormatError",
             "message": "MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSPeak.bin:000000' has ms_level 1.",
             "stage": "convert",
-            "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_real_outputs.py\", line 962, in audit_export\n    conversion = convert(\n                 ^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 178, in convert\n    writer(counted(), temporary, **common)\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/text.py\", line 440, in write_ms2\n    return _write_unified(spectra, output, ms2=True, metadata=metadata)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nagilent_raw.exceptions.FormatError: MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSPeak.bin:000000' has ms_level 1.\n",
+            "traceback": "Traceback (most recent call last):\n  File \"<repo-root>/scripts/verify_real_outputs.py\", line 962, in audit_export\n    conversion = convert(\n                 ^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 178, in convert\n    writer(counted(), temporary, **common)\n  File \"<repo-root>/src/agilent_raw/writers/text.py\", line 440, in write_ms2\n    return _write_unified(spectra, output, ms2=True, metadata=metadata)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nagilent_raw.exceptions.FormatError: MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSPeak.bin:000000' has ms_level 1.\n",
             "classification": "expected_format_boundary"
           }
         },
         "mgf": {
           "format": "MGF",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/copper-masshunter-centroid.mgf",
+          "output": "<audit-workdir>/copper-masshunter-centroid.mgf",
           "bytes": 2444,
           "sha256": "8a32929a80b533f6e1999adf6984b61184a26c31e6c0b387e0ea83fcff37b17b",
           "error": null,
@@ -1012,7 +1012,7 @@
         "msp": {
           "format": "MSP",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/copper-masshunter-centroid.msp",
+          "output": "<audit-workdir>/copper-masshunter-centroid.msp",
           "bytes": 2463,
           "sha256": "24ea5c764340620db1f3b65f05c10ea7a419011ec4fcb7ebb033f411e694c598",
           "error": null,
@@ -1046,7 +1046,7 @@
         "csv": {
           "format": "CSV",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/copper-masshunter-centroid.csv",
+          "output": "<audit-workdir>/copper-masshunter-centroid.csv",
           "bytes": 6950,
           "sha256": "597d14ca94cae712fb96c9d790a0ad260ba3799d45ab964c8c52023aea003fe2",
           "error": null,
@@ -1142,7 +1142,7 @@
         "mzml": {
           "format": "mzML",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/gold-masshunter-centroid.mzML",
+          "output": "<audit-workdir>/gold-masshunter-centroid.mzML",
           "bytes": 10180,
           "sha256": "7c1c6f64644ba6433708b5b9de97dfb25920de348f01ee7bce79965a9b5c6505",
           "error": null,
@@ -1188,7 +1188,7 @@
         "ms1": {
           "format": "MS1",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/gold-masshunter-centroid.ms1",
+          "output": "<audit-workdir>/gold-masshunter-centroid.ms1",
           "bytes": 2512,
           "sha256": "617265836c5a81006325a881037db54c6d31f2d4c0bf9db40b6ffd53e3198c3b",
           "error": null,
@@ -1243,14 +1243,14 @@
             "type": "FormatError",
             "message": "MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSPeak.bin:000000' has ms_level 1.",
             "stage": "convert",
-            "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_real_outputs.py\", line 962, in audit_export\n    conversion = convert(\n                 ^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 178, in convert\n    writer(counted(), temporary, **common)\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/text.py\", line 440, in write_ms2\n    return _write_unified(spectra, output, ms2=True, metadata=metadata)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nagilent_raw.exceptions.FormatError: MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSPeak.bin:000000' has ms_level 1.\n",
+            "traceback": "Traceback (most recent call last):\n  File \"<repo-root>/scripts/verify_real_outputs.py\", line 962, in audit_export\n    conversion = convert(\n                 ^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 178, in convert\n    writer(counted(), temporary, **common)\n  File \"<repo-root>/src/agilent_raw/writers/text.py\", line 440, in write_ms2\n    return _write_unified(spectra, output, ms2=True, metadata=metadata)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nagilent_raw.exceptions.FormatError: MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSPeak.bin:000000' has ms_level 1.\n",
             "classification": "expected_format_boundary"
           }
         },
         "mgf": {
           "format": "MGF",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/gold-masshunter-centroid.mgf",
+          "output": "<audit-workdir>/gold-masshunter-centroid.mgf",
           "bytes": 2360,
           "sha256": "662e8ead2e1b53152ed46bcc30184ea9c7d2b9c0e9f5ba5ac58f63e771da1946",
           "error": null,
@@ -1285,7 +1285,7 @@
         "msp": {
           "format": "MSP",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/gold-masshunter-centroid.msp",
+          "output": "<audit-workdir>/gold-masshunter-centroid.msp",
           "bytes": 2375,
           "sha256": "b51c25c45cdf3bb0b0b95992b2f7e529b78ba88a1f6a8a7361ad15410ce9acea",
           "error": null,
@@ -1319,7 +1319,7 @@
         "csv": {
           "format": "CSV",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/gold-masshunter-centroid.csv",
+          "output": "<audit-workdir>/gold-masshunter-centroid.csv",
           "bytes": 6906,
           "sha256": "eb8bd61e5951bf5576a6e16ba0ccbf90c6cec6a5c47ae0d8a6a98237b5476601",
           "error": null,
@@ -1955,7 +1955,7 @@
         "mzml": {
           "format": "mzML",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/amber-masshunter-profile.mzML",
+          "output": "<audit-workdir>/amber-masshunter-profile.mzML",
           "bytes": 2184378,
           "sha256": "f848b57aebb2dc2a9297e63f0ebef1c45845ca14cb25d86d31985f4e6c7e186d",
           "error": null,
@@ -2001,7 +2001,7 @@
         "ms1": {
           "format": "MS1",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/amber-masshunter-profile.ms1",
+          "output": "<audit-workdir>/amber-masshunter-profile.ms1",
           "bytes": 1567477,
           "sha256": "386cb09351c089aa49aab36b27e116154b05704fa428489bcf867d6992559ede",
           "error": null,
@@ -2056,14 +2056,14 @@
             "type": "FormatError",
             "message": "MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSProfile.bin:000000' has ms_level 1.",
             "stage": "convert",
-            "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_real_outputs.py\", line 962, in audit_export\n    conversion = convert(\n                 ^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 178, in convert\n    writer(counted(), temporary, **common)\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/text.py\", line 440, in write_ms2\n    return _write_unified(spectra, output, ms2=True, metadata=metadata)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nagilent_raw.exceptions.FormatError: MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSProfile.bin:000000' has ms_level 1.\n",
+            "traceback": "Traceback (most recent call last):\n  File \"<repo-root>/scripts/verify_real_outputs.py\", line 962, in audit_export\n    conversion = convert(\n                 ^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 178, in convert\n    writer(counted(), temporary, **common)\n  File \"<repo-root>/src/agilent_raw/writers/text.py\", line 440, in write_ms2\n    return _write_unified(spectra, output, ms2=True, metadata=metadata)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nagilent_raw.exceptions.FormatError: MS2 writer expects MS/MS scans (ms_level >= 2); scan 'MSProfile.bin:000000' has ms_level 1.\n",
             "classification": "expected_format_boundary"
           }
         },
         "mgf": {
           "format": "MGF",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/amber-masshunter-profile.mgf",
+          "output": "<audit-workdir>/amber-masshunter-profile.mgf",
           "bytes": 1559478,
           "sha256": "4e76fc6d7f55ff1748a5bbea20cd43eea4b164c8daa25e0780f34da2aa9abcc2",
           "error": null,
@@ -2098,7 +2098,7 @@
         "msp": {
           "format": "MSP",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/amber-masshunter-profile.msp",
+          "output": "<audit-workdir>/amber-masshunter-profile.msp",
           "bytes": 1562478,
           "sha256": "6ffff2d58c89fca02011e204c43a3319175cd5d7f8316fb9ccde2b3aa28a625d",
           "error": null,
@@ -2132,7 +2132,7 @@
         "csv": {
           "format": "CSV",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/amber-masshunter-profile.csv",
+          "output": "<audit-workdir>/amber-masshunter-profile.csv",
           "bytes": 6495265,
           "sha256": "588195e4508af91593a3a19e19c93324f7790ecb41f4e20a797bd7b25c8475a6",
           "error": null,
@@ -4177,7 +4177,7 @@
         "mzml": {
           "format": "mzML",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/silver-masshunter-icpms.mzML",
+          "output": "<audit-workdir>/silver-masshunter-icpms.mzML",
           "bytes": 3778118,
           "sha256": "4f9b518b770c818825e120093c8a0136c9fdb804a0b7c75ad716f10f143881e3",
           "error": null,
@@ -4230,14 +4230,14 @@
             "type": "FormatError",
             "message": "MS1 writer expects full-scan spectra (ms_level == 1); scan 'MSProfile.bin:000000' has ms_level 2.",
             "stage": "convert",
-            "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_real_outputs.py\", line 962, in audit_export\n    conversion = convert(\n                 ^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 178, in convert\n    writer(counted(), temporary, **common)\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/text.py\", line 419, in write_ms1\n    return _write_unified(spectra, output, ms2=False, metadata=metadata)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nagilent_raw.exceptions.FormatError: MS1 writer expects full-scan spectra (ms_level == 1); scan 'MSProfile.bin:000000' has ms_level 2.\n",
+            "traceback": "Traceback (most recent call last):\n  File \"<repo-root>/scripts/verify_real_outputs.py\", line 962, in audit_export\n    conversion = convert(\n                 ^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 178, in convert\n    writer(counted(), temporary, **common)\n  File \"<repo-root>/src/agilent_raw/writers/text.py\", line 419, in write_ms1\n    return _write_unified(spectra, output, ms2=False, metadata=metadata)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nagilent_raw.exceptions.FormatError: MS1 writer expects full-scan spectra (ms_level == 1); scan 'MSProfile.bin:000000' has ms_level 2.\n",
             "classification": "expected_format_boundary"
           }
         },
         "ms2": {
           "format": "MS2",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/silver-masshunter-icpms.ms2",
+          "output": "<audit-workdir>/silver-masshunter-icpms.ms2",
           "bytes": 265619,
           "sha256": "f5caf16618e8901ce364040654ac90aa12cbb662e65437c791819cf890cfb670",
           "error": null,
@@ -4271,7 +4271,7 @@
         "mgf": {
           "format": "MGF",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/silver-masshunter-icpms.mgf",
+          "output": "<audit-workdir>/silver-masshunter-icpms.mgf",
           "bytes": 234982,
           "sha256": "e233ce767447562cef52d1a243faf639c71db7b41017218d768cfffbc2c98587",
           "error": null,
@@ -4306,7 +4306,7 @@
         "msp": {
           "format": "MSP",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/silver-masshunter-icpms.msp",
+          "output": "<audit-workdir>/silver-masshunter-icpms.msp",
           "bytes": 242426,
           "sha256": "f29bee1e3d802121c9701af7552c20cbd699eccf6fdf80ee767ae06a64c401d6",
           "error": null,
@@ -4340,7 +4340,7 @@
         "csv": {
           "format": "CSV",
           "status": "ok",
-          "output": "/tmp/agilent_real_audit_hit5xert/silver-masshunter-icpms.csv",
+          "output": "<audit-workdir>/silver-masshunter-icpms.csv",
           "bytes": 248579,
           "sha256": "29d36765a94c5316640589a36af112d944a6f956fd0390b37104bd997aac64dd",
           "error": null,

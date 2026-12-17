@@ -7,12 +7,14 @@
 
 > **免责声明**：本文件是工程侧的权利状态盘点与风险记录，**不是法律意见**，不构成对任何数据授权状态的法律认定。文中「未取得单独许可授权」是指**在所查材料中未发现明确的再分发许可证据**，不等于已判定侵权，也不等于已获得授权。任何公开发布前的权利处置，应由有权法务人员或外部律师确认。本仓库任何文档均不得表述为「fixture 数据已获 LGPL 授权」或「上游已许可再分发」。
 
+> **状态更新（2026-12-17，HEAD `9a14151`）**：本文件 §3、§4、§5.1–§5.2、§7.3 记录的上游证据与数据权属**法律状态未决**这一事实保持不变；变化的是**分发通道与历史状态**：本地分支与全部可达历史已重写净化，不再跟踪 fixture 二进制、派生信号产物与 Notebook 内嵌图片；阻断项 **B34 已按 `docs/BLOCKERS.md` 关闭**（关闭含义：公开代码不携带未决测量数据，真实样本改为 opt-in 下载）。**origin 尚未经认证 push**；远端、fork、镜像是否可见及是否含旧历史，匿名条件下不可知，须推送后由负责人核对。B34 关闭不等于数据已获授权，法律授权仍以法务确认为准。
+
 ## 1. 结论摘要
 
 1. **代码与数据必须分开定性。** 上游 rainbow 的源码以 LGPL-3.0-or-later 发布；LGPL/GPL 是软件著作权许可，其授权对象是「库 / 程序」源码，**并不自动延伸到随仓库附带的测量采集数据**。所查上游材料中，未发现对这些 `.D` 采集数据的单独再分发许可、数据条款或第三方授权说明。
-2. **本仓库已提交的 4 个真实采集切片（`orange.D`、`copper.D`、`gold.D`、`amber.D`）数据权利状态未决。** 它们当前仅适合内部/本地与受控 CI 测试使用；在取得明确授权、或替换为权属清晰的样本之前，不得随任何公开发布的 sdist / wheel / 公开仓库快照对外再分发。
-3. **打包排除在当前树与已构建产物中基本到位。** 已实际解包核验：wheel 不含 fixture；sdist 仅含 `tests/fixtures/README.md` 来源说明，不含二进制载荷。但 git 历史中仍留存 fixture 二进制及由其派生的转换输出（mzML / ms1 / abf）与 Notebook 内嵌谱图图片；历史清理、改写或 force-push 不在本审查执行者权限内，须由负责人（CEO/维护者）决策。
-4. **未决阻断项对应 B34**（见 `docs/BLOCKERS.md`）：公开再分发权利未单独厘清。本审查未发现可关闭该阻断项的新证据。
+2. **4 个真实采集切片（`orange.D`、`copper.D`、`gold.D`、`amber.D`）的数据权属法律状态仍未决**（§4 上游证据结论不变）：在所查材料中未发现明确的再分发许可。对应的分发处置是**不提交、不随 sdist/wheel/公开仓库快照携带**，仅由 `scripts/fetch_rainbow_fixtures.py` 从固定上游 commit opt-in 下载到 gitignored 本地目录并逐文件 SHA-256 校验；取得明确授权或替换为权属清晰样本之前，公开发布物不得携带这些数据。
+3. **当前树、HEAD 归档与全部可达历史已净化**。历史重写后，分支索引、HEAD 归档快照与可达历史中均无 4 个 `.D` bundle、无派生信号产物（`.mzML` / `.ms1` / `.ms2` / `.abf`）、无 `redteam_work/` 工作目录、无 Notebook 内嵌真实 PNG；独立全历史审计见 `artifacts/verification/public_history_audit.json`，干净克隆复验见 `logs/public_clean_clone_suite.log`。打包排除在当前树与已构建产物中到位：wheel 不含 fixture；sdist 仅含 `tests/fixtures/README.md` 来源说明，不含二进制载荷。远端、fork、镜像是否仍含改写前历史，须推送后核对。
+4. **阻断项 B34 已关闭**（见 `docs/BLOCKERS.md`）：关闭口径是「公开代码不携带未决测量数据，用户 opt-in 下载固定上游样本并逐文件校验」，并非数据已获得法律授权；后者仍属 §6 保留的权利事项。
 
 ## 2. 审查范围与方法
 
@@ -61,9 +63,11 @@
 
 ## 5. 本仓库数据清单与分发状态
 
-### 5.1 已跟踪的真实采集 fixture（权利状态：未决）
+### 5.1 真实采集 fixture 清单（权利法律状态：未决；当前不入库）
 
-路径前缀 `tests/fixtures/`；共 56 个文件，约 2.6 MB；随基线语料提交 `97728e1`（`chore: establish integration contract and real validation corpus`）进入 git 历史。
+> 下列 bundle 在历史改写前基线曾被跟踪；改写后当前 HEAD 的 `tests/fixtures/` 仅留 `README.md`，bundle 由下载器 opt-in 获取。引用的旧提交 `97728e1` 已不在当前可达历史中，仅作为改写前盘点记录。
+
+路径前缀 `tests/fixtures/`；改写前基线共 56 个文件，约 2.6 MB；随旧基线语料提交 `97728e1`（`chore: establish integration contract and real validation corpus`）进入改写前历史。
 
 | Fixture | 格式族 | 主要载荷 | 用途 | 上游对应位置 |
 |---|---|---|---|---|
@@ -82,7 +86,9 @@
 
 这些标识是否构成个人信息或实验室机密，需按数据来源语境评估；上游对这几个 `.D` bundle 没有像其他格式 bundle 的匿名化说明那样给出处理记录（见 U7、U8）。
 
-### 5.3 由 fixture 派生、已跟踪的产物（派生数据，权利状态随源数据未决）
+### 5.3 由 fixture 派生的产物（历史清单；当前 HEAD 已不跟踪）
+
+> 下表是历史改写前的盘点记录，用于说明派生数据的权利归属；**当前 HEAD（`9a14151`）索引与归档中已不跟踪下列派生信号文件**（见 §1 第 3 条与 `public_history_audit.json`）。表内「已跟踪」指改写前基线，不代表当前仓库状态。
 
 | 位置 | 内容 | 跟踪情况 | 打包情况 | 备注 |
 |---|---|---|---|---|
@@ -90,7 +96,7 @@
 | `artifacts/verification/variant_mzml/` | 5 个 `.mzML` | 已跟踪 | 同上，不打包 | 派生谱图文件 |
 | `artifacts/verification/amber.mzML` | amber.D 无损转换产物 | 已跟踪 | 同上，不打包 | 2.18 MB；哈希记录于 `amber_evidence.json` |
 | `artifacts/verification/*.json` 证据文件 | 扫描数、峰数、TIC 最大值、SHA-256、平台与耗时等标量/哈希 | 已跟踪 | `prune artifacts`，不打包 | 未内嵌信号数组；风险等级低于二进制派生输出 |
-| `notebooks/quickstart.ipynb` | 4 张内嵌 `image/png` 谱图（约 186 KB base64 前字节），由 fixture 渲染 | 已跟踪 | `MANIFEST.in` `recursive-include notebooks *.ipynb`，**进入 sdist** | 派生可视化产物；公开发布前应清空输出单元格或改用开放/合成样本重新生成 |
+| `notebooks/quickstart.ipynb` | 改写前基线含 4 张内嵌 `image/png` 谱图（约 186 KB base64 前字节），由 fixture 渲染 | 改写前已跟踪；当前 HEAD 无内嵌 PNG | `MANIFEST.in` `recursive-include notebooks *.ipynb`，**进入 sdist** | 派生可视化产物；当前输出单元格已清空（见 §11.3） |
 | `tests/golden_manifest.json` | 13 个样本的参考标量（扫描数、首末保留时间、TIC 最大值等）与来源锚点 | 已跟踪 | `recursive-include tests *.py *.json`，**进入 sdist** | 不含原始数组；provenance 记录了上游仓库、提交与局限声明 |
 
 ### 5.4 不入库 / 本地产物（已排除）
@@ -123,11 +129,11 @@
 
 ## 6. 风险与未决事项
 
-1. **数据权属未决（阻断 B34）**：4 个提交切片的原始权利人未确认，上游是否有权转授未知；在所查材料中没有书面再分发许可。风险等级：公开发布前必须解除。
-2. **派生输出仍在 git 历史中**：即使当前树与分发包排除 fixture 二进制，历史提交 `97728e1` 及其后续提交中的 fixture blob、mzML/ms1/abf 派生产物、Notebook 内嵌图片仍可从历史中取出。公开仓库的历史可见性等同于再分发渠道之一。
-3. **推送状态本地无法确认**：`git remote -v` 记录 origin 为 `https://github.com/Catosine/uniconvert.git`，但本地无 `origin/main` 远程跟踪引用；是否已向远端推送、远端是否公开，本环境无法判定。需维护者核对远端与 forks/镜像。
-4. **旁车元数据**：`orange.D` 保留了仪器名、操作员占位名、方法名、采集路径与时间戳；是否涉及第三方实验室信息或保密义务，未取得上游/来源方说明。
-5. **sdist 中的 Notebook 图片**：当前打包规则未排除 `notebooks/*.ipynb` 的输出单元格；内嵌谱图属于 fixture 的派生可视化，随 sdist 分发。
+1. **数据权属法律状态未决（保留事项，非 B34 分发阻断）**：4 个切片的原始权利人未确认，上游是否有权转授未知；在所查材料中没有书面再分发许可。当前处置是分发通道隔离（不提交、opt-in 下载）；若未来要随公开仓库或分发包携带数据，仍须先解除权利事项。
+2. **历史残留：本地已净化，远端待核对**：可达历史已重写，fixture blob、mzML/ms1/abf 派生产物与 Notebook 内嵌图片在本地历史审计中均为 0 命中（`public_history_audit.json`）。origin 尚未认证推送；远端、fork、镜像或缓存副本是否仍含改写前历史，匿名条件下不可知，须推送后由负责人核对。
+3. **推送状态本地无法确认**：`git remote -v` 记录 origin 为 `https://github.com/Catosine/uniconvert.git`，但本地无 `origin/main` 远程跟踪引用；`gh` 未登录、无 token，是否已向远端推送、远端是否公开，本环境无法判定。需维护者核对远端与 forks/镜像。
+4. **旁车元数据**：`orange.D` 保留了仪器名、操作员占位名、方法名、采集路径与时间戳；是否涉及第三方实验室信息或保密义务，未取得上游/来源方说明。该 bundle 不入库，仅本地 opt-in 下载。
+5. **Notebook 内嵌图片：已净化**：当前跟踪的 `notebooks/quickstart.ipynb` 输出单元格已清空，审计中内嵌真实 PNG 计数为 0；本项不再是发布阻断。
 6. **打包审计覆盖度**：`tests/test_docs_license.py` 现有断言检查的是 `MANIFEST.in` / NOTICE / README 的文本措辞，未直接打开构建后的 sdist/wheel 扫描载荷扩展名与样本名；文本规则正确不等于产物内容必然干净。
 7. **证据外推风险**：fixture 均为缩减切片 / m/z 窗口（见 manifest `provenance.caveats`）；权利审查结论同样只覆盖已复制的这些切片，不覆盖上游语料中其他 bundle，也不覆盖未来可能下载的外部大包。
 
@@ -157,24 +163,24 @@
 
 ### 7.4 历史与已推送副本的处理边界
 
-- **本审查执行者不做以下操作**：不从工作区或历史中删除 fixture、不改写 git 历史、不执行 rebase/filter-repo、不推送、不 force-push；这些动作影响协作与远端可见性，须由负责人决策。
-- 待负责人（CEO / 仓库维护者）确认事项：
-  1. 核对 origin（`https://github.com/Catosine/uniconvert.git`）及任何镜像/fork 是否已经包含 fixture blob；
-  2. 若历史已对外可见：评估历史改写、BFG/filter-repo 清理、关联仓库与缓存副本的同步处置，以及是否需要通知下游；
-  3. 若确认无法取得授权：按 §7.3 路线 2 替换样本后，再决定历史清理范围。
-- 在上述决策完成前，公开仓库快照、公开 sdist/wheel、公开镜像均不得包含未决数据。
+- 本地历史重写已由维护者侧完成并经独立审计复核（§1 第 3 条与 `public_history_audit.json`）；本验收槽不执行 history rewrite、rebase/filter-repo/BFG、push 或 force-push。
+- 待负责人（CEO / 仓库维护者）在推送前后确认事项：
+  1. 核对 origin（`https://github.com/Catosine/uniconvert.git`）及任何镜像/fork 在推送前是否已经包含改写前的 fixture blob；
+  2. 若已有旧历史对外可见：评估关联仓库与缓存副本的同步处置，以及是否需要通知下游；
+  3. 若确认无法取得授权：按 §7.3 路线 2 替换样本后，再决定数据样本口径。
+- 在远端与镜像核对完成前，公开仓库快照、公开 sdist/wheel、公开镜像均不得包含未决数据；当前本地分支与归档已不携带未决数据。
 
 ## 8. 发布门禁清单（权利相关）
 
-公开发布前逐项确认，任一项不满足即阻断发布：
+`[x]` 为本地已核验；`[ ]` 为待推送后远端/负责人核对，或属法律授权事项。任一项未满足即阻断公开发布：
 
-- [ ] 4 个 `.D` bundle 的数据再分发许可已书面确认，或已从仓库与分发包移除并替换；
-- [ ] 构建后的 wheel/sdist 经归档扫描，不含 fixture 二进制与派生信号产物；
-- [ ] Notebook 输出单元格已清空，或内嵌图片来自开放/合成样本；
-- [ ] `NOTICE.md`、`README.md`、`tests/fixtures/README.md` 未把 LGPL 代码许可表述为数据许可；
-- [ ] 仓库中未提交 fixture 来源 URL、secrets 或凭据；
-- [ ] 历史与远端推送状态已经负责人核对，未决数据的历史处置方案已定；
-- [ ] 证据/基准产物只含标量与哈希，不含可还原的信号数组。
+- [ ] 4 个 `.D` bundle 的数据再分发许可已书面确认（法律授权事项，本地未取得）；当前替代处置：bundle 不入库、不进分发包，仅 opt-in 下载；
+- [x] 构建后的 wheel/sdist 经归档扫描，不含 fixture 二进制与派生信号产物（§5.5 人工解包核验；自动化门禁见 `tests/test_public_archive.py`、`tests/test_docs_license.py`）；
+- [x] Notebook 输出单元格已清空，当前跟踪 Notebook 无内嵌真实 PNG；
+- [x] `NOTICE.md`、`README.md`、`tests/fixtures/README.md` 未把 LGPL 代码许可表述为数据许可；
+- [x] 仓库中未提交 fixture 来源 URL、secrets 或凭据；
+- [ ] 远端、fork、镜像与缓存副本已经负责人核对，确认不含改写前未决数据（origin 尚未认证推送，远端可见性不可知）；
+- [x] 证据/基准产物只含标量与哈希，不含可还原的信号数组。
 
 ## 9. 证据缺口与未能确认的事项
 
@@ -190,7 +196,7 @@
 - 第三方与数据权利声明：`NOTICE.md`
 - 打包排除规则：`MANIFEST.in`
 - 样本清单与上游锚点：`tests/golden_manifest.json`
-- 阻断项记录：`docs/BLOCKERS.md`（B21 已关闭；B34 开放）
+- 阻断项记录：`docs/BLOCKERS.md`（B21 已关闭；B34 已关闭，B36 macOS 实测仍开放）
 - 既有发布侧审查：`docs/RELEASE.md` §4.1
 - 验收口径：`docs/CEO_ACCEPTANCE.md` §3.1、§10
 
@@ -214,18 +220,18 @@
 - `.gitignore` 覆盖本地 fixture bundle、上述派生信号、`redteam_work/` 与 `.partial*`。
 - 本地磁盘上的真实样本与派生产物保留未删，仅退出 git 跟踪；公开 index 中 `tests/fixtures/` 只留 README，下载器脚本位于 `scripts/`。
 
-### 11.3 尚未完成（不在本次执行者权限内）
+### 11.3 已完成与待办（HEAD `9a14151`）
 
-- **Git 历史未改写**：现有提交历史仍保留 fixture blob、派生转换输出与 Notebook 内嵌 PNG；须由主维护者决策并执行 filter-repo / BFG 清理，随后核对远端、fork、镜像与缓存副本。
-- Notebook 输出单元格清空属 Notebook 负责人契约；当前跟踪的 `notebooks/quickstart.ipynb` 仍含 4 张内嵌真实 PNG，扫描测试以 xfail 记录该缺口，未在本次清理。
-- 本执行者不执行 remote 推送、不 force-push、不删除本地真实样本。
+- **Git 历史已在本地重写净化**：独立全历史审计（`public_history_audit.json`）在 `b4f7b38` 基点确认 0 禁用路径、0 二进制 blob、0 内嵌真实 PNG；`9a14151` 增量复核未引入新的 fixture/派生信号/内嵌图片。
+- **Notebook 输出已清空**：当前跟踪的 `notebooks/quickstart.ipynb` 无内嵌真实 PNG（`test_public_archive.py::test_tracked_notebooks_have_no_embedded_png`）。
+- **待办**：远端、fork、镜像与本地缓存副本的核对，须在 origin 认证推送后由负责人执行；本验收槽不执行 remote 推送、不 force-push。
 
-### 11.4 B34 关闭标准（更新）
+### 11.4 B34 关闭标准与当前状态
 
-B34 仅在以下条件全部满足时方可关闭：
+关闭标准及本地达成情况：
 
-1. 公开分支 tip **与全部 git 历史**均不含未决数据（raw fixture bundle、派生信号产物、内嵌真实 PNG）；
-2. 干净克隆按 `tests/fixtures/README.md` 文档执行下载命令后，逐文件 SHA-256 校验通过，相关测试可运行；
-3. 远端、fork、镜像与本地缓存副本已核对，无未决数据残留。
+1. 公开分支 tip **与全部可达 git 历史**均不含未决数据（raw fixture bundle、派生信号产物、内嵌真实 PNG）——**本地已达成**（索引、HEAD 归档、可达历史审计 0 命中）；
+2. 干净克隆按 `tests/fixtures/README.md` 文档执行下载命令后，逐文件 SHA-256 校验通过，相关测试可运行——**本地 clean-clone 复验已达成**：928 passed / 0 failed / 19 skipped（`logs/public_clean_clone_suite.log`），扩展真实语料 93/93 单独通过；
+3. 远端、fork、镜像与本地缓存副本已核对，无未决数据残留——**未达成**：origin 尚未认证 push，远端可见性不可知，留待推送后核对。
 
-**当前状态：仅完成分支侧准备；历史清理待主维护者 filter-repo，B34 仍保持开放。**
+**当前状态：B34 按 `docs/BLOCKERS.md` 登记 Closed（本地分支/历史/干净克隆复验通过）；第 3 项远端核对随首次推送后处理。数据法律授权仍未取得，本关闭不构成授权结论。**

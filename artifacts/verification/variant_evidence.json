@@ -11,9 +11,9 @@
     "agilent_raw": "0.1.0"
   },
   "sample_roots": [
-    "/tmp/agilent-rainbow-verify/tests/inputs",
-    "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures",
-    "/home/user/Doubao/chats/38461044007572994/artifacts/samples"
+    "<rainbow-corpus-root>",
+    "<repo-root>/tests/fixtures",
+    "<external-samples-root>"
   ],
   "method": {
     "extends": "scripts/verify_amber_evidence.py",
@@ -45,11 +45,11 @@
       "default": true,
       "roundtrip_flag": false,
       "provenance": {
-        "selected_path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/cyan.D",
+        "selected_path": "<external-samples-root>/cyan.D",
         "copies": [
           {
-            "root": "/home/user/Doubao/chats/38461044007572994/artifacts/samples",
-            "path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/cyan.D",
+            "root": "<external-samples-root>",
+            "path": "<external-samples-root>/cyan.D",
             "file_count": 5,
             "total_bytes": 642733,
             "file_sha256": {
@@ -349,11 +349,11 @@
       "default": true,
       "roundtrip_flag": false,
       "provenance": {
-        "selected_path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/magenta.D",
+        "selected_path": "<external-samples-root>/magenta.D",
         "copies": [
           {
-            "root": "/home/user/Doubao/chats/38461044007572994/artifacts/samples",
-            "path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/magenta.D",
+            "root": "<external-samples-root>",
+            "path": "<external-samples-root>/magenta.D",
             "file_count": 5,
             "total_bytes": 667803,
             "file_sha256": {
@@ -653,11 +653,11 @@
       "default": false,
       "roundtrip_flag": false,
       "provenance": {
-        "selected_path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/gold.D",
+        "selected_path": "<repo-root>/tests/fixtures/gold.D",
         "copies": [
           {
-            "root": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures",
-            "path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/gold.D",
+            "root": "<repo-root>/tests/fixtures",
+            "path": "<repo-root>/tests/fixtures/gold.D",
             "file_count": 6,
             "total_bytes": 266153,
             "file_sha256": {
@@ -671,8 +671,8 @@
             "bundle_sha256": "4ff265870471e4193d575789dde047171c514a63619d3b3a82868b1d8e42b5cf"
           },
           {
-            "root": "/home/user/Doubao/chats/38461044007572994/artifacts/samples",
-            "path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/gold.D",
+            "root": "<external-samples-root>",
+            "path": "<external-samples-root>/gold.D",
             "file_count": 6,
             "total_bytes": 266153,
             "file_sha256": {
@@ -944,11 +944,11 @@
       "default": false,
       "roundtrip_flag": false,
       "provenance": {
-        "selected_path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/copper.D",
+        "selected_path": "<repo-root>/tests/fixtures/copper.D",
         "copies": [
           {
-            "root": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures",
-            "path": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/copper.D",
+            "root": "<repo-root>/tests/fixtures",
+            "path": "<repo-root>/tests/fixtures/copper.D",
             "file_count": 6,
             "total_bytes": 266409,
             "file_sha256": {
@@ -962,8 +962,8 @@
             "bundle_sha256": "8f098014252b0d716b36e8eb64693adab361df652297407fc88edce913182e2a"
           },
           {
-            "root": "/home/user/Doubao/chats/38461044007572994/artifacts/samples",
-            "path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/copper.D",
+            "root": "<external-samples-root>",
+            "path": "<external-samples-root>/copper.D",
             "file_count": 6,
             "total_bytes": 266409,
             "file_sha256": {
@@ -1237,11 +1237,11 @@
       "default": true,
       "roundtrip_flag": false,
       "provenance": {
-        "selected_path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/silver.D",
+        "selected_path": "<external-samples-root>/silver.D",
         "copies": [
           {
-            "root": "/home/user/Doubao/chats/38461044007572994/artifacts/samples",
-            "path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/silver.D",
+            "root": "<external-samples-root>",
+            "path": "<external-samples-root>/silver.D",
             "file_count": 9,
             "total_bytes": 415478,
             "file_sha256": {
@@ -1575,7 +1575,7 @@
           "available": true,
           "evidence_type": "independent_vendor_export",
           "equal": true,
-          "csv_path": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/ground_truth/silver/MSProfile.csv",
+          "csv_path": "<external-samples-root>/ground_truth/silver/MSProfile.csv",
           "csv_sha256": "a355e1fd637289486bcff8a86c18a9a9e2f7b5ff8a70a9080dd7e0e98cc27b2a",
           "csv_rows": 1861,
           "mz_columns": [

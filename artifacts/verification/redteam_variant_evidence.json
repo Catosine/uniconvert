@@ -39,7 +39,7 @@
   "variants": [
     {
       "variant": "amber",
-      "fixture": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/amber.D",
+      "fixture": "<repo-root>/tests/fixtures/amber.D",
       "fixture_exists": true,
       "reader_status": "ok",
       "source": {
@@ -112,7 +112,7 @@
           }
         ],
         "note": "Strict ABF export rejects the non-uniform derived TIC grid; pass writer_options resample=True to interpolate onto a common uniform grid.",
-        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 525, in check_abf\n    convert(\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 158, in convert\n    chromatograms_written = writer(chromatograms, temporary, **abf_options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 614, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 216, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.5 s vs median dt 0.499 s); ABF1 traces require a uniform sample interval.\n"
+        "traceback": "Traceback (most recent call last):\n  File \"<repo-root>/scripts/verify_variant_evidence_redteam.py\", line 525, in check_abf\n    convert(\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 158, in convert\n    chromatograms_written = writer(chromatograms, temporary, **abf_options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/writers/abf.py\", line 614, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/writers/abf.py\", line 216, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.5 s vs median dt 0.499 s); ABF1 traces require a uniform sample interval.\n"
       },
       "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
       "native_chromatograms": 0,
@@ -122,7 +122,7 @@
     },
     {
       "variant": "copper",
-      "fixture": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/copper.D",
+      "fixture": "<repo-root>/tests/fixtures/copper.D",
       "fixture_exists": true,
       "reader_status": "ok",
       "source": {
@@ -195,7 +195,7 @@
           }
         ],
         "note": "Strict ABF export rejects the non-uniform derived TIC grid; pass writer_options resample=True to interpolate onto a common uniform grid.",
-        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 525, in check_abf\n    convert(\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 158, in convert\n    chromatograms_written = writer(chromatograms, temporary, **abf_options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 614, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 216, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.001 s vs median dt 0.101 s); ABF1 traces require a uniform sample interval.\n"
+        "traceback": "Traceback (most recent call last):\n  File \"<repo-root>/scripts/verify_variant_evidence_redteam.py\", line 525, in check_abf\n    convert(\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 158, in convert\n    chromatograms_written = writer(chromatograms, temporary, **abf_options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/writers/abf.py\", line 614, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/writers/abf.py\", line 216, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.001 s vs median dt 0.101 s); ABF1 traces require a uniform sample interval.\n"
       },
       "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
       "native_chromatograms": 0,
@@ -205,7 +205,7 @@
     },
     {
       "variant": "gold",
-      "fixture": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/gold.D",
+      "fixture": "<repo-root>/tests/fixtures/gold.D",
       "fixture_exists": true,
       "reader_status": "ok",
       "source": {
@@ -297,7 +297,7 @@
     },
     {
       "variant": "orange",
-      "fixture": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/orange.D",
+      "fixture": "<repo-root>/tests/fixtures/orange.D",
       "fixture_exists": true,
       "reader_status": "ok",
       "source": {
@@ -371,7 +371,7 @@
           }
         ],
         "note": "Strict ABF export rejects the non-uniform derived TIC grid; pass writer_options resample=True to interpolate onto a common uniform grid.",
-        "traceback": "Traceback (most recent call last):\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/scripts/verify_variant_evidence_redteam.py\", line 525, in check_abf\n    convert(\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/convert.py\", line 158, in convert\n    chromatograms_written = writer(chromatograms, temporary, **abf_options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 614, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/writers/abf.py\", line 216, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.001 s vs median dt 0.379 s); ABF1 traces require a uniform sample interval.\n"
+        "traceback": "Traceback (most recent call last):\n  File \"<repo-root>/scripts/verify_variant_evidence_redteam.py\", line 525, in check_abf\n    convert(\n  File \"<repo-root>/src/agilent_raw/__init__.py\", line 61, in convert\n    return implementation(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/convert.py\", line 158, in convert\n    chromatograms_written = writer(chromatograms, temporary, **abf_options)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/writers/abf.py\", line 614, in write_abf\n    grids.append(_uniform_grid(times, label))\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo-root>/src/agilent_raw/writers/abf.py\", line 216, in _uniform_grid\n    raise FormatError(\nagilent_raw.exceptions.FormatError: ABF channel TIC time grid is not equally spaced (max dt deviation 0.001 s vs median dt 0.379 s); ABF1 traces require a uniform sample interval.\n"
       },
       "scope_note": "Evidence for this fixture only. Adapter/writer/reader agreement does not establish vendor-instrument accuracy, and this result is not extrapolated to other Agilent variants.",
       "native_chromatograms": 1,
@@ -379,7 +379,7 @@
     },
     {
       "variant": "cyan",
-      "fixture": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/cyan.D",
+      "fixture": "<external-samples-root>/cyan.D",
       "fixture_exists": true,
       "reader_status": "ok",
       "source": {
@@ -471,7 +471,7 @@
     },
     {
       "variant": "magenta",
-      "fixture": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/magenta.D",
+      "fixture": "<external-samples-root>/magenta.D",
       "fixture_exists": true,
       "reader_status": "ok",
       "source": {
@@ -563,7 +563,7 @@
     },
     {
       "variant": "silver",
-      "fixture": "/home/user/Doubao/chats/38461044007572994/artifacts/samples/silver.D",
+      "fixture": "<external-samples-root>/silver.D",
       "fixture_exists": true,
       "reader_status": "ok",
       "source": {

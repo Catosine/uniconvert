@@ -9,9 +9,10 @@ reviewer owns only:
   read-back evidence (does **not** modify `scripts/verify_amber_evidence.py`
   or `artifacts/verification/amber_evidence.json`).
 
-No file under `src/agilent_raw/` was modified. Findings that are still open are
-cross-referenced in `docs/BLOCKERS.md` (B32, B33); they are not hidden behind
-a skipped test.
+No file under `src/agilent_raw/` was modified. Closed writer findings are
+tracked in `docs/BLOCKERS.md`; the B33 convert sidecar gap described below is
+fixed and covered by plain regression tests. No open writer gap is hidden
+behind a skipped test.
 
 ## Environment
 
@@ -132,7 +133,12 @@ an empty value is not a named method.
 
 ## ABF writer — strict contract and resample opt-in
 
-### Strict default (lossless container for uniform traces)
+### Strict default (int16 quantized; lossy, not raw)
+
+`resample=False` is the default: every channel must already share one uniform
+grid, and no interpolation happens. Strict means *no resampling* only — traces
+are still quantized to signed int16, so the export is lossy and not raw; the
+sidecar marks `lossy=true`, `raw_intensities=false`.
 
 Verified through pyabf:
 
@@ -176,25 +182,28 @@ lossy opt-in. Verified:
   (target step smaller than source median dt) are flagged in the channel
   metadata rather than hidden.
 
-### Open blockers — ABF / convert (B33)
+### Closed — convert sidecar pairing (B33)
 
-- **Sidecar is not atomic with the primary output under `convert()`.** The
-  writer writes the sidecar next to the `.partial` temporary; `convert()`
-  then `os.replace`s only the ABF, orphaning the sidecar as
-  `.name.abf.<pid>.partial.json`. Reproduced: after converting `gold.D`, the
-  final `gold.abf` has no `.json` beside it and the orphan
-  `.gold.abf.<pid>.partial.json` remains. The lossy/interpolation/edge-hold/
-  oversample provenance is therefore untraceable from the delivered file.
-  The direct `write_abf` path writes the sidecar correctly; the gap is the
-  convert pipeline. The notebook acceptance test for this is left as xfail
-  pending the convert agent's fix; it must not be closed by the writer-level
-  pass alone.
-- **High-count derived TIC exceeds int16 quantization.** `silver.D`
-  (ICP-MS, TIC up to ~1.75e8) read back through pyabf stays within coarse
-  int16 bins; near-zero/negative source samples (the three `-1` background
-  values tracked under B14) round to zero. This is an ABF1 format
-  limitation, not a writer corruption; the trace and its quantization loss
-  need explicit provenance in the sidecar.
+- **Sidecar pairs with the primary output under `convert()` (B33, closed).**
+  The pipeline hands the writer the final `<abf>.json` path so the report and
+  header comment name the delivered sidecar rather than a staged `.partial`
+  name; a committed sidecar is rolled back if the ABF cannot be promoted,
+  leaving no `.partial*` orphan. Current plain regressions:
+  `test_convert_error_contract.py::test_abf_sidecar_receives_final_path_and_lands_beside_abf`,
+  `test_abf_writer_failure_removes_committed_sidecar`,
+  `test_abf_missing_staged_file_leaves_no_committed_sidecar`,
+  `test_explicit_sidecar_option_is_passed_through`,
+  `test_real_resample_sidecar_lands_next_to_final_abf`, and
+  `test_notebook_acceptance.py::test_convert_resample_sidecar_lands_next_to_final_abf`.
+  BLOCKERS B33 evidence: convert contract 16 passed, Notebook dual-mode 14
+  passed, no `.partial*` orphan.
+- **High-count derived TIC exceeds int16 quantization (ABF1 format limit).**
+  `silver.D` (ICP-MS, TIC up to ~1.75e8) read back through pyabf stays within
+  coarse int16 bins; near-zero/negative source samples (the three `-1`
+  background values tracked under B14) round to zero. This is an ABF1
+  container limitation, not writer corruption. The sidecar now discloses the
+  loss per channel: `clipped_samples`, `max_abs_quantization_error` and
+  `near_zero_rounding_count`.
 
 ## Per-variant independent read-back evidence
 
@@ -260,8 +269,9 @@ review keeps that boundary.
   eagerly in the constructor, and after `close()` every read access raises.
   `include_unstated` defaults to `False`.
 - `convert()` writes atomically through a `.partial` file and `os.replace`;
-  overwrite requires `writer_options={"overwrite": True}`. See B33 for the
-  sidecar lifecycle gap under this pipeline.
+  overwrite requires `writer_options={"overwrite": True}`. The ABF sidecar is
+  committed beside the final ABF and rolled back on promotion failure (B33,
+  closed; see `test_convert_error_contract.py`).
 
 ## Dependency license evidence
 
@@ -297,8 +307,10 @@ payloads under `redteam_work/`.
 - No strict mzML schema/CV validator (e.g. psims) is installed; B32 activation
   and empty-array findings are based on reader behavior and the local
   `mzML1.1.1.xsd` / `ms-mapping.xml` / `psi-ms.obo` references.
-- ABF1 int16 quantization is lossy for high-count traces; sidecar provenance
-  for that loss is the B33 follow-up.
+- ABF1 int16 quantization is lossy for high-count traces; per-channel
+  `clipped_samples`, `max_abs_quantization_error` and
+  `near_zero_rounding_count` are recorded in the sidecar (B33 follow-up
+  closed).
 - Vendor-instrument scientific accuracy is out of scope for this writer
   review; decoder/writer/reader agreement does not establish measurement
   correctness.

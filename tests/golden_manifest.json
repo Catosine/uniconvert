@@ -1,7 +1,8 @@
 {
   "schema_version": "1.0",
   "description": "Golden real-sample manifest for agilent_raw end-to-end validation. Reference values are captured observations from the independent rainbow reader; they pin expected scan counts, RT ranges, first peaks and TICs. No synthetic spectrum is used as a real-sample substitute.",
-  "sample_root_default": "/home/user/Doubao/chats/38461044007572994/artifacts/samples",
+  "sample_root_default": "tests/fixtures",
+  "sample_root_default_resolution": "relative_to_repo_root",
   "sample_root_env": "AGILENT_RAW_SAMPLE_ROOT",
   "per_sample_env_prefix": "AGILENT_RAW_SAMPLE_",
   "cache_dir_env": "AGILENT_RAW_SAMPLE_CACHE",

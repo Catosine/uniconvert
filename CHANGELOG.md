@@ -4,9 +4,16 @@
 
 **Status:** Alpha development snapshot, not a stable release. Tested code HEAD:
 `5e3dff31146e2277a5dd2c5f6418d097f79f3c5a`; final acceptance-log commit:
-`737e0ded0531eb2a90d524ad69eead8012d57392`. The final Linux default suite is **942 passed / 0 failed /
-5 skipped / 0 xfailed / 0 xpassed**; canonical evidence is
-`logs/acceptance_full_suite_20261217.log` and `docs/CEO_ACCEPTANCE.md`.
+`737e0ded0531eb2a90d524ad69eead8012d57392`. Suite counts belong to two different
+environments and must not be mixed:
+
+- **Development checkout (local fixtures present): 942 passed / 0 failed / 5
+  skipped / 0 xfailed / 0 xpassed**; evidence `logs/acceptance_full_suite_20261217.log`.
+- **Clean public clone after history rewrite: 928 passed / 0 failed / 19
+  skipped**; evidence `logs/public_clean_clone_suite.log` and
+  `artifacts/verification/public_history_scan.json`.
+
+Canonical per-environment detail is in `docs/CEO_ACCEPTANCE.md`.
 
 ### Added
 
@@ -51,7 +58,7 @@
 
 ### Verification
 
-- Default suite: **942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed**.
+- Development-checkout default suite: **942 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed** (`logs/acceptance_full_suite_20261217.log`). Clean public clone: **928 passed / 0 failed / 19 skipped** (`logs/public_clean_clone_suite.log`).
 - Full real-sample extension with `AGILENT_RAW_SAMPLE_INCLUDE_ALL=1`:
   **15 passed / 0 failed / 0 skipped**, including green's four SIM/monitoring
   channels and 587,680 total records.
@@ -66,11 +73,14 @@
 
 ### Open release boundaries
 
-- **B34:** branch-tip cleanup is prepared, but the public branch and all history
-  must be purged of unresolved measurement data, derived signals and historical
-  real Notebook plots, then verified from a clean clone after documented
-  download. The maintainer will rebuild history; wheel/sdist exclusion alone is
-  not closure.
+- **B34 (split state):** Local history hygiene is done — the tree and rewritten
+  history carry 0 unresolved fixture/derived-signal paths, the sanitized
+  Notebook is restored, and the clean clone was retested (928 passed / 0 failed
+  / 19 skipped). Still open: no written redistribution grant for the fixture
+  measurement data, and remote/fork/mirror copies have not been checked
+  (origin not pushed). Wheel/sdist exclusion alone is not closure; a
+  redistributable stable release waits on the authorization or a licensed /
+  self-generated replacement sample.
 - **B36:** no real macOS runner/job evidence. The CI YAML matrix is not a pass.
 - OpenARaw did not decode the available MassHunter variants; rainbow is the
   working fallback. Same-backend agreement is not independent instrument truth.

@@ -1,7 +1,7 @@
 .......................ssss...................................           [100%]
 =============================== warnings summary ===============================
 tests/test_real_output_readback.py: 2837 warnings
-  /home/user/.local/lib/python3.12/site-packages/pymzml/spec.py:827: DeprecationWarning: Testing an element's truth value will always return True in future versions.  Use specific 'len(elem)' or 'elem is not None' test instead.
+  <site-packages>/pymzml/spec.py:827: DeprecationWarning: Testing an element's truth value will always return True in future versions.  Use specific 'len(elem)' or 'elem is not None' test instead.
     if self.element:
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

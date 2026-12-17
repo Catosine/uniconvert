@@ -1,7 +1,7 @@
 ============================= test session starts ==============================
 platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python
 cachedir: .pytest_cache
-rootdir: /home/user/Doubao/chats/38461044007572994/agilent-raw
+rootdir: <repo-root>
 configfile: pytest.ini
 plugins: anyio-4.16.0, libtmux-0.62.0, platformdirs-4.14.5
 collecting ... collected 61 items
@@ -70,7 +70,7 @@ tests/test_redteam_text.py::test_clean_text_strips_del_character PASSED  [100%]
 
 =============================== warnings summary ===============================
 tests/test_redteam_text.py::test_empty_iterable_returns_zero_and_no_records
-  /home/user/.local/lib/python3.12/site-packages/pyteomics/mgf.py:407: UserWarning: IndexedMGF object has an empty index for file /tmp/pytest-of-user/pytest-1/test_empty_iterable_returns_ze0/roundtrip.mgf. If this is unexpected, consider adjusting `label` or setting `index_by_scans=True`.
+  <site-packages>/pyteomics/mgf.py:407: UserWarning: IndexedMGF object has an empty index for file <pytest-tmp>/pytest-1/test_empty_iterable_returns_ze0/roundtrip.mgf. If this is unexpected, consider adjusting `label` or setting `index_by_scans=True`.
     warnings.warn(text)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

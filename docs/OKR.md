@@ -3,6 +3,7 @@
 - 负责人角色：独立 OKR / Moonshot 负责人（只制定目标、判定标准与证据要求，不改代码与他人文件）。
 - 归属文件：本文件 `docs/OKR.md` 与证据台账 `docs/OKR_EVIDENCE.md`。除此之外不修改 `src/`、`tests/`、`scripts/`、`.github/`、`benchmarks/` 或其他 worker 的文档。
 - 快照基线：2026-12-17 17:53 (+0800)，Linux x86_64，Python 3.12.11。仓库处于并行开发中，测试计数随提交变化；所有"当前状态"以 `docs/OKR_EVIDENCE.md` 中登记的当次实测为准，复核时必须重跑并更新台账。
+- 本轮增补：O7（2026-12-17 晚，HEAD `9a14151`）登记 real-fixtures Actions、性能实测、科学真值缺口、下一小时轮换与未授权等待项；与本节历史快照冲突时，以台账 §9 当次登记为准。
 - 契约基线：`INTERFACE_CONTRACT.md` v0.1（公共数据模型、读取/写入协议、异常分类、秒单位、Linux/macOS、Python 3.10+、不执行厂商二进制）。
 
 ## 0. 状态图例与判定规则
@@ -86,7 +87,7 @@
 
 - **负责方向**：真实样本验收（manifest + 测试夹具）。
 - **证据**：`tests/golden_manifest.json`（13 条目、参考后端 rainbow 1.10.0 @ `64d45b0`、容差、provenance、caveats）；`tests/test_real_samples.py`（环境变量定位、sha256/size 校验、缓存、默认/全量分级、可选下载）。
-- **当前状态**：🟡 清单结构、定位/哈希/分级机制在位；外部语料挂载于 `/tmp/agilent-rainbow-verify/tests/inputs`（42 项），部分条目真实参与比对；`yellow` GC-MS 扫描数 2616 vs 参考 1307 等不一致当次失败。manifest 中 `copper` / `gold` 的 rainbow 状态记为 `blocked_dependency`，与本地 rainbow 1.10.0 + `python-lzf 0.2.6` 实际可开存在快照漂移，需要刷新。
+- **当前状态**：🟡 清单结构、定位/哈希/分级机制在位；外部语料挂载于 `<rainbow-corpus-root>`（42 项），部分条目真实参与比对；`yellow` GC-MS 扫描数 2616 vs 参考 1307 等不一致当次失败。manifest 中 `copper` / `gold` 的 rainbow 状态记为 `blocked_dependency`，与本地 rainbow 1.10.0 + `python-lzf 0.2.6` 实际可开存在快照漂移，需要刷新。
 - **达成判定**：在配置样本根的环境中 default 子集全部通过；文件 sha256/size 不匹配为硬失败；非默认样本需显式开关；缺样本显式 skip 并给原因；下载路径默认关闭且不入库 URL/凭证。
 - **未达成判定**：样本被合成记录替代；哈希缺失或不校验；把快照中后端失败记为本项目通过。
 
@@ -244,6 +245,63 @@
 - **当前状态**：⚪ 未观察到 tag / CHANGELOG / CITATION；`.research/` 已 gitignore，仅作本地参考，不构成发布物。
 - **达成判定**：版本与变更记录可追溯；引用方式固定；发布物（wheel/sdist）有归档与校验和。
 - **未达成判定**：无版本记录即对外宣称发布；或研究草稿目录被当作正式源码分发。
+
+---
+
+## O7 本轮评审窗口新增目标边界（2026-12-17 晚，本地 HEAD `9a14151`）
+
+> O1–O6 保留 17:53 历史快照口径；本节只登记本轮新增方向、证据要求与缺口，历史测试计数不在本节复述。当次可核实事实以 `docs/OKR_EVIDENCE.md` §9 为准；复核时重跑命令并回填台账。
+>
+> **阻断项状态核对（以 `docs/BLOCKERS.md` 当前表为准）**：B34（fixture 测量数据再分发权利）**Closed**——公开代码不含权利未决测量数据，样本改为固定 commit + 逐文件 SHA-256 的 opt-in 下载；B36（无可见 macOS 执行证据）**Open**——本地 Mac 离线，匿名 GitHub/Actions 探针不可见，等待授权后在可见提交上实跑并留存日志。
+
+### KR7.1 real-fixtures Actions：真实样本解码与独立回读在可见远端产生 run 证据
+
+- **负责方向**：CI / 发布工程。
+- **证据（测试 / 文件）**：
+  - `.github/workflows/real-fixtures.yml`（独立于核心 `ci.yml` 的 real-fixtures job）
+  - `tests/test_real_fixture_workflow.py`（workflow 结构静态契约测试）
+  - `scripts/fetch_rainbow_fixtures.py`（固定 commit 下载 + 逐文件 SHA-256 校验）
+  - `logs/real_fixture_ci_rehearsal.log`（本地 Linux 彩排输出）
+- **当前状态**：🔴 workflow 与静态契约测试已在本地检出就位：`ubuntu-latest` + `macos-latest` × Python 3.12、`fail-fast: false`、push/PR/dispatch 触发、不引用 secrets；runner 安装 `.[rainbow,lzf,validation]` extras，下载 amber/orange/copper/gold，运行解码、集成回归、独立通道与独立回读测试，并以 `actions/upload-artifact` 在任何结果下留存 pytest 日志。本地 Linux 彩排计数见日志；workflow 与静态测试已随本地提交 `9a14151` 入库，但尚未推送、远端不可达，**无任何 hosted Actions run**；macOS 矩阵条目目前仍是 YAML 声明。
+- **达成判定**：在可见提交上 real-fixtures job 于 ubuntu 与 macOS runner 均产生 run；上传日志可查 runner OS/架构、Python 版本、通过/失败/跳过计数；独立回读解析器（pyteomics/pymzml/pyabf）在 run 日志中为 match；静态测试与 run 证据分别登记，不互相替代。
+- **未达成判定**：仅凭 YAML 静态断言或本地 Linux 彩排即记跨平台通过；把本地结果记为远端 Actions 证据；job 日志缺失仍宣称真实样本 CI 闭环。
+
+### KR7.2 性能实测：时间与内存如实登记，未测项保持 null，不发头条倍率
+
+- **负责方向**：基准与性能验收。
+- **证据（测试 / 文件）**：
+  - `benchmarks/bench_decode.py`、`benchmarks/bench_write.py`；`benchmarks/WRITE_RESULTS.md`
+  - `artifacts/verification/bench_orange_20261217.json`（orange 解码 warm 单轮）
+  - `artifacts/verification/bench_write_latest.json`（写阶段实验性 provisional）
+  - `artifacts/verification/green_streaming_performance.json`、`docs/GREEN_STREAMING_PERFORMANCE.md`（green.D 大 bundle 流式/留存实测）
+  - `artifacts/verification/performance_redteam_hourly.json`、`docs/PERFORMANCE_REDTEAM_HOURLY.md`（独立性能红队本轮缺口与观察项）
+- **当前状态**：🟡 已有 orange 解码 warm 单轮记录、mzML 写阶段实验性 provisional 记录（pyteomics 回读 match）、green.D 大 bundle 流式与留存两种内存策略实测；写基准默认保持阻断（`WRITER_SUSPENDED`），provisional 结果不进入发布汇总。冷缓存计时、重复轮次中位数、msconvert 对比、跨后端倍率均未测；green 单遍 warm 区间读数是 2-vCPU 主机上的区间读数，不是稳定基线。
+- **达成判定**：每份报告记录机器、CPU、后端与版本、样本、缓存状态与压缩/精度选项；扫描数、峰数、RSS 口径与来源标注清楚；合成与真实分段；blocked 记原因，缺数记 null 不补全；写吞吐只在 CI 回读闸通过后发布。
+- **未达成判定**：引用 provisional 写吞吐；用单遍 warm 读数宣称稳定基线或跨后端倍率；以降精度/丢峰换吞吐；回读未 match 仍发布写指标。
+
+### KR7.3 科学真值缺口：独立厂商参考覆盖与 same-backend 边界如实登记
+
+- **负责方向**：科学验收 / 样本治理。
+- **证据（测试 / 文件）**：`tests/golden_manifest.json`；`docs/VALIDATION.md` §8；`artifacts/verification/independent_truth_audit.json`；`artifacts/verification/real_output_evidence.json`；`artifacts/verification/redteam_variant_evidence.json`。
+- **当前状态**：🟡🔴 厂商导出数值参考仅覆盖 orange/yellow/silver（brown 仅 info）；yellow Scan/SIM/FID 通道本轮比对 match，orange 辅助通道 match 但 MS 通道在 0.5 Da 分箱容差内存在越限 bin，分箱口径分歧未闭环；copper/gold/amber/cyan/green/magenta 等无独立厂商真值；cyan/magenta/gold/copper/silver 的适配器对照是 **same-backend 透明度**，不是双解码器科学互证；silver 强度 -1 是否为缺失码缺厂商规范证据；magenta 报 LZF 无效回退；OpenARaw 2.0.0 在现有变体上 blocked，仅作后端状态对照。
+- **达成判定**：每个给出数值结论的样本标注参考来源类别（厂商导出 / 第二解码器 / 同后端透明度）；缺独立真值的条目不外推为仪器科学正确；取得厂商规范后复核 -1 判定；真值缺口矩阵随样本扩展更新。
+- **未达成判定**：把同后端回读或适配器一致写成科学互证；无独立参考仍宣称全变体数值正确；无证据地裁剪负值或强制非负。
+
+### KR7.4 下一小时轮换：可审计快照按小时手动产出，无人值守能力如实标注
+
+- **负责方向**：小时级验收 / 编排记录。
+- **证据（测试 / 文件）**：`scripts/hourly_validation.sh`；`scripts/write_progress_report.py`；`tests/test_progress_report.py`；`docs/HOURLY_OPERATIONS.md`；`docs/AGENT_ROTATION_ROSTER.md`。
+- **当前状态**：⚪🟡 脚本、收集器与策略在位；本轮起点 2026-12-17 20:25 (+0800)，下一份快照目标 21:25 (+0800)；脚本内 `WINDOW_END` 常数为既有代码设置，本轮不改动；本轮 `artifacts/progress/` 尚无快照产物。VM 内 cron 二进制在位但无守护进程、无用户 crontab、`at` 未安装、无聊天推送通道；无人值守轮换与自动推送均未实现。活跃 agent 计数恒为 `null`，来源标注为对话层输入；工作区目录列表仅是带标注的文件系统代理，不得按槽位上限臆造并发数。
+- **达成判定**：每轮手动调用产出带时间戳的 JSON + MD 快照；快照记录窗口内/外状态与下一建议小时边界；调度探测结果与实际一致；pytest/夹具信号失败时退出码真实非零。
+- **未达成判定**：把脚本存在当成已自动运行；臆造活跃数（例如默认填 20）；把目录代理计数报成实时并发；声称存在自动聊天推送。
+
+### KR7.5 未授权等待项：远端可见性、认证与 macOS 实跑均在维护者授权之后
+
+- **负责方向**：发布治理 / 权限边界。
+- **证据（测试 / 文件）**：`artifacts/verification/github_remote_state.json`；`artifacts/verification/macos_actions.json`；`docs/GITHUB_RELEASE_RUNBOOK.md`；`docs/MACOS_EXECUTION.md`；`docs/BLOCKERS.md` B36。
+- **当前状态**：🔴 匿名条件：`gh` CLI 已安装但未登录，`GITHUB_TOKEN` 环境变量为空，仅能匿名访问；仓库主页、`/actions`、分支目录、本地 HEAD commit、raw workflow、状态徽章与备选仓库名匿名 404；`git ls-remote` 被要求凭据；REST 核心端点匿名额度耗尽返回 403。本地无 `refs/remotes/origin/*` 引用，从未 fetch。匿名证据不能区分「私有被隐藏 / 不存在 / 已删除或改名 / 从未推送」。本地 Mac 切换离线失败。`workflow_dispatch` 需要带 `workflow` 作用域的已认证凭证与仓库写权限；本轮未尝试 dispatch，未 push，未改动远端 URL/分支/ref/工作流文件。
+- **达成判定**：仓库所有者或授权操作者使远端可见（公开，或提供 scoped token）→ 只读 fetch 核对 ahead/behind → 触发或推送产生可见 run → 回填远端 SHA、run URL、平台/版本/计数与 job 日志；B36 以可见 macOS job 日志关闭。
+- **未达成判定**：匿名 404 下断言远端私有、不存在或已推送；无 token 尝试 dispatch；把 Linux 结果记为 macOS 或远端 CI 证据；未授权执行 push 或任何远端写操作。
 
 ---
 

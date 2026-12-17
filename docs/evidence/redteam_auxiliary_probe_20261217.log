@@ -20,12 +20,12 @@ native_aux: 1
 native_ms: 1
 reader_error: ValueError: could not convert string to float: ''
 traceback: Traceback (most recent call last):
-  File "/tmp/aux_probe.py", line 30, in compare_bundle
+  File "<scratch>/aux_probe.py", line 30, in compare_bundle
     chroms = list(reader.iter_chromatograms())
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/readers/auxiliary.py", line 298, in iter_chromatograms
+  File "<repo-root>/src/agilent_raw/readers/auxiliary.py", line 298, in iter_chromatograms
     yield from self._chromatograms_from_file(datafile, detector)
-  File "/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/readers/auxiliary.py", line 309, in _chromatograms_from_file
+  File "<repo-root>/src/agilent_raw/readers/auxiliary.py", line 309, in _chromatograms_from_file
     ylabels = np.atleast_1d(np.asarray(ylabels_raw, dtype=np.float64))
                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ValueError: could not convert string to float: ''
@@ -36,12 +36,12 @@ native_aux: 1
 native_ms: 2
 reader_error: ValueError: could not convert string to float: ''
 traceback: Traceback (most recent call last):
-  File "/tmp/aux_probe.py", line 30, in compare_bundle
+  File "<scratch>/aux_probe.py", line 30, in compare_bundle
     chroms = list(reader.iter_chromatograms())
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/readers/auxiliary.py", line 298, in iter_chromatograms
+  File "<repo-root>/src/agilent_raw/readers/auxiliary.py", line 298, in iter_chromatograms
     yield from self._chromatograms_from_file(datafile, detector)
-  File "/home/user/Doubao/chats/38461044007572994/agilent-raw/src/agilent_raw/readers/auxiliary.py", line 309, in _chromatograms_from_file
+  File "<repo-root>/src/agilent_raw/readers/auxiliary.py", line 309, in _chromatograms_from_file
     ylabels = np.atleast_1d(np.asarray(ylabels_raw, dtype=np.float64))
                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ValueError: could not convert string to float: ''

@@ -147,7 +147,7 @@
         "dataset": "orange.D",
         "compression": "zlib",
         "precision": 64,
-        "source": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/orange.D",
+        "source": "<repo-root>/tests/fixtures/orange.D",
         "fixture_decode_s": 0.24175385499995627
       },
       "runs": [
@@ -186,7 +186,7 @@
         "dataset": "orange.D",
         "compression": "zlib",
         "precision": 64,
-        "source": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/orange.D",
+        "source": "<repo-root>/tests/fixtures/orange.D",
         "fixture_decode_s": 0.24175385499995627
       },
       "runs": [],
@@ -230,7 +230,7 @@
         "dataset": "amber.D",
         "compression": "zlib",
         "precision": 64,
-        "source": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/amber.D",
+        "source": "<repo-root>/tests/fixtures/amber.D",
         "fixture_decode_s": 0.42120082700000694
       },
       "runs": [
@@ -269,7 +269,7 @@
         "dataset": "amber.D",
         "compression": "zlib",
         "precision": 64,
-        "source": "/home/user/Doubao/chats/38461044007572994/agilent-raw/tests/fixtures/amber.D",
+        "source": "<repo-root>/tests/fixtures/amber.D",
         "fixture_decode_s": 0.42120082700000694
       },
       "runs": [],

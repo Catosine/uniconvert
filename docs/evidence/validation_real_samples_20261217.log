@@ -7,7 +7,7 @@ sample root: $AGILENT_RAW_SAMPLE_ROOT or manifest sample_root_default
 ============================= test session starts ==============================
 platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3
 cachedir: .pytest_cache
-rootdir: /home/user/Doubao/chats/38461044007572994/agilent-raw
+rootdir: <repo-root>
 configfile: pytest.ini
 plugins: anyio-4.16.0, libtmux-0.62.0, platformdirs-4.14.5
 collecting ... collected 15 items

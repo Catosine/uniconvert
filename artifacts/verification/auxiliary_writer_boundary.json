@@ -1,0 +1,1670 @@
+{
+  "schema": "auxiliary-writer-boundary/1",
+  "audit": "auxiliary channel writer boundary",
+  "environment": {
+    "generated_at": "2026-12-17T20:53:53+08:00",
+    "elapsed_seconds": 3.792,
+    "platform": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+    "python": "3.12.11",
+    "venv": "<scratch>/aux_boundary_venv",
+    "repo_head": "f8e40b6e6714aa1e40036d7acf2af43b6da0edd2",
+    "corpus_root": "<external-samples-root>",
+    "package_versions": {
+      "agilent-raw": "0.1.0",
+      "numpy": "2.5.5",
+      "rainbow-api": "1.10.0",
+      "pyabf": "2.3.8",
+      "openaraw": "2.0.0",
+      "lxml": "6.2.1"
+    },
+    "reader_context": {
+      "brown_d": {
+        "present": true,
+        "route": "auxiliary",
+        "spectra_count": 0,
+        "chromatogram_count": 216,
+        "channels": [
+          {
+            "id": "dad1.uv:190",
+            "kind": "UV",
+            "wavelength": 190.0,
+            "detector": "UV",
+            "native_file": "dad1.uv",
+            "points": 1344,
+            "rt_first_sec": 0.15,
+            "rt_last_sec": 537.3499999999999,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "channel_label",
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "dad1.uv:191",
+            "kind": "UV",
+            "wavelength": 191.0,
+            "detector": "UV",
+            "native_file": "dad1.uv",
+            "points": 1344,
+            "rt_first_sec": 0.15,
+            "rt_last_sec": 537.3499999999999,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "channel_label",
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "dad1.uv:192",
+            "kind": "UV",
+            "wavelength": 192.0,
+            "detector": "UV",
+            "native_file": "dad1.uv",
+            "points": 1344,
+            "rt_first_sec": 0.15,
+            "rt_last_sec": 537.3499999999999,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "channel_label",
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "dad1.uv:193",
+            "kind": "UV",
+            "wavelength": 193.0,
+            "detector": "UV",
+            "native_file": "dad1.uv",
+            "points": 1344,
+            "rt_first_sec": 0.15,
+            "rt_last_sec": 537.3499999999999,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "channel_label",
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "dad1.uv:194",
+            "kind": "UV",
+            "wavelength": 194.0,
+            "detector": "UV",
+            "native_file": "dad1.uv",
+            "points": 1344,
+            "rt_first_sec": 0.15,
+            "rt_last_sec": 537.3499999999999,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "channel_label",
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          }
+        ],
+        "channel_metadata_keys": [
+          "channel_label",
+          "detector",
+          "method",
+          "native_file",
+          "native_metadata",
+          "native_time_unit",
+          "signal",
+          "time_unit",
+          "unit",
+          "wavelengths"
+        ]
+      },
+      "bronze_d": {
+        "present": true,
+        "route": "auxiliary",
+        "spectra_count": 0,
+        "chromatogram_count": 186,
+        "channels": [
+          {
+            "id": "DAD1A.cg",
+            "kind": "UV",
+            "wavelength": 254.0,
+            "detector": "UV",
+            "native_file": "DAD1A.cg",
+            "points": 4,
+            "rt_first_sec": 0.175,
+            "rt_last_sec": 1.375,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "DAD1B.cg",
+            "kind": "UV",
+            "wavelength": 210.0,
+            "detector": "UV",
+            "native_file": "DAD1B.cg",
+            "points": 4,
+            "rt_first_sec": 0.175,
+            "rt_last_sec": 1.375,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "DAD1C.cg",
+            "kind": "UV",
+            "wavelength": 280.0,
+            "detector": "UV",
+            "native_file": "DAD1C.cg",
+            "points": 4,
+            "rt_first_sec": 0.175,
+            "rt_last_sec": 1.375,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "DAD1D.cg",
+            "kind": "UV",
+            "wavelength": 400.0,
+            "detector": "UV",
+            "native_file": "DAD1D.cg",
+            "points": 4,
+            "rt_first_sec": 0.175,
+            "rt_last_sec": 1.375,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "DAD1E.cg",
+            "kind": "UV",
+            "wavelength": 260.0,
+            "detector": "UV",
+            "native_file": "DAD1E.cg",
+            "points": 4,
+            "rt_first_sec": 0.175,
+            "rt_last_sec": 1.375,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          }
+        ],
+        "channel_metadata_keys": [
+          "detector",
+          "method",
+          "native_file",
+          "native_metadata",
+          "native_time_unit",
+          "signal",
+          "time_unit",
+          "unit",
+          "wavelengths"
+        ]
+      },
+      "brown_ch": {
+        "present": true,
+        "route": "auxiliary",
+        "spectra_count": 0,
+        "chromatogram_count": 1,
+        "channels": [
+          {
+            "id": "dad1A.ch",
+            "kind": "UV",
+            "wavelength": 254.0,
+            "detector": "UV",
+            "native_file": "dad1A.ch",
+            "points": 1351,
+            "rt_first_sec": -2.25,
+            "rt_last_sec": 537.75,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          }
+        ],
+        "channel_metadata_keys": [
+          "detector",
+          "method",
+          "native_file",
+          "native_metadata",
+          "native_time_unit",
+          "signal",
+          "time_unit",
+          "unit",
+          "wavelengths"
+        ]
+      },
+      "orange_ch": {
+        "present": true,
+        "route": "auxiliary",
+        "spectra_count": 0,
+        "chromatogram_count": 1,
+        "channels": [
+          {
+            "id": "ADC1A.CH",
+            "kind": "other",
+            "wavelength": null,
+            "detector": "ELSD",
+            "native_file": "ADC1A.CH",
+            "points": 1787,
+            "rt_first_sec": 0.017,
+            "rt_last_sec": 178.617,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          }
+        ],
+        "channel_metadata_keys": [
+          "detector",
+          "method",
+          "native_file",
+          "native_metadata",
+          "native_time_unit",
+          "signal",
+          "time_unit",
+          "unit",
+          "wavelengths"
+        ]
+      },
+      "brown_uv": {
+        "present": true,
+        "route": "auxiliary",
+        "spectra_count": 0,
+        "chromatogram_count": 211,
+        "channels": [
+          {
+            "id": "dad1.uv:190",
+            "kind": "UV",
+            "wavelength": 190.0,
+            "detector": "UV",
+            "native_file": "dad1.uv",
+            "points": 1344,
+            "rt_first_sec": 0.15,
+            "rt_last_sec": 537.3499999999999,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "channel_label",
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "dad1.uv:191",
+            "kind": "UV",
+            "wavelength": 191.0,
+            "detector": "UV",
+            "native_file": "dad1.uv",
+            "points": 1344,
+            "rt_first_sec": 0.15,
+            "rt_last_sec": 537.3499999999999,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "channel_label",
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "dad1.uv:192",
+            "kind": "UV",
+            "wavelength": 192.0,
+            "detector": "UV",
+            "native_file": "dad1.uv",
+            "points": 1344,
+            "rt_first_sec": 0.15,
+            "rt_last_sec": 537.3499999999999,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "channel_label",
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "dad1.uv:193",
+            "kind": "UV",
+            "wavelength": 193.0,
+            "detector": "UV",
+            "native_file": "dad1.uv",
+            "points": 1344,
+            "rt_first_sec": 0.15,
+            "rt_last_sec": 537.3499999999999,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "channel_label",
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          },
+          {
+            "id": "dad1.uv:194",
+            "kind": "UV",
+            "wavelength": 194.0,
+            "detector": "UV",
+            "native_file": "dad1.uv",
+            "points": 1344,
+            "rt_first_sec": 0.15,
+            "rt_last_sec": 537.3499999999999,
+            "has_mz_array": false,
+            "metadata_keys": [
+              "channel_label",
+              "detector",
+              "method",
+              "native_file",
+              "native_metadata",
+              "native_time_unit",
+              "signal",
+              "time_unit",
+              "unit",
+              "wavelengths"
+            ]
+          }
+        ],
+        "channel_metadata_keys": [
+          "channel_label",
+          "detector",
+          "method",
+          "native_file",
+          "native_metadata",
+          "native_time_unit",
+          "signal",
+          "time_unit",
+          "unit",
+          "wavelengths"
+        ]
+      },
+      "bronze_cg": {
+        "present": true,
+        "error": {
+          "type": "UnsupportedFormatError",
+          "message": "not an auxiliary channel file: <external-samples-root>/bronze.D/AcqData/DAD1.cg; expected a .ch/.uv file or a .d directory"
+        }
+      },
+      "amber_d": {
+        "present": true,
+        "route": "masshunter_openaraw",
+        "spectra_count": 500,
+        "chromatogram_count": 0,
+        "channels": [],
+        "channel_metadata_keys": []
+      }
+    },
+    "abf_records": [
+      {
+        "subject": "brown_ch",
+        "role": "standalone_ch_uv",
+        "outcome": "converted",
+        "expected": "converted",
+        "exception": null,
+        "dest_exists": true,
+        "sidecar_exists": true,
+        "leftover_staged_files": [],
+        "spectra_written": 0,
+        "chromatograms_written": 1,
+        "pyabf": {
+          "channel_count": 1,
+          "sweep_point_count": 1351,
+          "sample_rate_hz": 2,
+          "channel_label": "dad1A.ch (mAU)",
+          "channel_units": "mAU"
+        },
+        "sidecar_channels": [
+          {
+            "id": "dad1A.ch",
+            "kind": "UV",
+            "unit": "mAU",
+            "source_points": 1351,
+            "source_start": -2.25,
+            "source_end": 537.75,
+            "source_dt_median": 0.40000000000000036,
+            "target_points": 1351,
+            "edge_hold": false,
+            "oversampled": false,
+            "clipped_samples": 0,
+            "max_abs_quantization_error": 0.0152587890625,
+            "near_zero_rounding_count": 0
+          }
+        ],
+        "sidecar_target_grid": {
+          "t_start": -2.25,
+          "t_end": 537.75,
+          "num_points": 1351,
+          "delta_t": 0.40000000000000036,
+          "sample_rate_hz": 2.499999999999998
+        },
+        "sidecar_lossy": true
+      },
+      {
+        "subject": "orange_ch",
+        "role": "standalone_analog_ch_elsd",
+        "outcome": "converted",
+        "expected": "converted",
+        "exception": null,
+        "dest_exists": true,
+        "sidecar_exists": true,
+        "leftover_staged_files": [],
+        "spectra_written": 0,
+        "chromatograms_written": 1,
+        "pyabf": {
+          "channel_count": 1,
+          "sweep_point_count": 1787,
+          "sample_rate_hz": 10,
+          "channel_label": "ADC1A.CH (mAU)",
+          "channel_units": "mAU"
+        },
+        "sidecar_channels": [
+          {
+            "id": "ADC1A.CH",
+            "kind": "other",
+            "unit": "mAU",
+            "source_points": 1787,
+            "source_start": 0.017,
+            "source_end": 178.617,
+            "source_dt_median": 0.09999999999999964,
+            "target_points": 1787,
+            "edge_hold": false,
+            "oversampled": false,
+            "clipped_samples": 0,
+            "max_abs_quantization_error": 0.0015257551058240892,
+            "near_zero_rounding_count": 0
+          }
+        ],
+        "sidecar_target_grid": {
+          "t_start": 0.017,
+          "t_end": 178.617,
+          "num_points": 1787,
+          "delta_t": 0.09999999999999964,
+          "sample_rate_hz": 10.000000000000036
+        },
+        "sidecar_lossy": true
+      },
+      {
+        "subject": "brown_d",
+        "role": "aux_bundle_chemstation",
+        "outcome": "rejected_clean",
+        "expected": "rejected_clean",
+        "exception": {
+          "type": "FormatError",
+          "message": "ABF1 supports at most 16 ADC channels; received 216."
+        },
+        "dest_exists": false,
+        "sidecar_exists": false,
+        "leftover_staged_files": []
+      },
+      {
+        "subject": "bronze_d",
+        "role": "dad_only_acqdata_bundle",
+        "outcome": "rejected_clean",
+        "expected": "rejected_clean",
+        "exception": {
+          "type": "FormatError",
+          "message": "ABF1 supports at most 16 ADC channels; received 186."
+        },
+        "dest_exists": false,
+        "sidecar_exists": false,
+        "leftover_staged_files": []
+      },
+      {
+        "subject": "brown_uv",
+        "role": "standalone_uv_cube",
+        "outcome": "rejected_clean",
+        "expected": "rejected_clean",
+        "exception": {
+          "type": "FormatError",
+          "message": "ABF1 supports at most 16 ADC channels; received 211."
+        },
+        "dest_exists": false,
+        "sidecar_exists": false,
+        "leftover_staged_files": []
+      }
+    ]
+  },
+  "counts": {
+    "checks_total": 11,
+    "checks_passed": 11,
+    "checks_failed": 0,
+    "cases_total": 27,
+    "cases_by_outcome": {
+      "rejected_clean": 25,
+      "converted": 2
+    },
+    "defects": 0
+  },
+  "checks": [
+    {
+      "id": "R-01",
+      "category": "reader-context",
+      "description": "auxiliary subjects route to the auxiliary reader; MS control routes to MS reader",
+      "status": "pass",
+      "detail": "routes recorded per subject",
+      "evidence": {
+        "brown_d": "auxiliary",
+        "bronze_d": "auxiliary",
+        "brown_ch": "auxiliary",
+        "orange_ch": "auxiliary",
+        "brown_uv": "auxiliary",
+        "bronze_cg": null,
+        "amber_d": "masshunter_openaraw"
+      }
+    },
+    {
+      "id": "R-02",
+      "category": "reader-context",
+      "description": "auxiliary acquisitions expose zero mass spectra; MS control exposes its spectra",
+      "status": "pass",
+      "detail": "spectra counts",
+      "evidence": {
+        "brown_d": 0,
+        "bronze_d": 0,
+        "brown_ch": 0,
+        "orange_ch": 0,
+        "brown_uv": 0,
+        "bronze_cg": null,
+        "amber_d": 500
+      }
+    },
+    {
+      "id": "R-03",
+      "category": "reader-context",
+      "description": "chromatogram objects carry no m/z array (cannot masquerade as spectra)",
+      "status": "pass",
+      "detail": "has_mz_array flag per sampled channel",
+      "evidence": null
+    },
+    {
+      "id": "J-01",
+      "category": "ms-format-rejection",
+      "description": "every auxiliary -> MS-oriented conversion is rejected cleanly",
+      "status": "pass",
+      "detail": "MS-format rejected_clean=22, leftover=0, committed_output=0 (ABF rejection cleanup checked separately)",
+      "evidence": [
+        {
+          "subject": "brown_d",
+          "format": "mzml",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_d",
+          "format": "ms1",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_d",
+          "format": "csv",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "bronze_d",
+          "format": "mzml",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "bronze_d",
+          "format": "ms1",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "bronze_d",
+          "format": "csv",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_ch",
+          "format": "mzml",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_ch",
+          "format": "ms1",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_ch",
+          "format": "csv",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "orange_ch",
+          "format": "mzml",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "orange_ch",
+          "format": "ms1",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "orange_ch",
+          "format": "csv",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_uv",
+          "format": "mzml",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_uv",
+          "format": "ms1",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_uv",
+          "format": "csv",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_d",
+          "format": "mgf",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_d",
+          "format": "ms2",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_d",
+          "format": "msp",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_ch",
+          "format": "mgf",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_ch",
+          "format": "ms2",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "brown_ch",
+          "format": "msp",
+          "exception": {
+            "type": "FormatError",
+            "message": "Acquisition contains no mass spectra"
+          }
+        },
+        {
+          "subject": "bronze_cg",
+          "format": "mzml",
+          "exception": {
+            "type": "UnsupportedFormatError",
+            "message": "not an auxiliary channel file: <external-samples-root>/bronze.D/AcqData/DAD1.cg; expected a .ch/.uv file or a .d directory"
+          }
+        }
+      ]
+    },
+    {
+      "id": "J-02",
+      "category": "ms-format-rejection",
+      "description": "no destination file, sidecar or staged partial survives a rejected conversion",
+      "status": "pass",
+      "detail": "leftover scan per case",
+      "evidence": null
+    },
+    {
+      "id": "A-06",
+      "category": "control",
+      "description": "MS control converts to mzML (rejection is content-based, not blanket)",
+      "status": "pass",
+      "detail": "spectra_written=500",
+      "evidence": null
+    },
+    {
+      "id": "A-07",
+      "category": "control",
+      "description": "MS control ABF fallback outcome recorded (spectra-derived TIC path)",
+      "status": "pass",
+      "detail": "strict-grid TIC rejection: ABF channel TIC time grid is not equally spaced (max dt deviation 0.5 s vs median dt 0.499 s); ABF1 traces require a uniform sample interval.",
+      "evidence": null
+    },
+    {
+      "id": "A-01",
+      "category": "abf-roundtrip",
+      "description": "single-channel auxiliary traces convert to ABF and read back via pyabf",
+      "status": "pass",
+      "detail": "per-channel readback",
+      "evidence": [
+        {
+          "subject": "brown_ch",
+          "role": "standalone_ch_uv",
+          "outcome": "converted",
+          "expected": "converted",
+          "exception": null,
+          "dest_exists": true,
+          "sidecar_exists": true,
+          "leftover_staged_files": [],
+          "spectra_written": 0,
+          "chromatograms_written": 1,
+          "pyabf": {
+            "channel_count": 1,
+            "sweep_point_count": 1351,
+            "sample_rate_hz": 2,
+            "channel_label": "dad1A.ch (mAU)",
+            "channel_units": "mAU"
+          },
+          "sidecar_channels": [
+            {
+              "id": "dad1A.ch",
+              "kind": "UV",
+              "unit": "mAU",
+              "source_points": 1351,
+              "source_start": -2.25,
+              "source_end": 537.75,
+              "source_dt_median": 0.40000000000000036,
+              "target_points": 1351,
+              "edge_hold": false,
+              "oversampled": false,
+              "clipped_samples": 0,
+              "max_abs_quantization_error": 0.0152587890625,
+              "near_zero_rounding_count": 0
+            }
+          ],
+          "sidecar_target_grid": {
+            "t_start": -2.25,
+            "t_end": 537.75,
+            "num_points": 1351,
+            "delta_t": 0.40000000000000036,
+            "sample_rate_hz": 2.499999999999998
+          },
+          "sidecar_lossy": true
+        },
+        {
+          "subject": "orange_ch",
+          "role": "standalone_analog_ch_elsd",
+          "outcome": "converted",
+          "expected": "converted",
+          "exception": null,
+          "dest_exists": true,
+          "sidecar_exists": true,
+          "leftover_staged_files": [],
+          "spectra_written": 0,
+          "chromatograms_written": 1,
+          "pyabf": {
+            "channel_count": 1,
+            "sweep_point_count": 1787,
+            "sample_rate_hz": 10,
+            "channel_label": "ADC1A.CH (mAU)",
+            "channel_units": "mAU"
+          },
+          "sidecar_channels": [
+            {
+              "id": "ADC1A.CH",
+              "kind": "other",
+              "unit": "mAU",
+              "source_points": 1787,
+              "source_start": 0.017,
+              "source_end": 178.617,
+              "source_dt_median": 0.09999999999999964,
+              "target_points": 1787,
+              "edge_hold": false,
+              "oversampled": false,
+              "clipped_samples": 0,
+              "max_abs_quantization_error": 0.0015257551058240892,
+              "near_zero_rounding_count": 0
+            }
+          ],
+          "sidecar_target_grid": {
+            "t_start": 0.017,
+            "t_end": 178.617,
+            "num_points": 1787,
+            "delta_t": 0.09999999999999964,
+            "sample_rate_hz": 10.000000000000036
+          },
+          "sidecar_lossy": true
+        }
+      ]
+    },
+    {
+      "id": "M-01",
+      "category": "metadata-retention",
+      "description": "ABF sidecar retains channel id, kind, unit and source time grid",
+      "status": "pass",
+      "detail": "per-channel sidecar fields",
+      "evidence": [
+        {
+          "subject": "brown_ch",
+          "source_metadata": [
+            "detector",
+            "method",
+            "native_file",
+            "native_metadata",
+            "native_time_unit",
+            "signal",
+            "time_unit",
+            "unit",
+            "wavelengths"
+          ],
+          "sidecar_fields": [
+            "clipped_samples",
+            "edge_hold",
+            "id",
+            "kind",
+            "max_abs_quantization_error",
+            "near_zero_rounding_count",
+            "oversampled",
+            "source_dt_median",
+            "source_end",
+            "source_points",
+            "source_start",
+            "target_points",
+            "unit"
+          ],
+          "retained_in_sidecar": {
+            "id": "dad1A.ch",
+            "kind": "UV",
+            "unit": "mAU",
+            "source_points": 1351,
+            "source_start": -2.25,
+            "source_end": 537.75,
+            "source_dt_median": 0.40000000000000036
+          },
+          "dropped_at_abf_export": [
+            "detector",
+            "signal",
+            "method",
+            "wavelengths",
+            "native_file",
+            "native_metadata"
+          ],
+          "abf_header_label": "dad1A.ch (mAU)"
+        },
+        {
+          "subject": "orange_ch",
+          "source_metadata": [
+            "detector",
+            "method",
+            "native_file",
+            "native_metadata",
+            "native_time_unit",
+            "signal",
+            "time_unit",
+            "unit",
+            "wavelengths"
+          ],
+          "sidecar_fields": [
+            "clipped_samples",
+            "edge_hold",
+            "id",
+            "kind",
+            "max_abs_quantization_error",
+            "near_zero_rounding_count",
+            "oversampled",
+            "source_dt_median",
+            "source_end",
+            "source_points",
+            "source_start",
+            "target_points",
+            "unit"
+          ],
+          "retained_in_sidecar": {
+            "id": "ADC1A.CH",
+            "kind": "other",
+            "unit": "mAU",
+            "source_points": 1787,
+            "source_start": 0.017,
+            "source_end": 178.617,
+            "source_dt_median": 0.09999999999999964
+          },
+          "dropped_at_abf_export": [
+            "detector",
+            "signal",
+            "method",
+            "wavelengths",
+            "native_file",
+            "native_metadata"
+          ],
+          "abf_header_label": "ADC1A.CH (mAU)"
+        }
+      ]
+    },
+    {
+      "id": "M-02",
+      "category": "metadata-retention",
+      "description": "detector label / signal / wavelength / native file stay on the reader chromatogram but are not propagated into the ABF sidecar",
+      "status": "pass",
+      "detail": "gap confirmed by the ABF metadata red-team module (see abf_metadata_redteam.defects); missing provenance there is an ordinary failing test, not an xfail",
+      "evidence": [
+        {
+          "subject": "brown_ch",
+          "source_metadata": [
+            "detector",
+            "method",
+            "native_file",
+            "native_metadata",
+            "native_time_unit",
+            "signal",
+            "time_unit",
+            "unit",
+            "wavelengths"
+          ],
+          "sidecar_fields": [
+            "clipped_samples",
+            "edge_hold",
+            "id",
+            "kind",
+            "max_abs_quantization_error",
+            "near_zero_rounding_count",
+            "oversampled",
+            "source_dt_median",
+            "source_end",
+            "source_points",
+            "source_start",
+            "target_points",
+            "unit"
+          ],
+          "retained_in_sidecar": {
+            "id": "dad1A.ch",
+            "kind": "UV",
+            "unit": "mAU",
+            "source_points": 1351,
+            "source_start": -2.25,
+            "source_end": 537.75,
+            "source_dt_median": 0.40000000000000036
+          },
+          "dropped_at_abf_export": [
+            "detector",
+            "signal",
+            "method",
+            "wavelengths",
+            "native_file",
+            "native_metadata"
+          ],
+          "abf_header_label": "dad1A.ch (mAU)"
+        },
+        {
+          "subject": "orange_ch",
+          "source_metadata": [
+            "detector",
+            "method",
+            "native_file",
+            "native_metadata",
+            "native_time_unit",
+            "signal",
+            "time_unit",
+            "unit",
+            "wavelengths"
+          ],
+          "sidecar_fields": [
+            "clipped_samples",
+            "edge_hold",
+            "id",
+            "kind",
+            "max_abs_quantization_error",
+            "near_zero_rounding_count",
+            "oversampled",
+            "source_dt_median",
+            "source_end",
+            "source_points",
+            "source_start",
+            "target_points",
+            "unit"
+          ],
+          "retained_in_sidecar": {
+            "id": "ADC1A.CH",
+            "kind": "other",
+            "unit": "mAU",
+            "source_points": 1787,
+            "source_start": 0.017,
+            "source_end": 178.617,
+            "source_dt_median": 0.09999999999999964
+          },
+          "dropped_at_abf_export": [
+            "detector",
+            "signal",
+            "method",
+            "wavelengths",
+            "native_file",
+            "native_metadata"
+          ],
+          "abf_header_label": "ADC1A.CH (mAU)"
+        }
+      ]
+    },
+    {
+      "id": "M-03",
+      "category": "text-csv-boundary",
+      "description": "text/CSV writers have no chromatogram consumer; auxiliary channels have no plain-text export path",
+      "status": "pass",
+      "detail": "static scan of writers/text.py",
+      "evidence": null
+    }
+  ],
+  "cases": [
+    {
+      "subject": "brown_d",
+      "role": "aux_bundle_chemstation",
+      "format": "mzml",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_d",
+      "role": "aux_bundle_chemstation",
+      "format": "ms1",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_d",
+      "role": "aux_bundle_chemstation",
+      "format": "csv",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "bronze_d",
+      "role": "dad_only_acqdata_bundle",
+      "format": "mzml",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "bronze_d",
+      "role": "dad_only_acqdata_bundle",
+      "format": "ms1",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "bronze_d",
+      "role": "dad_only_acqdata_bundle",
+      "format": "csv",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_ch",
+      "role": "standalone_ch_uv",
+      "format": "mzml",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_ch",
+      "role": "standalone_ch_uv",
+      "format": "ms1",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_ch",
+      "role": "standalone_ch_uv",
+      "format": "csv",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "orange_ch",
+      "role": "standalone_analog_ch_elsd",
+      "format": "mzml",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "orange_ch",
+      "role": "standalone_analog_ch_elsd",
+      "format": "ms1",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "orange_ch",
+      "role": "standalone_analog_ch_elsd",
+      "format": "csv",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_uv",
+      "role": "standalone_uv_cube",
+      "format": "mzml",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_uv",
+      "role": "standalone_uv_cube",
+      "format": "ms1",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_uv",
+      "role": "standalone_uv_cube",
+      "format": "csv",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_d",
+      "role": "aux_bundle_chemstation",
+      "format": "mgf",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_d",
+      "role": "aux_bundle_chemstation",
+      "format": "ms2",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_d",
+      "role": "aux_bundle_chemstation",
+      "format": "msp",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_ch",
+      "role": "standalone_ch_uv",
+      "format": "mgf",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_ch",
+      "role": "standalone_ch_uv",
+      "format": "ms2",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_ch",
+      "role": "standalone_ch_uv",
+      "format": "msp",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "Acquisition contains no mass spectra"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "bronze_cg",
+      "role": "loose_cg_preexisting_boundary",
+      "format": "mzml",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "UnsupportedFormatError",
+        "message": "not an auxiliary channel file: <external-samples-root>/bronze.D/AcqData/DAD1.cg; expected a .ch/.uv file or a .d directory"
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_ch",
+      "role": "standalone_ch_uv",
+      "format": "abf",
+      "outcome": "converted",
+      "exception": null,
+      "dest_exists": true,
+      "sidecar_exists": true,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "orange_ch",
+      "role": "standalone_analog_ch_elsd",
+      "format": "abf",
+      "outcome": "converted",
+      "exception": null,
+      "dest_exists": true,
+      "sidecar_exists": true,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_d",
+      "role": "aux_bundle_chemstation",
+      "format": "abf",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "ABF1 supports at most 16 ADC channels; received 216."
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "bronze_d",
+      "role": "dad_only_acqdata_bundle",
+      "format": "abf",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "ABF1 supports at most 16 ADC channels; received 186."
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    },
+    {
+      "subject": "brown_uv",
+      "role": "standalone_uv_cube",
+      "format": "abf",
+      "outcome": "rejected_clean",
+      "exception": {
+        "type": "FormatError",
+        "message": "ABF1 supports at most 16 ADC channels; received 211."
+      },
+      "dest_exists": false,
+      "sidecar_exists": false,
+      "leftover_staged_files": [],
+      "detail": ""
+    }
+  ],
+  "defects": [],
+  "notes": [
+    "bronze_cg: loose .cg routes to auxiliary by suffix but the single-file reader rejects non .ch/.uv; this is the pre-existing boundary recorded in auxiliary_case_audit.json (B1), not a new defect.",
+    "amber.D -> ABF: the spectra-derived TIC fallback lands on a non-uniform MS scan grid and strict ABF mode rejects it; this is the MS/TIC path, not an auxiliary-channel boundary. Use resample=True for an interpolated (lossy) ABF.",
+    "ABF1 has no wavelength/detector field. The sidecar channel report currently carries id/kind/unit/grid/quantization stats only; vendor detector label, signal string, method, wavelength(s), native file, source and channel label remain on the reader-side Chromatogram.metadata and are lost from the ABF container. Precise fix requirements are listed in docs/AUXILIARY_ABF_METADATA_REDTEAM.md."
+  ],
+  "abf_metadata_redteam": {
+    "test_file": "tests/test_auxiliary_abf_metadata_redteam.py",
+    "report": "docs/AUXILIARY_ABF_METADATA_REDTEAM.md",
+    "recorded_at": "2026-12-17",
+    "source": "pytest tests/test_auxiliary_abf_metadata_redteam.py",
+    "counts": {
+      "total": 12,
+      "passed": 4,
+      "failed": 8,
+      "skipped": 0,
+      "xfail": 0
+    },
+    "guards_passed": [
+      "test_resample_nonuniform_source_grids_align_to_common_target",
+      "test_strict_and_resample_marked_lossy_non_raw_int16",
+      "test_pyabf_readback_names_units_and_points",
+      "test_sidecar_records_source_grid_and_quantization_stats"
+    ],
+    "defects": [
+      {
+        "id": "D-RT-01",
+        "field": "detector",
+        "test": "test_sidecar_channel_retains_detector_label",
+        "impact": "vendor detector label (UV/ELSD/FLD/...) not traceable from ABF sidecar"
+      },
+      {
+        "id": "D-RT-02",
+        "field": "signal",
+        "test": "test_sidecar_channel_retains_signal_string",
+        "impact": "vendor signal/channel string lost from sidecar"
+      },
+      {
+        "id": "D-RT-03",
+        "field": "wavelength / wavelengths",
+        "test": "test_sidecar_channel_retains_wavelength",
+        "impact": "UV wavelength(s) not retained in sidecar channel report"
+      },
+      {
+        "id": "D-RT-04",
+        "field": "native_file",
+        "test": "test_sidecar_channel_retains_native_file",
+        "impact": "source vendor file name lost from sidecar"
+      },
+      {
+        "id": "D-RT-05",
+        "field": "method",
+        "test": "test_sidecar_channel_retains_method",
+        "impact": "acquisition method file name lost from sidecar"
+      },
+      {
+        "id": "D-RT-06",
+        "field": "source",
+        "test": "test_sidecar_channel_retains_source_acquisition",
+        "impact": "acquisition bundle/source identifier not carried to sidecar"
+      },
+      {
+        "id": "D-RT-07",
+        "field": "channel_label",
+        "test": "test_sidecar_channel_retains_channel_label",
+        "impact": "cube/column channel label lost from sidecar"
+      },
+      {
+        "id": "D-RT-08",
+        "field": "native_metadata manifest",
+        "test": "test_sidecar_records_which_native_metadata_is_projected_or_dropped",
+        "impact": "nested vendor metadata is silently dropped with no projection or dropped-key manifest"
+      }
+    ]
+  }
+}

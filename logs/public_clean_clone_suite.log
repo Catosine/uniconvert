@@ -14,23 +14,23 @@
 ...........                                                              [100%]
 =============================== warnings summary ===============================
 tests/test_real_output_readback.py: 976 warnings
-  /home/user/.local/lib/python3.12/site-packages/pymzml/spec.py:827: DeprecationWarning: Testing an element's truth value will always return True in future versions.  Use specific 'len(elem)' or 'elem is not None' test instead.
+  <site-packages>/pymzml/spec.py:827: DeprecationWarning: Testing an element's truth value will always return True in future versions.  Use specific 'len(elem)' or 'elem is not None' test instead.
     if self.element:
 
 tests/test_redteam_text.py::test_empty_iterable_returns_zero_and_no_records
-  /home/user/.local/lib/python3.12/site-packages/pyteomics/mgf.py:407: UserWarning: IndexedMGF object has an empty index for file /tmp/pytest-of-user/pytest-0/test_empty_iterable_returns_ze0/roundtrip.mgf. If this is unexpected, consider adjusting `label` or setting `index_by_scans=True`.
+  <site-packages>/pyteomics/mgf.py:407: UserWarning: IndexedMGF object has an empty index for file <pytest-tmp>/pytest-0/test_empty_iterable_returns_ze0/roundtrip.mgf. If this is unexpected, consider adjusting `label` or setting `index_by_scans=True`.
     warnings.warn(text)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ============================
-SKIPPED [1] tests/test_auxiliary_empty_ylabel.py:310: sample bundle absent: /tmp/agilent-rainbow-verify/tests/inputs/yellow.D
+SKIPPED [1] tests/test_auxiliary_empty_ylabel.py:310: sample bundle absent: <rainbow-corpus-root>/yellow.D
 SKIPPED [6] tests/test_chemstation_scientific.py:390: yellow.D bundle absent; set AGILENT_RAW_SAMPLE_YELLOW
 SKIPPED [1] tests/test_performance_fairness.py:587: large multi-recording bundle; set AGILENT_RAW_INCLUDE_ALL=1
 SKIPPED [1] tests/test_real_output_readback.py:213: silver.D bundle not available in this environment
 SKIPPED [4] tests/test_real_samples.py:230: green-chemstation-multi-ms is non-default (large/secondary); enable with AGILENT_RAW_SAMPLE_INCLUDE_ALL=1
-SKIPPED [1] tests/test_redteam_auxiliary.py:90: sample bundle absent: /tmp/agilent-rainbow-verify/tests/inputs/brown.D
-SKIPPED [1] tests/test_redteam_auxiliary.py:90: sample bundle absent: /tmp/agilent-rainbow-verify/tests/inputs/pink.D
-SKIPPED [1] tests/test_redteam_auxiliary.py:90: sample bundle absent: /tmp/agilent-rainbow-verify/tests/inputs/yellow.D
+SKIPPED [1] tests/test_redteam_auxiliary.py:90: sample bundle absent: <rainbow-corpus-root>/brown.D
+SKIPPED [1] tests/test_redteam_auxiliary.py:90: sample bundle absent: <rainbow-corpus-root>/pink.D
+SKIPPED [1] tests/test_redteam_auxiliary.py:90: sample bundle absent: <rainbow-corpus-root>/yellow.D
 SKIPPED [2] tests/test_registry_real_layouts.py:58: real bundle not present: yellow.D
 SKIPPED [1] tests/test_standalone_channels.py:308: bronze.D sample bundle absent
 928 passed, 19 skipped, 977 warnings in 71.59s (0:01:11)

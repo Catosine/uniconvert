@@ -367,14 +367,18 @@ def run_benchmark(repo_root: Path, raw_log_dir: Path, stamp: str,
 
 
 def _default_agent_dir() -> Optional[Path]:
-    candidates = [
-        Path(os.environ.get("AGENT_WORKSPACE_DIR", "")) if os.environ.get("AGENT_WORKSPACE_DIR") else None,
-        Path("/home/user/.doubao/agent_mode/workspace/.sessions/38461044007572994/agents"),
-    ]
-    for candidate in candidates:
-        if candidate is not None and candidate.is_dir():
-            return candidate
-    return None
+    """Resolve the agent-workspace proxy directory from an explicit env var.
+
+    No absolute workspace, session, or home path is hardcoded. When
+    ``AGENT_WORKSPACE_DIR`` is unset, blank, or points at a missing directory,
+    the proxy is reported as unavailable rather than probing a built-in
+    location.
+    """
+    raw = os.environ.get("AGENT_WORKSPACE_DIR", "").strip()
+    if not raw:
+        return None
+    candidate = Path(raw).expanduser()
+    return candidate if candidate.is_dir() else None
 
 
 def snapshot_active_agents(agent_dir: Optional[Path] = None) -> dict[str, Any]:
