@@ -460,6 +460,45 @@ def test_isolation_window_is_emitted_in_mzml() -> None:
     assert float(cv[ISOLATION_UPPER]["value"]) == pytest.approx(0.6)
 
 
+def test_mzml_precursor_contract_pyteomics_readback(tmp_path: Path) -> None:
+    """A separate mzML parser reads the complete precursor contract."""
+    from pyteomics import mzml as pyteomics_mzml
+
+    output = tmp_path / "precursor-contract.mzML"
+    mzml_writer.write_mzml(
+        [
+            _spec(
+                scan_id="synthetic-ms2",
+                ms_level=2,
+                precursor_mz=524.286,
+                precursor_charge=2,
+                isolation_target_mz=524.286,
+                isolation_lower_offset=0.6,
+                isolation_upper_offset=0.6,
+                collision_energy=25.0,
+                activation_method="MS:1000133",
+            )
+        ],
+        output,
+        compression="none",
+    )
+    reader = pyteomics_mzml.read(str(output))
+    try:
+        rows = list(reader)
+    finally:
+        reader.close()
+    precursor = rows[0]["precursorList"]["precursor"][0]
+    window = precursor["isolationWindow"]
+    assert window["isolation window target m/z"] == pytest.approx(524.286)
+    assert window["isolation window lower offset"] == pytest.approx(0.6)
+    assert window["isolation window upper offset"] == pytest.approx(0.6)
+    selected = precursor["selectedIonList"]["selectedIon"][0]
+    assert selected["selected ion m/z"] == pytest.approx(524.286)
+    assert selected["charge state"] == 2
+    assert precursor["activation"]["collision energy"] == pytest.approx(25.0)
+    assert b'accession="MS:1000133"' in output.read_bytes()
+
+
 def test_ms2_without_precursor_mz_is_rejected_loudly() -> None:
     """An MSn scan cannot silently lose its required precursor identity."""
     with pytest.raises(FormatError, match="no precursor m/z"):

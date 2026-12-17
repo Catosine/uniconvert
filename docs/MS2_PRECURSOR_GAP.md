@@ -48,7 +48,7 @@ ChemStation reader 继续维持 Scan/SIM 的 MS1 语义；没有证据时不生�
 
 - 模型：`test_model_has_first_class_isolation_window`、`test_model_has_first_class_collision_energy_and_activation`
 - reader：`test_rainbow_reader_maps_precursor_semantics`、`test_openaraw_reader_promotes_isolation_and_collision_energy`
-- mzML：`test_isolation_window_is_emitted_in_mzml`、`test_ms2_without_precursor_mz_is_rejected_loudly`
+- mzML：`test_isolation_window_is_emitted_in_mzml`、`test_ms2_without_precursor_mz_is_rejected_loudly`、`test_mzml_precursor_contract_pyteomics_readback`
 - MGF：`test_mgf_carries_isolation_window_and_collision_energy`
 - CLI：`test_cli_info_reports_ms_level_and_precursor_summary`
 - manifest：`test_manifest_captures_ms_level_and_precursor_reference`
