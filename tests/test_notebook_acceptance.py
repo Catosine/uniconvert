@@ -384,6 +384,18 @@ def test_abf_strict_rejection_and_roundtrip_evidence() -> None:
         "no readback-vs-source error line in saved output"
     )
 
+    # c14d0df contract: strict (no-resample) traces are still int16 quantized,
+    # lossy and non-raw; the strict sidecar reports quantization statistics.
+    strict_sidecar = re.search(
+        r"sidecar: lossy=True raw_intensities=False resampled=False \| "
+        r"max_abs_quantization_error=[\d.]+ near_zero_rounding=\d+ clipped=\d+",
+        pyabf_text,
+    )
+    assert strict_sidecar, (
+        "strict ABF sidecar does not disclose int16 lossy/non-raw "
+        "quantization statistics"
+    )
+
     # Summary table must agree with the per-fixture strict ABF outcomes.
     summary_cell = _find_code_cell(nb, "summary_rows")
     summary_text = _stream_text(summary_cell)

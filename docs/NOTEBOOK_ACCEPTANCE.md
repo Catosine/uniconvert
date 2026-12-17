@@ -11,8 +11,10 @@
 **验收通过，全部用例绿色，无遗留 xfail / 阻塞项。** Committed notebook 在强制合成
 模式下经 fresh kernel 实际执行并保存非真实谱图输出；旧真实谱图计数 / 指纹已清除。
 orange / copper / gold 的 mzML、MS1 转换与 pymzML / pyteomics / pyabf 独立回读证据
-齐全；ABF 严格模式拒绝路径、`resample=True` 重采样演示（含 lossy 说明与 pyabf 回读
-残差）、`convert()` 路径 sidecar 成对落地均有真实证据。
+齐全；ABF 严格模式拒绝路径、严格与 resample 两种模式均按 c14d0df 合同标记
+int16 量化 lossy / non-raw（严格旁车含量化误差与近零舍入统计）、`resample=True`
+重采样演示（含 lossy 说明与 pyabf 回读残差）、`convert()` 路径 sidecar 成对落地
+均有真实证据。
 
 测试结果（仓库根目录执行，最终稳定快照）：
 
@@ -82,6 +84,11 @@ orange / copper / gold 的 mzML、MS1 转换与 pymzML / pyteomics / pyabf 独�
   container … Export mzML instead`。
 - **pyabf 独立回读 gold 严格 ABF**：`channels=1 names=['TIC'] units=['counts']
   sampleRate=4.000 Hz points=4`；`max |ABF 回读 - 源 TIC|（int16 量化后）= 0.116`。
+- **严格旁车同样标记 lossy / non-raw（c14d0df 合同）**：gold 严格 ABF 旁车
+  `lossy=True raw_intensities=False resampled=False`；通道
+  `max_abs_quantization_error=0.1159`、`near_zero_rounding_count=0`、
+  `clipped_samples=0`。严格只代表不重采样，强度仍经 int16 量化，不是原始强度
+  无损导出。
 - 汇总表 strict 列与逐 label 结果一致：orange `rejected`、copper `rejected`、
   gold `ok`。
 
@@ -97,8 +104,8 @@ Notebook 对严格模式被拒的 orange / copper 显式走重采样路径（直
 
 - 回读单元明确标注：**“重采样轨迹为插值近似，非原始采集强度”**；汇总表
   `ABF resample` 列：orange `ok`、copper `ok`、gold `-`。
-- 边界说明写入 Notebook 末单元：`resample=True` 为线性插值的 lossy 重采样，
-  ABF 轨迹不是原始采集强度。
+- 边界说明写入 Notebook 末单元：严格模式与 resample 模式都经 int16 量化、均为
+  lossy / 非原始强度；`resample=True` 另做线性插值，ABF 轨迹不是原始采集强度。
 - 验收测试交叉核对：重采样点数 == 源 scans（orange 12、copper 5）；回读点数一致；
   lossy / 插值标记齐全。
 
