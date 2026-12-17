@@ -1,0 +1,540 @@
+"""MassHunter ``AcqData`` reader adapter built on the Apache-2.0 ``openaraw`` wheel.
+
+This module only consumes the documented public Python API of the ``openaraw``
+wheel (``RawReader``, ``Spectrum``, ``run_info``, ``device_info``,
+``read_chromatograms``). It does not vendor or call any vendor DLL, and no
+Rust source is copied here.
+
+API evidence
+------------
+- Wheel (Apache-2.0, Linux/macOS wheels published):
+  https://pypi.org/project/openaraw/
+- Python API guide:
+  https://sigilweaver.app/openaraw/docs/guide/python-api/
+- Scan data / polarity / scan-mode semantics:
+  https://sigilweaver.app/openaraw/docs/guide/scan-data/
+- Source repository: https://github.com/Sigilweaver/OpenARaw
+
+The wheel decodes the modern Agilent MassHunter ``.d/AcqData`` layout
+(``MSScan.bin`` index plus ``MSProfile.bin`` / ``MSPeak.bin`` payloads).
+Retention time is already reported in **seconds** by the backend; the
+``.d`` on-disk value is minutes and the backend converts it.
+"""
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+from typing import Any, Iterator
+
+import numpy as np
+
+from ..base import RawReader
+from ..exceptions import (
+    AgilentRawError,
+    DependencyError,
+    FormatError,
+    UnsupportedFormatError,
+)
+from ..models import Chromatogram, RunMetadata, Spectrum
+
+_log = logging.getLogger(__name__)
+
+#: Install hint shown when the optional backend wheel is missing.
+INSTALL_HINT = "pip install agilent-raw[masshunter]"
+
+#: Backend module name in the ``openaraw`` wheel.
+BACKEND_MODULE = "openaraw"
+
+_FORMAT_NAME = "agilent-masshunter-acqdata"
+
+#: Map the backend polarity labels onto the contract vocabulary.
+_POLARITY_MAP = {"positive": "positive", "negative": "negative"}
+
+
+def _load_backend() -> Any:
+    """Import the ``openaraw`` wheel, raising :class:`DependencyError` if absent.
+
+    The optional dependency is imported lazily so that readers which do not
+    target MassHunter bundles never require the wheel to be installed.
+    """
+    try:
+        import openaraw  # type: ignore[import-not-found]
+    except ImportError as exc:
+        raise DependencyError(
+            "The MassHunter AcqData reader requires the optional 'openaraw' "
+            f"backend wheel. Install it with: {INSTALL_HINT}"
+        ) from exc
+    return openaraw
+
+
+def _normalize_polarity(value: Any) -> str:
+    """Map backend polarity onto ``positive`` / ``negative`` / ``unknown``."""
+    if value is None:
+        return "unknown"
+    return _POLARITY_MAP.get(str(value).strip().lower(), "unknown")
+
+
+def _normalize_centroid(value: Any) -> bool:
+    """Map backend ``scan_mode`` onto the contract's profile/centroid flag.
+
+    ``"profile"`` -> ``False``, ``"centroid"`` -> ``True``. A ``None`` scan
+    mode means the scan record names no payload block; the contract default
+    (``centroid=True``) is kept and the raw mode is preserved in metadata.
+    """
+    if value is None:
+        return True
+    mode = str(value).strip().lower()
+    if mode == "profile":
+        return False
+    # "centroid", "Centroid", or anything unrecognised falls back to the
+    # contract default rather than guessing a profile/centroid split.
+    return True
+
+
+def _as_float64(values: Any, field: str, scan_ref: Any) -> np.ndarray:
+    """Coerce a backend peak/channel array to a one-dimensional float64 array."""
+    if values is None:
+        return np.zeros(0, dtype=np.float64)
+    array = np.asarray(values, dtype=np.float64)
+    if array.ndim != 1:
+        raise FormatError(
+            f"{field} for {scan_ref} must be one-dimensional, got shape "
+            f"{array.shape}"
+        )
+    return array
+
+
+def _first_not_none(*values: Any) -> Any:
+    for value in values:
+        if value is not None:
+            return value
+    return None
+
+
+def _chrom_kind(chrom_type: Any, record: dict[str, Any]) -> str:
+    """Classify a backend chromatogram record into the contract vocabulary."""
+    type_name = ""
+    if isinstance(chrom_type, dict):
+        type_name = str(chrom_type.get("name") or "").lower()
+    if "total ion current" in type_name:
+        return "TIC"
+    if "base peak" in type_name:
+        return "BPC"
+    if record.get("precursor_mz") is not None or record.get("product_mz") is not None:
+        return "XIC"
+    return "other"
+
+
+def _precursor_fields(precursor: Any) -> tuple[float | None, int | None, dict[str, Any]]:
+    """Extract precursor m/z and charge from the backend precursor dict."""
+    if not isinstance(precursor, dict):
+        return None, None, {}
+    precursor_mz = _first_not_none(
+        precursor.get("selected_mz"), precursor.get("target_mz")
+    )
+    charge_raw = precursor.get("charge")
+    precursor_charge: int | None = None
+    if charge_raw is not None:
+        try:
+            precursor_charge = int(charge_raw)
+        except (TypeError, ValueError):
+            precursor_charge = None
+    metadata: dict[str, Any] = {}
+    for key in (
+        "target_mz",
+        "selected_mz",
+        "isolation_width",
+        "charge",
+        "intensity",
+        "precursor_native_id",
+        "activation",
+        "analyzer",
+        "ccs",
+    ):
+        if key in precursor:
+            metadata[key] = precursor[key]
+    energies = precursor.get("collision_energies")
+    if energies is not None:
+        metadata["collision_energies"] = energies
+    return precursor_mz, precursor_charge, metadata
+
+
+class MassHunterOpenArawReader(RawReader):
+    """Context-manager reader for a modern MassHunter ``.d/AcqData`` bundle.
+
+    Parameters
+    ----------
+    path:
+        Path to the ``.d`` directory.
+    backend:
+        Injectable backend namespace (used by tests); normally resolved from
+        the ``openaraw`` wheel.
+    _reader:
+        Pre-built backend reader instance (test-only injection).
+    """
+
+    format_name = _FORMAT_NAME
+
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        backend: Any = None,
+        _reader: Any = None,
+    ) -> None:
+        self._path = Path(path)
+        self._closed = False
+        if not self._path.is_dir():
+            raise UnsupportedFormatError(
+                f"Not a directory: {self._path} (MassHunter acquisitions are "
+                "a .d folder)"
+            )
+        if not (self._path / "AcqData").is_dir():
+            raise UnsupportedFormatError(
+                f"{self._path} does not contain an AcqData subdirectory; this "
+                "reader targets the modern MassHunter AcqData layout"
+            )
+
+        if backend is None:
+            backend = _load_backend()
+        self._backend = backend
+
+        try:
+            self._reader = _reader or backend.RawReader(str(self._path))
+        except DependencyError:
+            raise
+        except RuntimeError as exc:
+            raise FormatError(
+                f"Cannot open MassHunter bundle {self._path}: {exc}"
+            ) from exc
+        except Exception as exc:  # noqa: BLE001 - backend failure boundary
+            raise AgilentRawError(
+                f"Backend failed to open {self._path}: {exc}"
+            ) from exc
+
+        self._metadata = self._build_metadata()
+        if int(self._reader.scan_count) == 0:
+            raise FormatError(
+                f"No spectra decoded from {self._path}; refusing to return an "
+                "empty acquisition"
+            )
+
+    # ------------------------------------------------------------------ meta
+
+    def _build_metadata(self) -> RunMetadata:
+        run_info: dict[str, Any] = {}
+        try:
+            raw_info = self._reader.run_info()
+            if isinstance(raw_info, dict):
+                run_info = dict(raw_info)
+        except RuntimeError as exc:
+            _log.warning("run_info() failed for %s: %s", self._path, exc)
+
+        device: dict[str, Any] | None = None
+        try:
+            raw_device = self._reader.device_info()
+            if isinstance(raw_device, dict):
+                device = dict(raw_device)
+        except RuntimeError as exc:
+            _log.warning("device_info() failed for %s: %s", self._path, exc)
+
+        instrument: str | None = None
+        if device:
+            instrument = device.get("model") or device.get("name")
+        if not instrument:
+            instrument_record = run_info.get("instrument")
+            if isinstance(instrument_record, dict):
+                instrument = instrument_record.get("name") or None
+
+        acquisition_time = run_info.get("start_timestamp")
+        if acquisition_time is not None:
+            acquisition_time = str(acquisition_time)
+
+        extra: dict[str, Any] = {
+            "software_name": run_info.get("software_name"),
+            "software_version": run_info.get("software_version"),
+            "acquisition_software_name": run_info.get("acquisition_software_name"),
+            "acquisition_software_version": run_info.get(
+                "acquisition_software_version"
+            ),
+            "instrument_serial_number": run_info.get("instrument_serial_number"),
+            "analyzers": run_info.get("analyzers"),
+            "mobility_array_kind": run_info.get("mobility_array_kind"),
+            "source_file_format": run_info.get("source_file_format"),
+            "native_id_format": run_info.get("native_id_format"),
+            "device": device,
+        }
+        run_extra = run_info.get("extra")
+        if isinstance(run_extra, dict):
+            extra["backend_extra"] = dict(run_extra)
+
+        return RunMetadata(
+            source=self._path,
+            format_name=self.format_name,
+            instrument=instrument,
+            acquisition_time=acquisition_time,
+            scan_count=int(self._reader.scan_count),
+            extra=extra,
+        )
+
+    @property
+    def metadata(self) -> RunMetadata:
+        return self._metadata
+
+    # ------------------------------------------------------------- spectra
+
+    def _map_spectrum(self, record: Any, index: int) -> Spectrum:
+        scan_ref = f"scan {index}"
+        mz = _as_float64(getattr(record, "mz", None), "mz", scan_ref)
+        intensity = _as_float64(
+            getattr(record, "intensity", None), "intensity", scan_ref
+        )
+        if mz.shape[0] != intensity.shape[0]:
+            raise FormatError(
+                f"{scan_ref}: m/z array length {mz.shape[0]} does not match "
+                f"intensity array length {intensity.shape[0]}"
+            )
+
+        precursor_mz, precursor_charge, precursor_meta = _precursor_fields(
+            getattr(record, "precursor", None)
+        )
+
+        ms_level_raw = getattr(record, "ms_level", 1)
+        try:
+            ms_level = int(ms_level_raw) if ms_level_raw is not None else 1
+        except (TypeError, ValueError):
+            ms_level = 1
+
+        native_id = getattr(record, "native_id", None)
+        scan_number = getattr(record, "scan_number", None)
+        scan_id = str(native_id) if native_id is not None else str(index)
+
+        record_extra = getattr(record, "extra", None)
+        metadata: dict[str, Any] = {
+            "scan_number": scan_number,
+            "native_id": native_id,
+            "analyzer": getattr(record, "analyzer", None),
+            "scan_mode": getattr(record, "scan_mode", None),
+            "filter": getattr(record, "filter", None),
+            "tic": getattr(record, "total_ion_current", None),
+            "reported_tic": getattr(record, "reported_total_ion_current", None),
+            "base_peak_mz": getattr(record, "base_peak_mz", None),
+            "base_peak_intensity": getattr(
+                record, "base_peak_intensity", None
+            ),
+            "reported_base_peak_mz": getattr(
+                record, "reported_base_peak_mz", None
+            ),
+            "reported_base_peak_intensity": getattr(
+                record, "reported_base_peak_intensity", None
+            ),
+            "low_mz": getattr(record, "low_mz", None),
+            "high_mz": getattr(record, "high_mz", None),
+            "ion_injection_time_ms": getattr(
+                record, "ion_injection_time_ms", None
+            ),
+            "precursor": precursor_meta,
+        }
+        if isinstance(record_extra, dict):
+            metadata["backend_extra"] = dict(record_extra)
+        if precursor_meta:
+            metadata["precursor"].update(precursor_meta)
+
+        return Spectrum(
+            scan_id=scan_id,
+            index=index,
+            retention_time=getattr(record, "retention_time_sec", None),
+            mz_array=mz,
+            intensity_array=intensity,
+            ms_level=ms_level,
+            polarity=_normalize_polarity(getattr(record, "polarity", None)),
+            centroid=_normalize_centroid(getattr(record, "scan_mode", None)),
+            precursor_mz=precursor_mz,
+            precursor_charge=precursor_charge,
+            metadata=metadata,
+        )
+
+    def iter_spectra(self) -> Iterator[Spectrum]:
+        self._ensure_open()
+        count = int(self._reader.scan_count)
+        for index in range(count):
+            try:
+                record = self._reader.read_spectrum(index)
+            except RuntimeError as exc:
+                raise FormatError(
+                    f"Scan {index} could not be decoded by the backend: {exc}"
+                ) from exc
+            yield self._map_spectrum(record, index)
+
+    def __iter__(self) -> Iterator[Spectrum]:
+        return self.iter_spectra()
+
+    # -------------------------------------------------------- chromatograms
+
+    def _map_chromatogram(self, record: dict[str, Any]) -> Chromatogram:
+        times = _as_float64(record.get("time_sec"), "time_sec", record.get("id"))
+        intensities = _as_float64(
+            record.get("intensity"), "intensity", record.get("id")
+        )
+        if times.shape[0] != intensities.shape[0]:
+            raise FormatError(
+                f"Chromatogram {record.get('id')!r}: time array length "
+                f"{times.shape[0]} does not match intensity array length "
+                f"{intensities.shape[0]}"
+            )
+        chrom_id = str(
+            record.get("id") or f"chrom-{record.get('index', '?')}"
+        )
+        metadata: dict[str, Any] = {
+            "index": record.get("index"),
+            "precursor_mz": record.get("precursor_mz"),
+            "product_mz": record.get("product_mz"),
+            "chromatogram_type": record.get("chromatogram_type"),
+        }
+        return Chromatogram(
+            id=chrom_id,
+            times=times,
+            intensities=intensities,
+            kind=_chrom_kind(record.get("chromatogram_type"), record),
+            wavelength=None,
+            metadata=metadata,
+        )
+
+    def iter_chromatograms(self) -> Iterator[Chromatogram]:
+        self._ensure_open()
+        try:
+            records = self._reader.read_chromatograms()
+        except RuntimeError as exc:
+            raise FormatError(f"Backend chromatogram read failed: {exc}") from exc
+        if records is None:
+            return
+        for record in records:
+            yield self._map_chromatogram(record)
+
+    # ------------------------------------------------------------ lifecycle
+
+    def _ensure_open(self) -> None:
+        if self._closed:
+            raise AgilentRawError(f"Reader for {self._path} is closed")
+
+    def close(self) -> None:
+        self._closed = True
+
+    def __enter__(self) -> "MassHunterOpenArawReader":
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        self.close()
+
+
+class MassHunterReader(RawReader):
+    """MassHunter reader with a fast optional backend and a compatible fallback.
+
+    ``backend='auto'`` tries OpenARaw first and falls back to rainbow when the
+    former cannot decode a particular acquisition. This per-file fallback is
+    essential: OpenARaw 2.0.0 does not cover every publicly available profile
+    stride/LZF variant. ``backend='openaraw'`` and ``backend='rainbow'`` force
+    one implementation for reproducible comparisons.
+    """
+
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        backend: Any = "auto",
+        centroid: bool = False,
+        hrms: bool = True,
+        **options: Any,
+    ) -> None:
+        # Test code may inject an OpenARaw module-like object directly.
+        if backend is not None and not isinstance(backend, str):
+            self._selected_backend = "openaraw"
+            self._delegate: RawReader = MassHunterOpenArawReader(
+                path, backend=backend, **options
+            )
+            self.backend_name = "openaraw"
+            return
+
+        selected = (backend or "auto").lower()
+        self._selected_backend = selected
+        self._reader_options = dict(options)
+        self._centroid = centroid
+        self._hrms = hrms
+        if selected not in {"auto", "openaraw", "rainbow"}:
+            raise ValueError("backend must be 'auto', 'openaraw', or 'rainbow'")
+        errors: list[str] = []
+        self._delegate = None
+        if selected in {"auto", "openaraw"}:
+            try:
+                self._delegate = MassHunterOpenArawReader(path, **options)
+                self.backend_name = "openaraw"
+            except (AgilentRawError, RuntimeError) as exc:
+                errors.append(f"openaraw: {exc}")
+                if selected == "openaraw":
+                    raise
+        if self._delegate is None:
+            try:
+                from .masshunter_rainbow import MassHunterRainbowReader
+
+                self._delegate = MassHunterRainbowReader(
+                    path, centroid=centroid, hrms=hrms, **options
+                )
+                self.backend_name = "rainbow"
+            except Exception as exc:
+                errors.append(f"rainbow: {exc}")
+                if selected == "auto":
+                    raise AgilentRawError(
+                        f"All MassHunter backends failed for {path}: " + "; ".join(errors)
+                    ) from exc
+                raise
+        self._fallback_errors = errors
+
+    @property
+    def metadata(self) -> RunMetadata:
+        return self._delegate.metadata
+
+    def iter_spectra(self) -> Iterator[Spectrum]:
+        if self._selected_backend != "auto" or self.backend_name != "openaraw":
+            yield from self._delegate.iter_spectra()
+            return
+        produced = 0
+        try:
+            for spectrum in self._delegate.iter_spectra():
+                produced += 1
+                yield spectrum
+            return
+        except (AgilentRawError, RuntimeError) as exc:
+            if produced:
+                raise FormatError(
+                    "OpenARaw failed after yielding spectra; refusing to restart "
+                    "with rainbow because that would duplicate scans"
+                ) from exc
+            self._fallback_errors.append(f"openaraw iteration: {exc}")
+        from .masshunter_rainbow import MassHunterRainbowReader
+
+        self._delegate.close()
+        self._delegate = MassHunterRainbowReader(
+            self._delegate._path,
+            centroid=self._centroid,
+            hrms=self._hrms,
+            **self._reader_options,
+        )
+        self.backend_name = "rainbow"
+        yield from self._delegate.iter_spectra()
+
+    def iter_chromatograms(self) -> Iterator[Chromatogram]:
+        return self._delegate.iter_chromatograms()
+
+    def close(self) -> None:
+        if self._delegate is not None:
+            self._delegate.close()
+
+
+def detect(path: str | Path) -> bool:
+    """Return ``True`` when ``path`` looks like a modern MassHunter bundle.
+
+    This check only inspects the directory layout; it never imports the
+    backend wheel and does not validate the binary payloads.
+    """
+    candidate = Path(path)
+    return candidate.is_dir() and (candidate / "AcqData").is_dir()
