@@ -89,6 +89,9 @@ _DETECTOR_TO_KIND = {
 
 _SECONDS_PER_MINUTE = 60.0
 
+#: Standalone channel extensions the reader accepts as a single-file target.
+_AUX_FILE_SUFFIXES = {".ch", ".uv"}
+
 RAINBOW_EVIDENCE: dict[str, str] = {
     "pypi": "https://pypi.org/project/rainbow-api/",
     "docs": "https://rainbow-api.readthedocs.io/en/latest/",
@@ -166,7 +169,10 @@ class AgilentChromatographyReader(RawReader):
     Parameters
     ----------
     path:
-        Path to the Agilent ``.d`` directory.
+        Path to the Agilent ``.d`` directory, or a standalone ``.ch`` /
+        ``.uv`` channel file. In the single-file case the reader opens the
+        parent bundle through the backend and decodes only the requested
+        target channel; :attr:`metadata.source` keeps the original file path.
     backend:
         Optional injectable factory ``backend(path_str) -> DataDirectory-like``.
         Production callers leave this ``None``; it exists so tests can supply
@@ -198,6 +204,9 @@ class AgilentChromatographyReader(RawReader):
         )
         self._closed = False
         self._rb_module: Any = None
+        self._single_file = self._path.is_file()
+        self._target: Optional[Path] = None
+        self._target_files: list[Any] = []
         self._datadir: Any = self._open_backend()
         self._metadata = self._build_metadata()
 
@@ -205,9 +214,20 @@ class AgilentChromatographyReader(RawReader):
 
     def _open_backend(self) -> Any:
         """Validate the path and decode the bundle through the backend."""
-        if self._backend is None and not self._path.is_dir():
+        if self._single_file:
+            if self._path.suffix.lower() not in _AUX_FILE_SUFFIXES:
+                raise UnsupportedFormatError(
+                    f"not an auxiliary channel file: {self._path!s}; "
+                    "expected a .ch/.uv file or a .d directory"
+                )
+            bundle = self._path.parent
+            self._target = self._path
+        else:
+            bundle = self._path
+
+        if self._backend is None and not bundle.is_dir():
             raise UnsupportedFormatError(
-                f"not a directory: {self._path!s}; Agilent auxiliary channels "
+                f"not a directory: {bundle!s}; Agilent auxiliary channels "
                 "live inside a .d directory"
             )
 
@@ -215,28 +235,87 @@ class AgilentChromatographyReader(RawReader):
             rb = _import_rainbow()
             self._rb_module = rb
             try:
-                datadir = rb.read(str(self._path))
+                datadir = rb.read(str(bundle))
             except (UnsupportedFormatError, FormatError):
                 raise
             except Exception as exc:  # rainbow decode failure / unsupported variant
                 raise FormatError(
-                    f"rainbow could not parse {self._path!s}: {exc}"
+                    f"rainbow could not parse {bundle!s}: {exc}"
                 ) from exc
         else:
             try:
-                datadir = self._backend(str(self._path))
+                datadir = self._backend(str(bundle))
             except (UnsupportedFormatError, FormatError):
                 raise
             except Exception as exc:
                 raise FormatError(
-                    f"backend could not parse {self._path!s}: {exc}"
+                    f"backend could not parse {bundle!s}: {exc}"
                 ) from exc
 
         if datadir is None:
             raise FormatError(
-                f"backend returned no data directory for {self._path!s}"
+                f"backend returned no data directory for {bundle!s}"
             )
+
+        if self._single_file:
+            self._target_files = self._select_target_files(datadir)
         return datadir
+
+    def _select_target_files(self, datadir: Any) -> list[Any]:
+        """Match the standalone channel against the bundle's datafiles.
+
+        Exact, case-insensitive match on the resolved ``datafile.path`` when
+        present (preferred), otherwise on ``datafile.name``. The rainbow
+        1.10.0 ``DataFile`` exposes only ``name``; ``path`` is matched if a
+        backend variant provides it. A zero or ambiguous match, or a target
+        that decodes to no auxiliary channel, raises :class:`FormatError`.
+        """
+        assert self._target is not None
+        target = self._target
+        try:
+            target_resolved = target.resolve()
+        except OSError:
+            target_resolved = target
+        target_name = target.name.lower()
+
+        path_matches: list[Any] = []
+        name_matches: list[Any] = []
+        seen: set[int] = set()
+        for datafile in getattr(datadir, "datafiles", []) or []:
+            if id(datafile) in seen:
+                continue
+            file_path = getattr(datafile, "path", None)
+            if file_path:
+                # A backend-provided path is matched by resolved path only;
+                # the name fallback applies to path-less files (rainbow 1.10.0).
+                try:
+                    matched = (
+                        Path(str(file_path)).resolve() == target_resolved
+                    )
+                except OSError:
+                    matched = False
+                if matched:
+                    seen.add(id(datafile))
+                    path_matches.append(datafile)
+            else:
+                if str(getattr(datafile, "name", "")).lower() == target_name:
+                    seen.add(id(datafile))
+                    name_matches.append(datafile)
+        # Resolved-path evidence wins; name matching is the fallback for
+        # backends (rainbow 1.10.0) that do not expose ``DataFile.path``.
+        matches = path_matches or name_matches
+
+        if not matches:
+            raise FormatError(
+                f"no channel file matching {target.name!r} was found in "
+                f"bundle {target.parent}"
+            )
+        if len(matches) > 1:
+            names = [str(getattr(f, "name", "?")) for f in matches]
+            raise FormatError(
+                f"ambiguous match for {target.name!r}: {names}"
+            )
+        return matches
 
     def _ensure_open(self) -> None:
         if self._closed:
@@ -258,10 +337,14 @@ class AgilentChromatographyReader(RawReader):
         native_meta: dict[str, Any] = dict(
             getattr(self._datadir, "metadata", None) or {}
         )
+        if self._single_file:
+            scope_files = self._target_files
+        else:
+            scope_files = list(getattr(self._datadir, "datafiles", []) or [])
         detectors = sorted(
             {
                 _normalize_detector(getattr(f, "detector", None))
-                for f in getattr(self._datadir, "datafiles", [])
+                for f in scope_files
             }
             - {None}
         )
@@ -310,8 +393,12 @@ class AgilentChromatographyReader(RawReader):
 
     def iter_chromatograms(self) -> Iterator[Chromatogram]:
         self._ensure_open()
-        datafiles = list(getattr(self._datadir, "datafiles", []) or [])
+        if self._single_file:
+            datafiles = list(self._target_files)
+        else:
+            datafiles = list(getattr(self._datadir, "datafiles", []) or [])
 
+        yielded = 0
         for datafile in datafiles:
             detector = _normalize_detector(getattr(datafile, "detector", None))
 
@@ -327,7 +414,15 @@ class AgilentChromatographyReader(RawReader):
             ):
                 continue
 
-            yield from self._chromatograms_from_file(datafile, detector)
+            for chromatogram in self._chromatograms_from_file(datafile, detector):
+                yielded += 1
+                yield chromatogram
+
+        if self._single_file and yielded == 0:
+            assert self._target is not None
+            raise FormatError(
+                f"no auxiliary channel decoded from {self._target.name!r}"
+            )
 
     # -- internal mapping -------------------------------------------------
 

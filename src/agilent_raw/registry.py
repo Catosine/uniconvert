@@ -15,10 +15,10 @@ Container detection (evidence, checked in this order):
   folder with ``Contents.xml``, ``MSScan.bin``, ``MSPeak.bin``, ... — see
   https://github.com/Sigilweaver/OpenARaw/blob/main/docs/docs/format/overview.md
   — routed only when no legacy ``*.ms`` channel sits at the bundle top level.
-* Auxiliary chromatography channels: ``.ch`` binaries (UV / FLD / FID ...)
-  carried inside a ``.d`` directory. A loose standalone ``.ch`` file is not
-  decodable by the auxiliary reader and raises :class:`UnsupportedFormatError`
-  at routing time.
+* Auxiliary chromatography channels: ``.ch`` / ``.uv`` binaries (UV / FLD /
+  FID ...). They live inside a ``.d`` directory, but a loose standalone
+  channel file also routes to the auxiliary reader, which opens the parent
+  bundle through the backend and keeps only the requested target channel.
 
 Mixed bundles
 -------------
@@ -53,6 +53,14 @@ from .exceptions import (
 )
 
 __all__ = ["READER_ENTRY_POINTS", "detect_reader", "load_reader_class", "open_raw"]
+
+#: MS payload files inside an ``AcqData/`` folder. Their presence marks a
+#: modern MassHunter MS acquisition; a bundle without them may be a DAD-only
+#: AcqData layout that belongs to the auxiliary reader.
+_MS_PAYLOAD_FILES = {"msscan.bin", "mspeak.bin", "msprofile.bin"}
+
+#: Auxiliary channel extensions rainbow decodes outside the MS payload set.
+_AUX_CHANNEL_SUFFIXES = {".ch", ".uv", ".cg", ".sp", ".sd", ".cd"}
 
 #: Reader key -> (module path, class name). Resolved on first use.
 READER_ENTRY_POINTS: dict[str, tuple[str, str]] = {
@@ -94,17 +102,10 @@ def detect_reader(path: str | os.PathLike[str]) -> str:
         suffix = source.suffix.lower()
         if suffix == ".ms":
             return "chemstation_ms"
-        if suffix == ".ch":
-            # Capability mismatch: the auxiliary reader decodes channels
-            # inside a ``.d`` bundle only; neither it nor the rainbow
-            # backend can open a loose channel file. Raise here in the
-            # routing layer instead of handing the path to a reader that
-            # cannot construct it.
-            raise UnsupportedFormatError(
-                f"standalone channel file {source.name!r} is not supported: "
-                "auxiliary chromatography channels (.ch/.uv) live inside an "
-                "Agilent .d directory; point the reader at the bundle folder."
-            )
+        if suffix in _AUX_CHANNEL_SUFFIXES:
+            # A loose channel file routes to the auxiliary reader, which
+            # opens the parent bundle and keeps only this target channel.
+            return "auxiliary"
         raise UnsupportedFormatError(
             f"Unsupported raw file {source.name!r} (extension {suffix or '<none>'!r})"
         )
@@ -126,10 +127,31 @@ def detect_reader(path: str | os.PathLike[str]) -> str:
         ):
             return "chemstation_ms"
         # MassHunter: AcqData manifest folder present, no legacy .ms above.
+        # A DAD-only AcqData layout (e.g. bronze: DAD*.cg/.sp but no
+        # MSScan.bin / MSProfile.bin / MSPeak.bin) routes to the auxiliary
+        # reader; any MS payload keeps the MassHunter reader.
         if "acqdata" in entries and entries["acqdata"].is_dir():
-            return "masshunter_openaraw"
+            acqdir = entries["acqdata"]
+            try:
+                acq_entries = list(acqdir.iterdir())
+            except PermissionError as exc:
+                raise FormatError(f"Cannot read directory {acqdir}: {exc}") from exc
+            has_ms_payload = any(
+                e.is_file() and e.name.lower() in _MS_PAYLOAD_FILES
+                for e in acq_entries
+            )
+            has_aux_evidence = any(
+                e.is_file() and e.suffix.lower() in _AUX_CHANNEL_SUFFIXES
+                for e in acq_entries
+            )
+            if has_ms_payload or not has_aux_evidence:
+                return "masshunter_openaraw"
+            return "auxiliary"
         # Auxiliary-only bundle: chromatography channel binaries.
-        if any(name.endswith(".ch") for name in entries):
+        if any(
+            entry.is_file() and entry.suffix.lower() in _AUX_CHANNEL_SUFFIXES
+            for entry in entries.values()
+        ):
             return "auxiliary"
         raise UnsupportedFormatError(
             f"Unrecognised acquisition container: {source} "
@@ -168,7 +190,8 @@ def open_raw(
     """Open an Agilent acquisition, auto-detecting the container format.
 
     Args:
-        path: ``.d`` directory, standalone ``.ms`` / ``.ch`` file.
+        path: ``.d`` directory, or a standalone ``.ms`` / ``.ch`` / ``.uv``
+        channel file.
         reader: Force a registered reader key (``chemstation_ms``,
             ``masshunter_openaraw``, ``auxiliary``). Only needed for mixed
             bundles where the legacy-first detection rule does not match the
