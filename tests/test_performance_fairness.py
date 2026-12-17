@@ -35,6 +35,8 @@ Conventions
 """
 from __future__ import annotations
 
+import copy
+import inspect
 import json
 import os
 import re
@@ -412,6 +414,76 @@ def test_comparable_pair_flags_wrapper_over_peer_delegate() -> None:
     assert pair["e2e_speedup_a_over_b"] is None
 
 
+@pytest.mark.parametrize(
+    "delegate,peer",
+    [
+        ("rainbow", "rainbow"),
+        ("Rainbow", "rainbow"),
+        (" rainbow ", "rainbow"),
+        ("openaraw", "openaraw"),
+        ("OPENARAW", "openaraw"),
+        (" openaraw ", "openaraw"),
+    ],
+)
+def test_comparable_pair_normalizes_identity_case_and_space(
+    delegate: str, peer: str,
+) -> None:
+    """Delegate identity is strip + casefolded before the same-backend check.
+
+    A wrapper reported as ``Rainbow``, `` openaraw `` or ``OPENARAW`` must
+    still match its peer backend; a same-backend self-comparison leaks through
+    otherwise and would publish a cross-backend ratio.
+    """
+    a = {"status": "ok", "dataset": "x.D", "backend": "agilent",
+         "peak_basis": "raw-pairs", "delegate_backend": delegate,
+         "e2e_s": 0.1, "peaks_per_s": 1_000}
+    b = {"status": "ok", "dataset": "x.D", "backend": peer,
+         "peak_basis": "raw-pairs", "delegate_backend": None,
+         "e2e_s": 0.2, "peaks_per_s": 2_000}
+    pair = bd.comparable_pair(a, b)
+    assert pair["status"] == "not_comparable"
+    assert pair["e2e_speedup_a_over_b"] is None
+    assert pair["peak_rate_ratio"] is None
+
+
+def test_entry_level_withholds_non_reference_basis_peak_rates() -> None:
+    """Entry-level guard mirrors the pair-level basis rule.
+
+    An entry on a non-reference peak basis must not publish peak/s or
+    payload MB/s figures that could be mixed with the reference workload;
+    scan/s rates are retained because scan-set parity is checked separately.
+    """
+    entries = [
+        {"status": "ok", "backend": "agilent", "peak_basis": "raw-pairs",
+         "peaks_per_s": 1000.0, "peaks_per_s_e2e": 900.0,
+         "payload_mb_per_s": 1.0, "payload_mb_per_s_e2e": 1.0,
+         "spectra_per_s": 10.0, "spectra_per_s_e2e": 9.0},
+        {"status": "ok", "backend": "rainbow",
+         "peak_basis": "binned-grid-nonzero",
+         "peaks_per_s": 2000.0, "peaks_per_s_e2e": 1900.0,
+         "payload_mb_per_s": 2.0, "payload_mb_per_s_e2e": 2.0,
+         "spectra_per_s": 10.0, "spectra_per_s_e2e": 9.0},
+        {"status": "blocked", "backend": "openaraw", "peak_basis": "raw-pairs",
+         "peaks_per_s": None, "peaks_per_s_e2e": None,
+         "payload_mb_per_s": None, "payload_mb_per_s_e2e": None,
+         "spectra_per_s": None, "spectra_per_s_e2e": None},
+    ]
+    bd._withhold_non_reference_basis_rates(entries)
+
+    reference, other, blocked = entries
+    assert reference["peaks_per_s"] == 1000.0
+    assert reference["spectra_per_s"] == 10.0
+    assert other["peaks_per_s"] is None
+    assert other["peaks_per_s_e2e"] is None
+    assert other["payload_mb_per_s"] is None
+    assert other["payload_mb_per_s_e2e"] is None
+    # Scan rate is kept on the non-reference entry.
+    assert other["spectra_per_s"] == 10.0
+    assert other["basis_rates_withheld"] is True
+    assert "reference" in other["basis_rate_note"]
+    assert blocked["peaks_per_s"] is None
+
+
 # --------------------------------------------------------------------------- #
 # FF-08 Same-data scan / RT parity between project reader and rainbow
 # --------------------------------------------------------------------------- #
@@ -542,6 +614,25 @@ def test_rss_per_backend_high_water_is_attributed() -> None:
             assert "peak_rss_mb" not in entry or entry["peak_rss_mb"] is None
 
 
+def test_rss_note_and_release_semantics_align() -> None:
+    """The RSS note, runner release step and report detail must tell the same
+    story: arrays are released before the RSS sample, yet RSS remains a
+    whole-process figure that cannot be attributed to one backend.
+    """
+    note = bd._RSS_NOTE_WHOLE_PROCESS
+    assert "released before the RSS sample" in note
+    assert "whole-process" in note
+
+    runner_src = inspect.getsource(bd.run_decode_backend)
+    assert "del summaries" in runner_src
+    assert "gc.collect()" in runner_src
+
+    report_src = inspect.getsource(bd.build_report)
+    assert "released before the RSS sample" in report_src
+    # No leftover wording claiming arrays are kept resident between backends.
+    assert "not released between backends" not in report_src
+
+
 # --------------------------------------------------------------------------- #
 # FF-11 Malformed / empty inputs fail loudly (no silent empty acquisition)
 # --------------------------------------------------------------------------- #
@@ -649,6 +740,100 @@ def test_write_bench_records_precision_and_compression() -> None:
     )
     assert report["options"]["compression"] == "zlib"
     assert report["options"]["precision"] == 64
+
+
+def test_write_rss_source_is_recorded_honestly() -> None:
+    """The write bench records where its RSS number comes from.
+
+    On a platform without a real high-water source the sample is flagged
+    ``current-rss-sample`` (or ``ru_maxrss``) and the legacy ``peak_rss_mb``
+    alias stays null; an instantaneous whole-process sample must not masquerade
+    as a peak. Same rule as the decode bench (FF-10).
+    """
+    report = bw.build_write_report(
+        fixture=None, backends=["agilent-mzml"], runs=1,
+        include_synthetic=True, allow_experimental=True,
+        compression="zlib", precision=64, cache="warm",
+    )
+    entry = report["synthetic"][0]
+    assert entry["status"] == "ok"
+    assert entry["rss_source"] in ("peak_rss", "current-rss-sample", "ru_maxrss")
+    assert entry["rss_sample_mb"] is not None and entry["rss_sample_mb"] > 0
+    assert entry["rss_note"]
+    if entry["rss_source"] != "peak_rss":
+        assert entry["peak_rss_mb"] is None
+
+
+def test_write_cold_run_is_unsupported_and_not_timed() -> None:
+    """A cold write request without an actual drop_caches step is recorded
+    ``unsupported`` with null timings, not labelled ``cold`` over a warm pass.
+    """
+    report = bw.build_write_report(
+        fixture=None, backends=["agilent-mzml"], runs=1,
+        include_synthetic=True, allow_experimental=False,
+        compression="zlib", precision=64, cache="cold",
+    )
+    assert report["cache"] == "unsupported"
+    assert report["cold_cache_invalidated"] is False
+    entry = report["synthetic"][0]
+    assert entry["cache"] == "unsupported"
+    assert entry["cold_cache_invalidated"] is False
+    for field in ("open_s", "write_s", "close_s", "e2e_s",
+                  "spectra_per_s", "peaks_per_s", "readback"):
+        assert entry[field] is None, field
+
+
+def test_write_experimental_cold_keeps_readback_but_no_timing() -> None:
+    """Experimental cold write may retain the validated count/readback, but
+    no cold-looking timing or rate may be published; the entry stays
+    ``unsupported``.
+    """
+    report = bw.build_write_report(
+        fixture=None, backends=["agilent-mzml"], runs=1,
+        include_synthetic=True, allow_experimental=True,
+        compression="zlib", precision=64, cache="cold",
+    )
+    entry = report["synthetic"][0]
+    assert entry["cache"] == "unsupported"
+    assert entry["cold_cache_invalidated"] is False
+    assert entry["write_s"] is None
+    assert entry["peaks_per_s"] is None
+    assert entry["readback"]["status"] == "match"
+
+
+def test_write_readback_verifies_pointwise_on_synthetic() -> None:
+    """Read-back must compare m/z, intensity and RT pointwise, not counts
+    only; a verified entry carries a pointwise mode and fidelity claim.
+    """
+    report = bw.build_write_report(
+        fixture=None, backends=["agilent-mzml"], runs=1,
+        include_synthetic=True, allow_experimental=True,
+        compression="zlib", precision=64, cache="warm",
+    )
+    entry = report["synthetic"][0]
+    rb = entry["readback"]
+    assert rb["status"] == "match"
+    assert rb["mode"] == "pointwise"
+    assert entry["fidelity_status"] == "verified"
+    assert "tolerances" in rb
+    assert rb["fidelity_claim"].startswith("verified")
+
+
+def test_write_readback_detects_pointwise_mismatch(tmp_path: Path) -> None:
+    """A value change must surface as a pointwise mismatch, not a count-only
+    pass; fidelity is blocked and the runner downgrades the entry.
+    """
+    spectra = bd.generate_synthetic()
+    out = tmp_path / "mut.mzML"
+    bw._write_staged(spectra, out, {"dataset": "synthetic"}, "zlib", 64)
+
+    mutated = copy.deepcopy(spectra)
+    mutated[0].intensity_array = mutated[0].intensity_array * 2.0
+    rb = bw._check_readback(out, mutated)
+    assert rb["status"] == "mismatch"
+    assert rb["mode"] == "pointwise"
+    assert rb["fidelity_claim"].startswith("blocked")
+    assert "intensity" in rb["detail"]
 
 
 # --------------------------------------------------------------------------- #

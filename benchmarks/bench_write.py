@@ -84,7 +84,7 @@ from bench_decode import (  # noqa: E402
     BenchSpectrum,
     BenchmarkIntegrityError,
     REPO_ROOT,
-    _peak_rss_mb,
+    _rss_sample_mb,
     _spectrum_peak_count,
     ensure_src_on_path,
     environment_info,
@@ -133,12 +133,18 @@ class WriteResult:
     peaks_per_s_e2e: Optional[float] = None
     output_mb_per_s_e2e: Optional[float] = None
     peak_rss_mb: Optional[float] = None
+    rss_source: Optional[str] = None
+    rss_sample_mb: Optional[float] = None
+    rss_note: Optional[str] = None
     cache: str = "warm"
     cold_cache_invalidated: bool = False
     cache_note: Optional[str] = None
     stage_separable: bool = True
     fixture_decode_s: Optional[float] = None
     readback: Optional[dict[str, Any]] = None
+    #: ``verified`` only when read-back compared pointwise within tolerance;
+    #: ``blocked`` for count-only or mismatch.
+    fidelity_status: Optional[str] = None
     options: Optional[dict[str, Any]] = None
     runs: list[float] = dataclasses.field(default_factory=list)
     provisional: bool = True
@@ -194,52 +200,149 @@ def _fixture_spectra(path: Path) -> list[BenchSpectrum]:
 # --------------------------------------------------------------------------- #
 
 
-def readback_mzml(path: Path) -> tuple[int, int]:
-    """Re-parse an mzML file and count spectra and peaks independently.
+#: Pointwise round-trip tolerances, aligned with the golden manifest
+#: reference tolerances. RT in seconds; m/z in Da; intensity relative.
+_RT_ATOL_S = 0.05
+_MZ_RTOL = 2e-5
+_MZ_ATOL_DA = 0.5
+_INTENSITY_RTOL = 0.05
+_INTENSITY_ATOL = 1e-6
 
-    Uses pyteomics (a separate parser from the writer), so a writer-side
-    counting bug cannot validate itself. Returns ``(scans, peaks)``.
+
+def _readback_spectra(path: Path) -> list[dict[str, Any]]:
+    """Re-parse an mzML file with pyteomics (a separate parser from the
+    writer) and return per-scan ``{rt, mz, intensity}`` arrays.
+
+    A missing array is kept as ``None`` so the caller can downgrade to a
+    count-only read-back instead of pretending a pointwise check ran.
     """
     from pyteomics import mzml  # type: ignore[import-not-found]
 
-    scans = 0
-    peaks = 0
+    out: list[dict[str, Any]] = []
     reader = mzml.read(str(path))
     try:
         for spectrum in reader:
-            scans += 1
             mz = spectrum.get("m/z array")
-            if mz is not None:
-                peaks += len(mz)
+            intensity = spectrum.get("intensity array")
+            rt: Optional[float] = None
+            scan_list = spectrum.get("scanList")
+            if scan_list and scan_list.get("scan"):
+                rt = scan_list["scan"][0].get("scan start time")
+            out.append({
+                "rt": rt,
+                "mz": None if mz is None else np.asarray(mz, dtype=float),
+                "intensity": None if intensity is None
+                else np.asarray(intensity, dtype=float),
+            })
     finally:
         close = getattr(reader, "close", None)
         if callable(close):
             close()
+    return out
+
+
+def readback_mzml(path: Path) -> tuple[int, int]:
+    """Count spectra and peaks independently; retained for compatibility."""
+    spectra = _readback_spectra(path)
+    scans = len(spectra)
+    peaks = sum(0 if s["mz"] is None else len(s["mz"]) for s in spectra)
     return scans, peaks
 
 
 def _check_readback(
     out_path: Path,
-    in_scans: int,
-    in_peaks: int,
+    input_spectra: list[BenchSpectrum],
 ) -> dict[str, Any]:
-    """Compare read-back counts against the input; no drop allowed."""
-    rb_scans, rb_peaks = readback_mzml(out_path)
+    """Independent read-back: counts first, then a pointwise tolerance check.
+
+    * ``match`` — counts and m/z, intensity, RT agree within tolerances; the
+      read-back supports a lossless fidelity claim.
+    * ``mismatch`` — scan/peak count differs, or a pointwise value/RT check
+      fails; the entry must be downgraded to ``error``.
+    * ``count-only`` — counts match but arrays/RT could not be compared
+      pointwise; the fidelity claim is blocked even though no drop was
+      observed.
+    """
+    rb = _readback_spectra(out_path)
+    in_scans = len(input_spectra)
+    in_peaks = sum(len(s.mz_array) for s in input_spectra)
+    rb_peaks = sum(0 if s["mz"] is None else len(s["mz"]) for s in rb)
     readback: dict[str, Any] = {
         "parser": "pyteomics.mzml",
         "input_scans": in_scans,
-        "readback_scans": rb_scans,
+        "readback_scans": len(rb),
         "input_peaks": in_peaks,
         "readback_peaks": rb_peaks,
     }
-    if rb_scans != in_scans:
+
+    if len(rb) != in_scans:
         readback["status"] = "mismatch"
-        readback["detail"] = f"scan drop: input {in_scans}, read-back {rb_scans}"
-    elif rb_peaks != in_peaks:
+        readback["mode"] = "counts"
+        readback["detail"] = f"scan drop: input {in_scans}, read-back {len(rb)}"
+        readback["fidelity_claim"] = "blocked: scan count mismatch"
+        return readback
+    if rb_peaks != in_peaks:
         readback["status"] = "mismatch"
+        readback["mode"] = "counts"
         readback["detail"] = f"peak drop: input {in_peaks}, read-back {rb_peaks}"
-    else:
-        readback["status"] = "match"
+        readback["fidelity_claim"] = "blocked: peak count mismatch"
+        return readback
+
+    pointwise = True
+    unavailable = False
+    bad: Optional[str] = None
+    for i, (spec, got) in enumerate(zip(input_spectra, rb)):
+        if got["mz"] is None or got["intensity"] is None:
+            pointwise = False
+            unavailable = True
+            bad = f"scan {i}: read-back arrays unavailable"
+            break
+        if len(got["mz"]) != len(spec.mz_array):
+            pointwise = False
+            bad = f"scan {i}: peak length differs {len(spec.mz_array)} -> {len(got['mz'])}"
+            break
+        if got["rt"] is not None and spec.retention_time is not None:
+            if not np.isclose(got["rt"], spec.retention_time, atol=_RT_ATOL_S):
+                pointwise = False
+                bad = (f"scan {i}: RT {got['rt']} vs "
+                       f"{spec.retention_time} exceeds {_RT_ATOL_S}s")
+                break
+        if not np.allclose(got["mz"], np.asarray(spec.mz_array, dtype=float),
+                           rtol=_MZ_RTOL, atol=_MZ_ATOL_DA):
+            pointwise = False
+            bad = f"scan {i}: m/z arrays differ outside tolerance"
+            break
+        if not np.allclose(got["intensity"],
+                            np.asarray(spec.intensity_array, dtype=float),
+                            rtol=_INTENSITY_RTOL, atol=_INTENSITY_ATOL):
+            pointwise = False
+            bad = f"scan {i}: intensity arrays differ outside tolerance"
+            break
+
+    if not pointwise:
+        if unavailable:
+            readback["status"] = "count-only"
+            readback["mode"] = "count-only"
+            readback["fidelity_claim"] = (
+                "blocked: counts match but pointwise comparison could not "
+                "verify m/z, intensity or RT; no lossless claim may be made"
+            )
+        else:
+            readback["status"] = "mismatch"
+            readback["mode"] = "pointwise"
+            readback["fidelity_claim"] = "blocked: pointwise value/RT mismatch"
+        readback["detail"] = bad
+        return readback
+
+    readback["status"] = "match"
+    readback["mode"] = "pointwise"
+    readback["tolerances"] = {
+        "rt_atol_s": _RT_ATOL_S, "mz_rtol": _MZ_RTOL, "mz_atol_da": _MZ_ATOL_DA,
+        "intensity_rtol": _INTENSITY_RTOL,
+    }
+    readback["fidelity_claim"] = (
+        "verified: counts, m/z, intensity and RT agree within tolerances"
+    )
     return readback
 
 
@@ -328,6 +431,19 @@ def _run_agilent_mzml(
     cache: str,
     runs: int,
 ) -> WriteResult:
+    # The write bench performs no root `drop_caches` step. A cold request
+    # that was never actually invalidated is recorded "unsupported" (matching
+    # the decode bench), not labelled "cold" over a warm-cache pass.
+    cold = cache == "cold"
+    cold_cache_invalidated = False
+    effective_cache = "unsupported" if cold else "warm"
+    cache_note: Optional[str] = None
+    if cold:
+        cache_note = (
+            "cold-cache measurement unavailable: no root drop_caches step; "
+            "this host run is warm-cache only."
+        )
+
     if WRITER_SUSPENDED and not allow_experimental:
         return WriteResult(
             backend="agilent-mzml",
@@ -335,7 +451,9 @@ def _run_agilent_mzml(
             status="blocked",
             reason=WRITER_SUSPEND_REASON,
             options=options,
-            cache=cache,
+            cache=effective_cache,
+            cache_note=cache_note,
+            cold_cache_invalidated=cold_cache_invalidated,
             provisional=True,
         )
 
@@ -343,17 +461,6 @@ def _run_agilent_mzml(
     peaks = sum(_spectrum_peak_count(s) for s in spectra)
     compression = options.get("compression", "zlib")
     precision = options.get("precision", 64)
-
-    cold = cache == "cold"
-    cache_note = None
-    if cold:
-        # No root `drop_caches` step exists; a "cold" label without cache
-        # invalidation would still be a warm-cache timing. Record it as
-        # unavailable instead of publishing cold-looking numbers.
-        cache_note = (
-            "cold-cache measurement unavailable: no root drop_caches step; "
-            "this host run is warm-cache only."
-        )
 
     try:
         count, open_s, encode_s, write_s, close_s = _write_staged(
@@ -363,7 +470,8 @@ def _run_agilent_mzml(
         return WriteResult(
             backend="agilent-mzml", dataset=options["dataset"], status="blocked",
             reason=f"writer module not importable: {exc}", options=options,
-            cache=cache, cache_note=cache_note,
+            cache=effective_cache, cache_note=cache_note,
+            cold_cache_invalidated=cold_cache_invalidated,
         )
 
     if count != scans:
@@ -372,16 +480,20 @@ def _run_agilent_mzml(
         )
 
     output_bytes = out_path.stat().st_size
-    readback = _check_readback(out_path, scans, peaks)
-    if readback["status"] != "match":
+    readback = _check_readback(out_path, spectra)
+    fidelity_status = "verified" if readback["status"] == "match" else "blocked"
+    if readback["status"] == "mismatch":
         return WriteResult(
             backend="agilent-mzml", dataset=options["dataset"], status="error",
             reason=f"read-back failed: {readback['detail']}",
             scans=scans, peaks=peaks, output_bytes=output_bytes,
             open_s=open_s, encode_s=encode_s, write_s=write_s,
             close_s=close_s, e2e_s=open_s + write_s + close_s,
-            readback=readback, options=options, cache=cache,
-            cache_note=cache_note, provisional=True,
+            readback=readback, fidelity_status="blocked",
+            options=options, cache=effective_cache,
+            cache_note=cache_note,
+            cold_cache_invalidated=cold_cache_invalidated,
+            provisional=True,
         )
 
     # Extra repeats time the body write only, into throwaway files, so the
@@ -418,6 +530,12 @@ def _run_agilent_mzml(
             if e2e_s > 0 else None,
         }
 
+    rss_mb, rss_source, rss_note = _rss_sample_mb()
+    # The legacy peak alias is only filled when the platform exposes a real
+    # high-water source; an instantaneous whole-process sample must not be
+    # published under a peak name (same rule as the decode bench, FF-10).
+    peak_alias = rss_mb if rss_source == "peak_rss" else None
+
     payload_bytes = peaks * 16.0
     return WriteResult(
         backend="agilent-mzml",
@@ -438,17 +556,31 @@ def _run_agilent_mzml(
         spectra_per_s_e2e=e2e_rates["spectra_per_s_e2e"],
         peaks_per_s_e2e=e2e_rates["peaks_per_s_e2e"],
         output_mb_per_s_e2e=e2e_rates["output_mb_per_s_e2e"],
-        peak_rss_mb=_peak_rss_mb(),
-        cache=cache,
-        cold_cache_invalidated=False,
+        peak_rss_mb=peak_alias,
+        rss_source=rss_source,
+        rss_sample_mb=rss_mb,
+        rss_note=rss_note,
+        cache=effective_cache,
+        cold_cache_invalidated=cold_cache_invalidated,
         cache_note=cache_note,
         stage_separable=True,
         fixture_decode_s=options.get("fixture_decode_s"),
         readback=readback,
+        fidelity_status=fidelity_status,
         options=options,
         runs=repeat_write,
         provisional=allow_experimental,
     )
+
+
+def _effective_write_cache(cache: str) -> str:
+    """Map a cold request that was never invalidated to ``unsupported``.
+
+    The write bench performs no root ``drop_caches`` step, so a cold request
+    cannot be served as a real cold measurement; the label matches the
+    decode bench's ``unsupported`` convention instead of echoing ``cold``.
+    """
+    return "unsupported" if cache == "cold" else "warm"
 
 
 def _run_msconvert(
@@ -458,13 +590,14 @@ def _run_msconvert(
     cache: str,
 ) -> WriteResult:
     """Probe msconvert availability; never download or vendor-run it."""
+    effective = _effective_write_cache(cache)
     executable = shutil.which("msconvert")
     if executable is None:
         return WriteResult(
             backend="msconvert", dataset=options["dataset"], status="blocked",
             reason="msconvert not on PATH; contract forbids downloading vendor "
             "binaries. Install ProteoWizard to enable this comparison.",
-            options=options, cache=cache,
+            options=options, cache=effective,
         )
     # msconvert converts an input acquisition, not an in-memory spectrum list,
     # so it cannot consume the synthetic iterator directly. Wiring it to a
@@ -473,7 +606,7 @@ def _run_msconvert(
         backend="msconvert", dataset=options["dataset"], status="blocked",
         reason="msconvert compares whole-file conversions, not in-memory "
         "iterators; enable against a real fixture in the corpus harness.",
-        options=options, cache=cache,
+        options=options, cache=effective,
     )
 
 
@@ -493,23 +626,26 @@ def run_write_backend(
         "msconvert": lambda: _run_msconvert(spectra, out_path, options, cache),
     }
     runner = runners.get(backend)
+    effective_cache = _effective_write_cache(cache)
     if runner is None:
         return WriteResult(
             backend=backend, dataset=options["dataset"], status="blocked",
-            reason=f"unknown backend {backend!r}", options=options, cache=cache,
+            reason=f"unknown backend {backend!r}", options=options,
+            cache=effective_cache,
         )
     try:
         return runner()
     except BenchmarkIntegrityError as exc:
         return WriteResult(
             backend=backend, dataset=options["dataset"], status="error",
-            reason=f"integrity violation: {exc}", options=options, cache=cache,
+            reason=f"integrity violation: {exc}", options=options,
+            cache=effective_cache,
         )
     except Exception as exc:  # noqa: BLE001 - benchmark boundary records, not masks
         return WriteResult(
             backend=backend, dataset=options["dataset"], status="error",
             reason=f"{type(exc).__name__}: {exc}"[:500], options=options,
-            cache=cache,
+            cache=effective_cache,
         )
 
 
@@ -535,7 +671,7 @@ def build_write_report(
         "writer_status": "suspended" if WRITER_SUSPENDED and not allow_experimental
                          else "experimental",
         "suspend_reason": WRITER_SUSPEND_REASON if WRITER_SUSPENDED else None,
-        "cache": cache,
+        "cache": _effective_write_cache(cache),
         "cold_cache_invalidated": False,
         "cache_note": None if cache == "warm" else (
             "cold-cache measurement unavailable: no root drop_caches step; "

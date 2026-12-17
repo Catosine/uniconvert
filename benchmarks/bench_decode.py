@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import gc
 import json
 import os
 import platform
@@ -120,8 +121,9 @@ def environment_info() -> dict[str, Any]:
 
 _RSS_NOTE_WHOLE_PROCESS = (
     "RSS is a whole-process figure: it accumulates the synthetic smoke pass, "
-    "every backend and every repeat in this process, and decoded arrays are "
-    "not released between backends. It cannot be attributed to one backend."
+    "earlier backends and repeats still resident in this process. The current "
+    "backend's decoded arrays are released before the RSS sample, but the "
+    "sample cannot be attributed to one backend."
 )
 
 
@@ -437,13 +439,26 @@ def _agilent_delegate(reader: Any) -> str:
     """
     delegate = getattr(reader, "backend_name", None)
     if delegate:
-        return str(delegate)
+        return _normalize_identity(delegate)
     format_name = str(getattr(getattr(reader, "metadata", None), "format_name", ""))
     if "chemstation" in format_name:
         return "chemstation"
     if "auxiliary" in format_name:
         return "auxiliary"
     return "agilent"
+
+
+def _normalize_identity(name: Any) -> Optional[str]:
+    """Canonicalize a backend identity for equality comparison.
+
+    Strip surrounding whitespace and fold case so a delegate reported as
+    ``Rainbow``, `` openaraw `` or ``OPENARAW`` still matches the peer
+    backend name. Returns ``None`` for an empty/absent name.
+    """
+    if name is None:
+        return None
+    text = str(name).strip().casefold()
+    return text or None
 
 
 def _run_agilent(path: Path) -> tuple[list[BenchSpectrum], float, float, bool]:
@@ -744,6 +759,11 @@ def run_decode_backend(
     rates = _derive_rates(scans, peaks, source_bytes, median_decode or 0.0, e2e_s)
     delegate = summaries[0].metadata.get("delegate_backend") or backend
     peak_basis = summaries[0].metadata.get("peak_basis", "raw-pairs")
+    # Release this backend's decoded arrays before sampling RSS; only scalar
+    # counts, delegate and basis are retained below. RSS stays a
+    # whole-process figure (earlier passes remain resident in the process).
+    del summaries
+    gc.collect()
     rss_mb, rss_source, rss_note = _rss_sample_mb()
     # The legacy peak alias is only filled when the platform actually exposes
     # a high-water source; an instantaneous whole-process sample must not be
@@ -798,6 +818,8 @@ def run_synthetic(runs: int = 1) -> DecodeResult:
     peaks = sum(_spectrum_peak_count(s) for s in summaries)
     median_decode = float(np.median(run_decode_s))
     rates = _derive_rates(scans, peaks, peaks * 16, median_decode, median_decode)
+    del summaries
+    gc.collect()
     rss_mb, rss_source, rss_note = _rss_sample_mb()
     peak_alias = rss_mb if rss_source == "peak_rss" else None
     return DecodeResult(
@@ -916,9 +938,9 @@ def _entry_backend_identity(entry: dict[str, Any]) -> Optional[str]:
     """
     delegate = entry.get("delegate_backend")
     if delegate:
-        return str(delegate)
+        return _normalize_identity(delegate)
     backend = entry.get("backend")
-    return str(backend) if backend else None
+    return _normalize_identity(backend)
 
 
 def comparable_pair(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
@@ -984,6 +1006,37 @@ def comparable_pair(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     return pair
 
 
+def _withhold_non_reference_basis_rates(
+    entries: list[dict[str, Any]],
+) -> None:
+    """Withhold peak/payload rates on entries outside the reference basis.
+
+    Pair-level rules already refuse cross-basis ratios; this applies the same
+    guard at entry level so a non-reference-basis entry does not publish a
+    peak/s or payload MB/s figure that could be mixed with the reference
+    workload. Scan/s rates are retained because scan-set parity is checked
+    separately.
+    """
+    ok_entries = [e for e in entries if e.get("status") == "ok"]
+    wrapper = next((e for e in ok_entries if e.get("backend") == "agilent"), None)
+    anchor = wrapper or (ok_entries[0] if ok_entries else None)
+    reference_basis = anchor.get("peak_basis") if anchor else None
+    if reference_basis is None:
+        return
+    for e in entries:
+        if e.get("status") != "ok" or e.get("peak_basis") == reference_basis:
+            continue
+        for field in ("peaks_per_s", "peaks_per_s_e2e",
+                      "payload_mb_per_s", "payload_mb_per_s_e2e"):
+            e[field] = None
+        e["basis_rates_withheld"] = True
+        e["basis_rate_note"] = (
+            f"peak basis {e.get('peak_basis')} differs from reference "
+            f"{reference_basis}; peak/payload rates withheld at entry level. "
+            "Scan rates are kept; no cross-basis ratio is published."
+        )
+
+
 # --------------------------------------------------------------------------- #
 # Report assembly
 # --------------------------------------------------------------------------- #
@@ -1042,9 +1095,10 @@ def build_report(
             entry["source_files"] = breakdown
             real_entries.append(entry)
             if result.status == "ok":
-                # The timed pass releases decoded arrays to bound RSS. Pointwise
-                # equivalence between comparable backends is exercised in the
-                # test suite; here we only record the comparability class.
+                # Decoded arrays are released before the RSS sample; RSS
+                # remains a whole-process figure. Pointwise equivalence
+                # between comparable backends is exercised in the test
+                # suite; here we only record the comparability class.
                 same_basis = [
                     e["backend"] for e in real_entries
                     if e.get("status") == "ok"
@@ -1055,14 +1109,16 @@ def build_report(
                     "peak_basis": entry.get("peak_basis"),
                     "comparable_with": same_basis,
                     "delegate_backend": entry.get("delegate_backend"),
-                    "detail": "arrays are released after the timed pass; see "
-                    "tests/test_benchmarks.py for pointwise equivalence checks.",
+                    "detail": "arrays are released before the RSS sample; RSS "
+                    "is still whole-process. See tests/test_benchmarks.py for "
+                    "pointwise equivalence checks.",
                 }
             else:
                 report["blocked"].append(
                     {"backend": backend, "dataset": dataset, "reason": result.reason}
                 )
         report["real"] = real_entries
+        _withhold_non_reference_basis_rates(real_entries)
         report["comparisons"] = [
             comparable_pair(real_entries[i], real_entries[j])
             for i in range(len(real_entries))

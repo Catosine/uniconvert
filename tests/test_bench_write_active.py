@@ -110,11 +110,21 @@ def _check_ok_entry(entry: dict[str, Any], dataset: str) -> None:
     expected_e2e = entry["open_s"] + entry["write_s"] + entry["close_s"]
     assert entry["e2e_s"] == pytest.approx(expected_e2e, rel=1e-6)
 
-    # Throughput and RSS are present and positive.
+    # Throughput and RSS are present and positive. RSS: the sample is
+    # recorded with its source; the legacy peak alias is only filled on a
+    # real high-water source, otherwise it must stay null.
     assert entry["spectra_per_s"] and entry["spectra_per_s"] > 0
     assert entry["peaks_per_s"] and entry["peaks_per_s"] > 0
     assert entry["output_mb_per_s"] and entry["output_mb_per_s"] > 0
-    assert entry["peak_rss_mb"] and entry["peak_rss_mb"] > 0
+    rss_source = entry.get("rss_source")
+    if rss_source is not None:
+        assert entry["rss_sample_mb"] and entry["rss_sample_mb"] > 0
+        if rss_source != "peak_rss":
+            assert entry["peak_rss_mb"] is None
+    else:
+        # Older archived schema: alias present, but no source label (see
+        # PERFORMANCE_REDTEAM_HOURLY O4); do not treat it as a high-water mark.
+        assert entry["peak_rss_mb"] and entry["peak_rss_mb"] > 0
 
     # Write e2e never carries a decode-stage field; source decode is separate.
     assert "decode_s" not in entry
