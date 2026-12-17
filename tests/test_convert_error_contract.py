@@ -172,7 +172,13 @@ def _abf_writer(seen: dict[str, Any], payload: bytes = b"abf-bytes") -> Any:
 
 
 def _hidden_leftovers(directory: Path) -> list[Path]:
-    return [path for path in directory.glob(".*") if path.name != "."]
+    # Retained advisory lock siblings (``.*.lock``) are intentional stable
+    # files, not staged residue; see D4 flock design.
+    return [
+        path
+        for path in directory.glob(".*")
+        if path.name != "." and not path.name.endswith(".lock")
+    ]
 
 
 def _partials(directory: Path) -> list[Path]:

@@ -621,7 +621,9 @@ def test_convert_resample_sidecar_lands_next_to_final_abf(tmp_path: Path) -> Non
 
     ``convert()`` stages the ABF and sidecar beside a ``.partial`` file then
     promotes both to the destination as a pair; no staged ``.partial.json``
-    orphan may remain next to the committed output.
+    orphan may remain next to the committed output. The retained advisory
+    ``.lock`` sibling is a released stable file, not a partial orphan, and is
+    explicitly allowed.
     """
     if not _fixture_present("orange"):
         pytest.skip("real orange fixture absent locally")
@@ -644,5 +646,9 @@ def test_convert_resample_sidecar_lands_next_to_final_abf(tmp_path: Path) -> Non
     assert report["target_grid"]["num_points"] == 200
     assert report["channels"][0]["source_points"] == 469
 
-    orphans = list(tmp_path.glob("*.partial*"))
+    orphans = [
+        path
+        for path in tmp_path.glob("*.partial*")
+        if not path.name.endswith(".lock")
+    ]
     assert not orphans, f"staged partial/sidecar orphan left behind: {orphans}"

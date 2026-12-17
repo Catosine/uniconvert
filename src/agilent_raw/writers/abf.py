@@ -49,10 +49,14 @@ Format evidence (see ``docs/ABF.md`` for the full list)
 """
 from __future__ import annotations
 
+import errno
+import fcntl
 import json
 import math
 import os
 import struct
+import tempfile
+import time
 from pathlib import Path
 from typing import Any, BinaryIO, Iterable, Sequence
 
@@ -141,6 +145,140 @@ def _channel_unit(chrom: Any) -> str:
     if unit:
         return str(unit)
     return _KIND_UNITS.get(str(getattr(chrom, "kind", "other")), "counts")
+
+
+# Reader-side provenance scalars projected into the sidecar ``channels[]``
+# block. A missing value is serialized as explicit ``null``; nothing is
+# invented from the channel kind or detector defaults.
+_PROVENANCE_SCALAR_KEYS = (
+    "detector",
+    "signal",
+    "native_file",
+    "method",
+    "source",
+    "channel_label",
+)
+
+
+def _finite_scalar(item: Any) -> bool:
+    """True when a plain/numpy scalar is a finite number; non-finite → False."""
+    if isinstance(item, bool):
+        return True
+    if isinstance(item, (int, float)):
+        return math.isfinite(item)
+    if isinstance(item, np.generic) and np.issubdtype(item.dtype, np.floating):
+        try:
+            return math.isfinite(item.item())
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
+def _json_scalar(value: Any) -> Any:
+    """Reduce a scalar to a JSON-safe form; ``None`` stays ``None``."""
+    if value is None:
+        return None
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, np.generic):
+        item = value.item()
+        return item if _finite_scalar(item) else None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, str):
+        return value
+    return str(value)
+
+
+def _project_json_safe(value: Any) -> tuple[Any, list[str]]:
+    """Project a value to JSON-safe form.
+
+    Returns ``(safe_value, dropped_key_paths)``. Mapping/sequence children
+    that are not JSON-serializable or carry non-finite (NaN/Inf) leaves are
+    dropped individually and their paths listed, instead of silently swallowing
+    the whole nested structure. Non-finite numbers are not valid RFC 8259
+    numbers and must never reach the sidecar under ``allow_nan=False``.
+    """
+    dropped: list[str] = []
+    if isinstance(value, dict):
+        projected: dict[str, Any] = {}
+        for key, child in value.items():
+            safe, sub = _project_json_safe(child)
+            if sub:
+                dropped.extend(f"{key}.{path}" for path in sub)
+            else:
+                projected[str(key)] = safe
+        return projected, dropped
+    if isinstance(value, (list, tuple)):
+        projected_list: list[Any] = []
+        for index, child in enumerate(value):
+            safe, sub = _project_json_safe(child)
+            if sub:
+                dropped.append(f"[{index}]")
+            else:
+                projected_list.append(safe)
+        return projected_list, dropped
+    if isinstance(value, np.ndarray):
+        return _project_json_safe(value.tolist())
+    if isinstance(value, Path):
+        return str(value), dropped
+    if isinstance(value, bool):
+        return value, dropped
+    if isinstance(value, int):
+        return value, dropped
+    if isinstance(value, np.generic):
+        item = value.item()
+        if not _finite_scalar(item):
+            return None, ["<non-finite>"]
+        return item, dropped
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return None, ["<non-finite>"]
+        return value, dropped
+    if value is None or isinstance(value, str):
+        return value, dropped
+    return None, ["<unsupported>"]
+
+
+def _project_native_metadata(native: Any) -> dict[str, Any]:
+    """Project the vendor ``native_metadata`` dict or record dropped keys."""
+    report: dict[str, Any] = {}
+    if not isinstance(native, dict):
+        if native is not None:
+            report["dropped_metadata_keys"] = ["native_metadata"]
+        return report
+    safe, dropped = _project_json_safe(native)
+    if safe:
+        report["native_metadata"] = safe
+    if dropped:
+        report["dropped_metadata_keys"] = sorted(set(dropped))
+    return report
+
+
+def _channel_provenance(chrom: Any, run_source: str | None) -> dict[str, Any]:
+    """Reader-side provenance fields for one sidecar channel report."""
+    meta = getattr(chrom, "metadata", None) or {}
+    report: dict[str, Any] = {}
+    for key in _PROVENANCE_SCALAR_KEYS:
+        value = meta.get(key)
+        if value is None and key == "source" and run_source is not None:
+            value = run_source
+        report[key] = _json_scalar(value)
+    report["wavelength"] = _json_scalar(getattr(chrom, "wavelength", None))
+    wavelengths = meta.get("wavelengths")
+    if wavelengths is None:
+        report["wavelengths"] = None
+    else:
+        safe, dropped = _project_json_safe(wavelengths)
+        report["wavelengths"] = safe
+        if dropped:
+            report["wavelengths_dropped"] = dropped
+    report.update(_project_native_metadata(meta.get("native_metadata")))
+    return report
 
 
 def _validate_spectrum_payload(chrom: Any) -> None:
@@ -471,11 +609,82 @@ def _safe_unlink(path: Path) -> None:
         pass
 
 
+# Bounds for the same-directory pair lock. The lock serializes only the two
+# ``os.replace`` calls that commit main + sidecar; staging stays unlocked.
+_PAIR_LOCK_TIMEOUT_SECONDS = 5.0
+_PAIR_LOCK_RETRY_SECONDS = 0.01
+
+
+def _pair_lock_path(destination: Path) -> Path:
+    return destination.parent / f".{destination.name}.pair.lock"
+
+
+def _acquire_pair_lock(lock_path: Path) -> tuple[Path, int]:
+    """Acquire an exclusive advisory ``flock``; return ``(path, fd)`` handle.
+
+    The stable lock sibling is created with ``O_CREAT`` and kept on disk after
+    release. The kernel releases the lock if the holder crashes, so no stale
+    deletion, owner token, or release/read-back race is involved. The
+    non-blocking attempt retries until the ``time.monotonic()`` deadline.
+    ``flock`` is a POSIX Unix primitive; this package targets Linux/macOS.
+    """
+    deadline = time.monotonic() + _PAIR_LOCK_TIMEOUT_SECONDS
+    retryable = {errno.EAGAIN, errno.EACCES, getattr(errno, "EWOULDBLOCK", errno.EAGAIN)}
+    fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return lock_path, fd
+            except OSError as exc:
+                if exc.errno not in retryable:
+                    raise
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(
+                        f"timed out after {_PAIR_LOCK_TIMEOUT_SECONDS}s waiting "
+                        f"for the ABF pair lock {lock_path.name}"
+                    ) from None
+                time.sleep(_PAIR_LOCK_RETRY_SECONDS)
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def _release_pair_lock(handle: tuple[Path, int]) -> None:
+    """Unlock and close the handle; the lock file itself is retained."""
+    _lock_path, fd = handle
+    try:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
+def _staged_sibling(destination: Path, label: str) -> Path:
+    """Create a unique hidden sibling staged next to ``destination``.
+
+    ``tempfile.mkstemp`` keeps the file in the destination directory so the
+    paired ``os.replace`` calls stay on one filesystem, and the random suffix
+    makes the name unique within the directory: concurrent threads or
+    processes writing the same target do not collide on a PID-only name. The
+    descriptor is closed before the bytes are written through the path.
+    """
+    fd, staged_name = tempfile.mkstemp(
+        dir=str(destination.parent),
+        prefix=f".{destination.name}.{label}.",
+        suffix="",
+    )
+    os.close(fd)
+    return Path(staged_name)
+
+
 def _atomic_write_pair(
     main_bytes: bytes,
     destination: Path,
     sidecar_bytes: bytes | None,
     sidecar_path: Path | None,
+    *,
+    overwrite: bool = False,
+    lock_target: Path | None = None,
 ) -> None:
     """Commit the main ABF and its sidecar JSON as a paired transaction.
 
@@ -484,22 +693,42 @@ def _atomic_write_pair(
     sidecar is rolled back. Any failure removes every temporary file left
     behind, so neither an orphan main file nor an orphan sidecar survives a
     failed export.
+
+    When ``overwrite`` is false, an existing main file or sidecar is refused
+    under the pair lock instead of being replaced.
     """
     destination.parent.mkdir(parents=True, exist_ok=True)
-    main_tmp = destination.with_name(f".{destination.name}.tmp.{os.getpid()}")
+    main_tmp = _staged_sibling(destination, "tmp")
     side_tmp: Path | None = None
     if sidecar_path is not None:
         sidecar_path.parent.mkdir(parents=True, exist_ok=True)
-        side_tmp = sidecar_path.with_name(
-            f".{sidecar_path.name}.tmp.{os.getpid()}"
-        )
+        try:
+            side_tmp = _staged_sibling(sidecar_path, "tmp")
+        except BaseException:
+            _safe_unlink(main_tmp)
+            raise
 
     main_committed = False
     side_committed = False
+    lock_path = _pair_lock_path(lock_target or destination)
+    lock_handle: tuple[Path, int] | None = None
     try:
         main_tmp.write_bytes(main_bytes)
         if side_tmp is not None and sidecar_bytes is not None:
             side_tmp.write_bytes(sidecar_bytes)
+        # Serialize the paired commit: without this, two concurrent exports
+        # can interleave their sidecar/main renames and leave a main file
+        # paired with the other run's sidecar.
+        lock_handle = _acquire_pair_lock(lock_path)
+        if not overwrite:
+            if destination.exists():
+                raise FileExistsError(
+                    f"Output exists (use overwrite=True): {destination}"
+                )
+            if sidecar_path is not None and sidecar_path.exists():
+                raise FileExistsError(
+                    f"Sidecar exists (use overwrite=True): {sidecar_path}"
+                )
         if side_tmp is not None:
             os.replace(side_tmp, sidecar_path)
             side_committed = True
@@ -513,6 +742,9 @@ def _atomic_write_pair(
         if side_committed and not main_committed:
             _safe_unlink(sidecar_path)
         raise
+    finally:
+        if lock_handle is not None:
+            _release_pair_lock(lock_handle)
 
 
 def write_abf(
@@ -523,6 +755,9 @@ def write_abf(
     resample: bool = False,
     num_points: int | None = None,
     sidecar: str | Path | None = None,
+    overwrite: bool = False,
+    run_source: str | Path | None = None,
+    lock_target: Path | None = None,
 ) -> int:
     """Export chromatographic channels to an ABF1 file.
 
@@ -549,6 +784,14 @@ def write_abf(
         Optional explicit sidecar JSON path. For a path ``output`` the
         default sidecar is ``<output>.json``. No sidecar is written for a
         stream output unless ``sidecar`` names a path.
+    overwrite:
+        Refuse an existing main file or sidecar when false (the default);
+        only replace committed targets when true. Stream outputs bypass the
+        path gate.
+    run_source:
+        Acquisition-level source identifier used as the fallback when a
+        channel does not carry its own ``source`` metadata. Missing values
+        stay ``null``; no source name is invented.
 
     Returns
     -------
@@ -588,6 +831,7 @@ def write_abf(
 
     channel_reports: list[dict[str, Any]] = []
     target_grid: dict[str, Any]
+    run_source_str = str(run_source) if run_source is not None else None
 
     if resample:
         for ch, times in enumerate(times_list):
@@ -604,6 +848,7 @@ def write_abf(
             meta["id"] = str(getattr(chrom, "id", f"CH{ch}"))
             meta["kind"] = str(getattr(chrom, "kind", "other"))
             meta["unit"] = _channel_unit(chrom)
+            meta.update(_channel_provenance(chrom, run_source_str))
             channel_reports.append(meta)
         sample_rate_hz = target_grid["sample_rate_hz"]
     else:
@@ -659,20 +904,20 @@ def write_abf(
         output_intensities = intensities_list
         for ch, chrom in enumerate(collected):
             source_dt = float(np.median(np.diff(times_list[ch])))
-            channel_reports.append(
-                {
-                    "id": str(getattr(chrom, "id", f"CH{ch}")),
-                    "kind": str(getattr(chrom, "kind", "other")),
-                    "unit": _channel_unit(chrom),
-                    "source_points": int(times_list[ch].size),
-                    "source_start": float(times_list[ch][0]),
-                    "source_end": float(times_list[ch][-1]),
-                    "source_dt_median": source_dt,
-                    "target_points": int(point_count),
-                    "edge_hold": False,
-                    "oversampled": False,
-                }
-            )
+            report: dict[str, Any] = {
+                "id": str(getattr(chrom, "id", f"CH{ch}")),
+                "kind": str(getattr(chrom, "kind", "other")),
+                "unit": _channel_unit(chrom),
+                "source_points": int(times_list[ch].size),
+                "source_start": float(times_list[ch][0]),
+                "source_end": float(times_list[ch][-1]),
+                "source_dt_median": source_dt,
+                "target_points": int(point_count),
+                "edge_hold": False,
+                "oversampled": False,
+            }
+            report.update(_channel_provenance(chrom, run_source_str))
+            channel_reports.append(report)
 
     # Resolve destination / sidecar paths before building the header so the
     # embedded comment can carry the sidecar file name.
@@ -753,6 +998,10 @@ def write_abf(
     if is_stream:
         output.write(bytes(buffer))  # type: ignore[union-attr]
         if sidecar_path is not None:
+            if not overwrite and sidecar_path.exists():
+                raise FileExistsError(
+                    f"Sidecar exists (use overwrite=True): {sidecar_path}"
+                )
             _write_sidecar(sidecar_path, report)
     else:
         _atomic_write_pair(
@@ -760,6 +1009,8 @@ def write_abf(
             destination,
             sidecar_text.encode("utf-8"),
             sidecar_path,
+            overwrite=overwrite,
+            lock_target=lock_target,
         )
 
     return len(collected)

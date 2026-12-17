@@ -3,9 +3,12 @@
 > **集成状态更新（2026-12-17）**：§3.1 的 A1 字面量路径风险已在 `80f9ded`
 > 修复：reader 通过 casefold 后的确定性单匹配解析实际目录/载荷名，歧义冲突显式拒绝；
 > `test_casefold_redteam.py` 13 项通过，本静态/合成审计套件扩展后 39 项通过。
-> §3.4 的 D4 同目标并发问题仍在独立工作树修复，flock 与原子输出红队未全绿前
-> 不计完成。下文逐项源码行号与“风险”描述保留为修复前审查快照，不代表当前 HEAD
-> 仍有同一未修缺陷。所有结论仍不构成 macOS runner 实跑证据。
+> §3.4 的 D4 暂存唯一名与 D4-01 同目标提升竞态已在工作树闭合：两套同目录锁改为
+> POSIX `fcntl.flock` 排他互斥（见 §3.4）。独立 D4 最终门 9 个模块 **235/235 passed**，
+> `convert.py` / `writers/abf.py` 前后 sha256 一致（留存 `artifacts/verification/
+> d4_final_independent_20261217.json` 与 `logs/d4_final_independent_20261217.log`）。
+> 下文逐项源码行号与“风险”描述保留为修复前审查快照，不代表当前 HEAD 仍有同一未修
+> 缺陷；所有结论仍不构成 macOS runner 实跑证据。
 
 > 审查对象：`src/agilent_raw/` 拥有源码。
 > 审查方式：**静态**源码/AST 检查 + 在 Linux 沙箱内运行的**合成 POSIX 原语**。
@@ -197,7 +200,8 @@ AST 扫描 `src/` 下所有 `struct.pack / pack_into / unpack / unpack_from / ca
 同目录放置保证 `os.replace` 不跨文件系统；随机后缀使同进程线程与跨进程并发都不碰撞。
 
 **回归测试**：`tests/test_atomic_output_concurrency.py` — 同 PID 重复取暂存名断言唯一且
-不含 PID；并发写同一目标后无 `.tmp.`/`.partial`/`.lock` 残留，已打开的 reader 均关闭。
+不含 PID；并发写同一目标后无 `.tmp.`/`.partial` 暂存残留，已打开的 reader 均关闭。
+已释放的 `.lock` sibling 为有意保留的稳定锁文件，不计残留（见 D4-01）。
 
 #### D4-01〔已修复〕overwrite=False 并发新建者 check-then-act 竞态
 
@@ -206,27 +210,41 @@ AST 扫描 `src/` 下所有 `struct.pack / pack_into / unpack / unpack_from / ca
 先到者的 payload（last-writer-wins），违背 overwrite=False 契约；ABF sidecar 在 writer
 内同样无条件 replace。
 
-**修复**：
+**修复**（POSIX `fcntl.flock` 方案，非 O_EXCL / owner-token / stale-unlink）：
 
-- `convert.py` — 目标同目录隐藏提升锁 `.{name}.promote.lock`（`O_CREAT|O_EXCL`，
-  持有到提升完成，`finally` 清理；30 s 陈旧锁窃取，5 s 获取超时）。mzml/text 暂存保持
-  并行，锁只包裹存在性复核与提升；ABF 的 sidecar 在 writer 内提交，因此锁跨 writer
-  持有。锁内原子复核主文件与 sidecar，已存在且未授权覆盖时抛 `FileExistsError`。
-- `writers/abf.py` — 成对锁 `.{name}.pair.lock` 串行化 sidecar 与主文件两次
-  `os.replace`；`write_abf` 新增 `overwrite` 形参，锁内复核主文件/sidecar 存在性；
-  流输出旁路对显式 sidecar 同口径复核。
-- 平台口径：锁依赖 POSIX 文件创建语义与同目录列举，**不是**跨平台
-  `flock`/`LockFileEx` 互斥保证；崩溃持有者留下的陈旧锁按阈值窃取，属尽力而为的同目录
-  互斥，未在 Windows 真机验证。
+- `convert.py` — 目标同目录隐藏提升锁 `.{name}.promote.lock`：`O_CREAT` 打开后取
+  `LOCK_EX | LOCK_NB` 非阻塞排他锁，竞争重试至 `time.monotonic()` 单调时钟截止；
+  重试仅限 `EAGAIN`/`EACCES`/`EWOULDBLOCK`，`EBADF`/`EINVAL` 等非白名单 errno 直接
+  上抛。mzml/text 暂存保持并行，锁只包裹存在性复核与提升；ABF 的 sidecar 在 writer
+  内提交，因此锁跨 writer 持有。锁内原子复核主文件与 sidecar，已存在且未授权覆盖时抛
+  `FileExistsError`。
+- `writers/abf.py` — 成对锁 `.{name}.pair.lock`，同一 flock 契约，串行化 sidecar 与
+  主文件两次 `os.replace`；`write_abf` 新增 `overwrite` 形参，锁内复核主文件/sidecar
+  存在性；流输出旁路对显式 sidecar 同口径复核。pair 锁锚定最终目标（convert 把最终
+  destination 作为 `lock_target` 下行），避免随暂存随机名留下每次运行一个的锁兄弟。
+- 锁生命周期：稳定锁文件释放后**保留在磁盘**；持有者崩溃由内核自动释放 flock，因此
+  不做陈旧阈值窃取、不写 owner token、不读回 wall-clock 时间戳、不在 acquire/release
+  路径 unlink 锁文件。release 只做 `LOCK_UN` + 关闭 fd。
+- 平台口径：`fcntl.flock` 是 POSIX Unix 原语，目标平台 Linux/macOS；Windows 不在
+  契约范围，未在共享文件系统或跨主机上验证 flock/`os.replace` 语义。
 
-**压力与计数**（本机 Linux、Python 3.12、fork 启动方式）：
+**provenance 闭合**（同波次，`writers/abf.py`）：strict 与 resample 两路 `channels[]`
+投影 `detector`/`signal`/`wavelength`/`wavelengths`/`native_file`/`method`/`source`/
+`channel_label`；`native_metadata` 递归投影 JSON 安全子集，不可序列化叶子按路径记入
+`dropped_metadata_keys`；NaN/Inf 等非有限 float、numpy 标量/数组叶子同样按丢弃清单
+处理，sidecar 以 `allow_nan=False` strict JSON 往返。
 
-- 修复前探针：16 进程 × 30 轮 = 480 次 ABF 提交，样本内未观察到主文件/sidecar 跨 run
-  错配——竞态窗口很窄，样本未复现不等于缺陷不存在。
-- 修复后探针：16 进程 × 30 轮 = 480 次尝试，每轮恰好 1 个唯一赢家（共 30 次提升），
-  0 次主/sidecar 错配、0 次意外异常、0 个暂存/锁残留。
-- 回归：12 线程 + 8 进程并发 `convert` 与 ABF 同目标；最终 payload 属于唯一赢家，
-  其余调用者分类为 `FileExistsError`；独立红队 `test_atomic_output_redteam.py` 9 例全绿。
+**验收计数**（当前静止树，独立 D4 最终门，命令与日志留存）：
+
+- 最终门 9 模块 **235 collected / 235 passed / 0 failed / 0 skipped**：atomic redteam
+  43、atomic concurrency 15、provenance redteam 12、provenance adversarial 29、
+  Darwin 静态守卫 39、convert 错误契约 16、notebook 验收 9、abf writer 29、resample
+  scientific 43；`convert.py`/`abf.py` 运行前后 sha256 一致。
+- 证据：`artifacts/verification/d4_final_independent_20261217.json`、
+  `logs/d4_final_independent_20261217.log`、`docs/D4_FINAL_INDEPENDENT.md`。
+- **历史探索数据（不作当前 HEAD 验收依据）**：早期 16 进程 × 30 轮 = 480 次提交/尝试
+  的 /tmp 探针计数（0 错配、30 次唯一提升等）未留存可复跑命令与日志，仅作修复前窗口
+  观察记录；并发正确性以上述最终门模块与并发回归用例为准。
 
 ### 3.5 保留时间 / 时钟数值语义
 
@@ -266,8 +284,8 @@ RT 以 float64 秒保存；长保留时间（~1000 s）下 ulp 约 1e-13 s，亚
 3. **case-sensitive APFS 卷**：A1 的 casefold 单匹配已在 Linux 大小写敏感文件系统上用
    临时目录行为用例覆盖；在显式建为大小写敏感的 macOS 卷上的实际表现仍待真机复跑。
 4. **并发临时文件碰撞 / 提升竞态**：D4 唯一名与 D4-01 同目录提升互斥均已修复，线程与
-   多进程回归覆盖（见 §3.4 D4、D4-01）；锁为 POSIX 文件创建语义的尽力而为实现，Windows
-   真机互斥表现仍待验证。
+   多进程回归覆盖（见 §3.4 D4、D4-01）；锁为 POSIX `fcntl.flock` Unix 原语，Linux/
+   macOS 目标平台，Windows 不在契约范围；共享文件系统与跨主机 flock 语义仍待真机复核。
 
 ## 5. 测试清单
 
@@ -311,11 +329,16 @@ RT 以 float64 秒保存；长保留时间（~1000 s）下 ulp 约 1e-13 s，亚
 
 - 修复 D4：`src/agilent_raw/convert.py`、`src/agilent_raw/writers/abf.py` 的暂存名改用
   `tempfile.mkstemp` 同目录唯一名；新增 `tests/test_atomic_output_concurrency.py`。
-- 修复 D4-01：提升前同目录互斥锁 + 锁内原子复核，overwrite=False 并发新建仅唯一赢家成功，
-  其余 `FileExistsError`；ABF 成对锁串行化主文件/sidecar 提交，writer 接收 `overwrite`
-  门控。回归覆盖 12 线程与 8 进程同目标 convert/ABF；红队 9 例全绿。
-- 压力基线（Linux / Python 3.12 / fork）：修复前 480 次 ABF 提交样本 0 错配；修复后
-  480 次尝试、30 次唯一提升、0 错配、0 意外错误、0 残留。
+- 修复 D4-01：两套同目录锁（promote / pair）改为 `fcntl.flock` 非阻塞排他 + monotonic
+  截止，锁内原子复核主文件/sidecar，overwrite=False 并发新建仅唯一赢家成功，其余
+  `FileExistsError`；锁文件稳定保留，崩溃由内核释放，无 token/stale-unlink/wall-clock
+  算龄；重试 errno 白名单 EAGAIN/EACCES/EWOULDBLOCK，其余直接上抛。
+- 闭合 provenance：sidecar `channels[]` 投影白名单字段，`native_metadata` 安全投影或
+  dropped 清单，非有限数（NaN/Inf）不泄漏；strict/resample 两路 parity。
+- 验收：独立 D4 最终门 9 模块 **235/235 passed**（明细见
+  `artifacts/verification/d4_final_independent_20261217.json`），`convert.py`/`abf.py`
+  前后 sha256 一致。早期 480 次 / 16×30 轮 /tmp 探针计数为历史探索，未留存日志，不作
+  HEAD 验收依据。
 - 其余 `src/` 源码未在本波次改动；未读取或写入 remote，未执行 `commit` / `push`。
 
 ### 6.2 A1 后续变更（2026-12-17）
@@ -326,7 +349,9 @@ RT 以 float64 秒保存；长保留时间（~1000 s）下 ulp 约 1e-13 s，亚
   匹配。
 - 扩展 `tests/test_darwin_static_portability.py`：新增 19 项真实临时目录行为用例
   （变体解析、缺失、目录/bin 歧义、近似名不匹配、读者门禁接受/拒绝）。
-- 定向回归：`test_darwin_static_portability.py` **39 passed**；叠加 MassHunter /
-  redteam binary / registry / platform / linux 兼容套件合计 **177 passed**；真实
-  fixtures 计数不变（copper 4 scans、gold 3 scans、amber 500 scans，amber RT 2.452 s）。
+- 定向回归：`test_darwin_static_portability.py` 当前静止树复测 **39 passed**（命令：
+  `python3 -m pytest tests/test_darwin_static_portability.py -q`）。早先叠加 MassHunter /
+  redteam binary / registry / platform / linux 兼容套件合计 **177 passed** 的聚合数未
+  留存可复跑命令与日志，记为历史探索快照，不作当前 HEAD 验收依据；真实 fixtures 计数
+  （copper 4 scans、gold 3 scans、amber 500 scans，amber RT 2.452 s）属当时快照。
 - 其余 `src/` 源码未在本波次改动；未读取或写入 remote，未执行 `commit` / `push`。

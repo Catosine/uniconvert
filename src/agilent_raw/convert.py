@@ -1,7 +1,10 @@
 """High-level, streaming format conversion."""
 from __future__ import annotations
 
+import errno
+import fcntl
 import os
+import tempfile
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -44,6 +47,83 @@ def _load_writer(module_name: str, function_name: str) -> Callable[..., int]:
     from importlib import import_module
 
     return getattr(import_module(module_name), function_name)
+
+
+def _staged_sibling(destination: Path, suffix: str) -> Path:
+    """Create a unique hidden sibling staged next to ``destination``.
+
+    ``tempfile.mkstemp`` places the file in the destination's directory so the
+    final ``os.replace`` stays on one filesystem, and the random suffix keeps
+    the name unique within that directory. Concurrent callers in the same
+    process (threads) therefore do not collide on a PID-only name, and a PID
+    reuse across processes cannot clash either. The empty placeholder is
+    removed before returning: the staged path must not exist until the writer
+    actually produces it, so a writer that lands no file is still detected.
+    """
+    fd, staged_name = tempfile.mkstemp(
+        dir=str(destination.parent),
+        prefix=f".{destination.name}.",
+        suffix=suffix,
+    )
+    os.close(fd)
+    os.unlink(staged_name)
+    return Path(staged_name)
+
+
+_PROMOTE_LOCK_TIMEOUT_SECONDS = 5.0
+_PROMOTE_LOCK_RETRY_SECONDS = 0.01
+
+
+def _promote_lock_path(destination: Path) -> Path:
+    return destination.parent / f".{destination.name}.promote.lock"
+
+
+def _safe_unlink(path: Path) -> None:
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def _acquire_promote_lock(lock_path: Path) -> tuple[Path, int]:
+    """Acquire an exclusive advisory ``flock``; return ``(path, fd)`` handle.
+
+    The stable lock sibling is created with ``O_CREAT`` and kept on disk after
+    release. The kernel holds the lock against the open file description and
+    releases it automatically if the holder crashes, so there is no stale-file
+    deletion, owner token, or read-back race between release and a new holder.
+    The non-blocking attempt retries until the ``time.monotonic()`` deadline.
+    ``flock`` is a POSIX Unix primitive; this package targets Linux/macOS.
+    """
+    deadline = time.monotonic() + _PROMOTE_LOCK_TIMEOUT_SECONDS
+    retryable = {errno.EAGAIN, errno.EACCES, getattr(errno, "EWOULDBLOCK", errno.EAGAIN)}
+    fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return lock_path, fd
+            except OSError as exc:
+                if exc.errno not in retryable:
+                    raise
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(
+                        f"timed out after {_PROMOTE_LOCK_TIMEOUT_SECONDS}s "
+                        f"waiting for the promotion lock {lock_path.name}"
+                    ) from None
+                time.sleep(_PROMOTE_LOCK_RETRY_SECONDS)
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def _release_promote_lock(handle: tuple[Path, int]) -> None:
+    """Unlock and close the handle; the lock file itself is retained."""
+    _lock_path, fd = handle
+    try:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
 
 
 def _metadata_mapping(metadata: Any) -> dict[str, Any]:
@@ -119,7 +199,7 @@ def convert(
     if not destination.parent.is_dir():
         raise FileNotFoundError(f"Output directory does not exist: {destination.parent}")
 
-    temporary = destination.with_name(f".{destination.name}.{os.getpid()}.partial")
+    temporary = _staged_sibling(destination, ".partial")
     # ABF pairs a report JSON beside the main file. The pipeline hands the
     # writer the *final* sidecar path so the report ``sidecar`` field and the
     # ABF header comment name the file that sits beside the final ABF, not the
@@ -130,8 +210,8 @@ def convert(
     sidecar_injected = False
     if canonical == "abf":
         sidecar_final = Path(str(destination) + ".json")
-    if temporary.exists():
-        temporary.unlink()
+    if sidecar_final is not None and sidecar_final.exists() and not overwrite:
+        raise FileExistsError(f"Sidecar exists (use overwrite=True): {sidecar_final}")
 
     def _rollback_sidecar() -> None:
         if sidecar_injected and sidecar_final is not None and not destination.exists():
@@ -142,16 +222,47 @@ def convert(
 
     spectra_written = 0
     chromatograms_written = 0
+    promote_lock = _promote_lock_path(destination)
+    lock_handle: tuple[Path, int] | None = None
+
+    def _recheck_targets_locked() -> None:
+        if destination.exists() and not overwrite:
+            raise FileExistsError(
+                f"Output exists (use overwrite=True): {destination}"
+            )
+        if (
+            sidecar_final is not None
+            and sidecar_final.exists()
+            and not overwrite
+        ):
+            raise FileExistsError(
+                f"Sidecar exists (use overwrite=True): {sidecar_final}"
+            )
+
     try:
         with open_raw(source, **dict(reader_options or {})) as reader:
             writer = _load_writer(module_name, function_name)
             if canonical == "abf":
+                # Materialize channels without holding the lock; only the sidecar
+                # + main pair commit needs mutual exclusion.
                 chromatograms = list(reader.iter_chromatograms())
                 if not chromatograms:
                     chromatograms = list(_tic_from_spectra(reader.iter_spectra()))
                 if not chromatograms:
                     raise FormatError("No chromatograms or spectra available for ABF export")
+                # The sidecar is committed inside the writer, so the lock is
+                # held across the ABF pair write: otherwise a concurrent peer
+                # could commit its sidecar ahead of this run's main file.
+                lock_handle = _acquire_promote_lock(promote_lock)
+                _recheck_targets_locked()
                 abf_options = dict(options)
+                abf_options["overwrite"] = overwrite
+                run_source = getattr(reader.metadata, "source", None)
+                abf_options["run_source"] = str(run_source) if run_source is not None else None
+                # Anchor the pair lock to the stable final target: the staged
+                # partial name carries a random suffix and must not leave a
+                # per-run lock sibling behind.
+                abf_options["lock_target"] = destination
                 if sidecar_final is not None and "sidecar" not in abf_options:
                     abf_options["sidecar"] = sidecar_final
                     sidecar_injected = True
@@ -178,6 +289,13 @@ def convert(
                 writer(counted(), temporary, **common)
                 if spectra_written == 0:
                     raise FormatError("Acquisition contains no mass spectra")
+                # Serialize the check-then-promote decision across threads and
+                # processes. The entry gate alone is check-then-act: concurrent
+                # creators can both pass it, so the destination is re-tested
+                # under the same-directory mutex before the staged file is
+                # committed. Staging stays unlocked so peers stage in parallel.
+                lock_handle = _acquire_promote_lock(promote_lock)
+                _recheck_targets_locked()
         if not temporary.exists():
             _rollback_sidecar()
             raise FormatError(
@@ -203,6 +321,9 @@ def convert(
             pass
         _rollback_sidecar()
         raise
+    finally:
+        if lock_handle is not None:
+            _release_promote_lock(lock_handle)
     return ConversionResult(
         input_path=source,
         output_path=destination,

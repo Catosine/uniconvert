@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "audit": "Atomic output staging + fcntl.flock lock contract independent red-team (D4)",
+  "generated_at": "2026-12-17T21:10:31+08:00",
+  "environment": {
+    "platform": "Linux-6.6.95.bck.4-rc6-amd64-x86_64-with-glibc2.35",
+    "system": "Linux",
+    "machine": "x86_64",
+    "python": "3.12.11",
+    "live_probes_executed": true,
+    "boundary": "Darwin entries are POSIX/static guards only; no macOS runner execution on this host. fcntl.flock is a POSIX Unix primitive; Windows is out of contract scope."
+  },
+  "scope": {
+    "repository_under_test": "uniconvert-public",
+    "subject": [
+      "agilent_raw.convert staged-sibling promotion, rollback and same-target serialization",
+      "convert promote lock and ABF pair lock: non-blocking exclusive fcntl.flock, monotonic deadline, retained stable sibling, kernel release on crash",
+      "orphan classification: released .lock siblings allowed; .partial payload and .partial.json sidecar residue still flagged"
+    ],
+    "constraints_respected": [
+      "src/agilent_raw/convert.py not modified by this partition",
+      "src/agilent_raw/writers/abf.py not modified by this partition",
+      "owner-owned test files, CI, OKR and runbooks not modified",
+      "no xfail, no deleted failing case; failing assertions kept ordinary while implementation pending",
+      "no commit, no remote interaction"
+    ]
+  },
+  "counts": {
+    "redteam_tests_collected": 43,
+    "redteam_passed": 43,
+    "redteam_failed": 0,
+    "redteam_errors": 0,
+    "redteam_skipped": 0,
+    "combined_runs": [
+      {
+        "suite": "redteam + owner concurrency + darwin static + convert error contract",
+        "passed": 113,
+        "failed": 0
+      },
+      {
+        "suite": "notebook acceptance (local orange fixture)",
+        "passed": 9,
+        "failed": 0
+      },
+      {
+        "suite": "docs license guard + ci security redteam",
+        "passed": 52,
+        "failed": 0
+      }
+    ]
+  },
+  "contracts_pinned": [
+    "release helper takes a single (path, fd) handle; convert/writer finally does not pass a token or second argument",
+    "both locks use fcntl.flock LOCK_EX | LOCK_NB; no O_EXCL mixed state; no LOCK_SH",
+    "retry limited to EAGAIN/EACCES; EBADF/EINVAL propagate on the first call",
+    "deadline from time.monotonic(); lock path has no time.time(, time.time_ns(, datetime.now or fromtimestamp",
+    "acquire/release never unlink the stable lock sibling; no owner token and no stale stealing",
+    "holder crash releases the flock via the kernel; reacquire succeeds after os._exit(3) child",
+    "threads and processes exclude concurrent holders (peak active = 1) and serialize on the same path",
+    "ABF order: promote held before pair; both released on success and on writer failure",
+    "orphan glob still scans *.partial*; exemption is limited to the .lock suffix"
+  ],
+  "rejected_schemes_regressed": [
+    "stale-steal + owner token + wall-clock payload: precise interleaving A reads stale -> old owner releases -> C takes lock -> A unlinks C is covered by test_released_old_holder_cannot_delete_new_holder_lock",
+    "monotonic/st_mtime age mixing and wall-clock staleness scan are forbidden by test_lock_deadline_uses_monotonic_no_wall_clock and the Darwin static guard"
+  ],
+  "open_items": [],
+  "artifacts": [
+    "tests/test_atomic_output_redteam.py",
+    "docs/ATOMIC_OUTPUT_REDTEAM.md"
+  ]
+}
