@@ -1,7 +1,7 @@
 # macOS packaging for UniConvert
 
 This directory holds the macOS PyInstaller configuration and build helpers
-for the UniConvert desktop app. Scope owned by this workstream:
+for the UniConvert desktop app. Files covered here:
 
 - `packaging/UniConvert.spec`
 - `packaging/macos/**`
@@ -47,7 +47,9 @@ The script:
 1. Refuses to run on non-macOS, and refuses non-arm64 hosts for v1.
 2. Reuses (or creates) a repository-local `.venv`, installs `.[ui]` and
    `pyinstaller>=6.0,<7`. The macOS build is GUI-only: there is no
-   core-only or CLI fallback bundle.
+   core-only or CLI fallback bundle. Set `UC_FRESH_VENV=1` to delete an
+   existing `.venv` and rebuild it from scratch; use this for validation
+   builds so stale transitive wheels cannot leak into the bundle.
 3. Pre-flight gate: before freezing, it imports `uniconvert.ui.app` and
    `PySide6`. Either check fails the build with an explicit error instead
    of producing a broken bundle that appears to build cleanly.
@@ -114,7 +116,10 @@ Explicitly **not** bundled:
 
 - Qt WebEngine / WebChannel or any web runtime (the UI is Qt Widgets).
 - Validation and notebook toolchain: `pymzml`, `pyteomics`, `pyabf`,
-  `psims`, `lxml`, `matplotlib`, Jupyter/nbconvert, pytest.
+  `psims`, `matplotlib`, Jupyter/nbconvert, pytest.
+- `lxml` is **not** excluded: the optional rainbow backend depends on it, so it
+  stays collectible; it is not pulled in by the core path. This matches the
+  `excludes` list in `../UniConvert.spec`.
 - Reference software, vendor DLLs/SDKs/executables or proprietary binary
   blobs.
 - Sample fixtures (`.D` acquisitions), converted outputs, local logs,
@@ -188,7 +193,7 @@ ad-hoc re-signing in place. Such a bundle:
 
 The `.app`, `.dmg` (and any `.pkg`) can each be notarized separately.
 Certificate, Team ID, app-specific password, and notarization status are not
-provisioned in this workstream.
+provisioned in this packaging setup.
 
 ## Files
 

@@ -12,6 +12,30 @@ Alpha; APIs and format coverage may change between commits.
   and troubleshooting guides; internal planning and point-in-time evidence
   remain outside the public source tree.
 
+## [0.2.0rc1] - 2026-12-18
+
+Release candidate 1; the corresponding Git tag is `v0.2.0-rc.1`.
+
+### Added
+
+- Redesigned the native Qt desktop interface as a batch studio with a primary
+  task queue, pending-input staging, multi-format chips, contextual details,
+  batch actions, and diagnostic feedback.
+- Added sample-by-format batch expansion, per-format output directories,
+  deterministic same-stem naming, conflict preflight, partial-batch status,
+  batch cancellation, failed-item retry, and result location.
+- Extended redacted feedback archives with batch summaries and UI state.
+- Added UI, multi-format integration, accessibility-contrast, feedback-safety,
+  and packaging regression coverage.
+
+### Changed
+
+- Standardized public documentation and repository working text in English and
+  removed internal acceptance and process material.
+- Updated Linux, macOS, and Windows packaging checks and developer runbooks.
+- Preserved independent reader/writer instances for each subtask; this release
+  does not claim a same-machine performance advantage over MSConvert.
+
 ## [0.1.0] - 2026-12-18
 
 Initial Alpha engineering snapshot.

@@ -80,7 +80,7 @@ _INSTRUMENT_MODEL = ("MS:1000031", "instrument model")
 
 _SOFTWARE_ID = "uniconvert"
 _INSTRUMENT_CONFIG_ID = "IC1"
-_SOFTWARE_VERSION = "0.1.0"
+_SOFTWARE_VERSION = "0.2.0rc1"
 
 # UO:0000010 = second; UO:0000031 = minute (do not swap these).
 _UNIT_SECOND = ("UO:0000010", "second")

@@ -97,8 +97,11 @@ With the `ui` extra installed, launch the local desktop window:
 uniconvert-ui            # or: python -m uniconvert.ui.app
 ```
 
-The interface queues acquisitions, collects format and output options, shows
-progress and results, and exports a local diagnostic feedback ZIP. Conversion
+Samples are staged in a pending list; on start they expand into independent
+subtasks for each selected output format (multi-select), with per-format
+`by_format` output directories, conflict precheck, and batch status
+(including a `partial` result when some subtasks fail). The interface shows
+progress and results and exports a local diagnostic feedback ZIP. Conversion
 runs on the machine; no sample or output is uploaded. The operation flow,
 settings, log and feedback contents, and redaction limits are documented in
 [docs/UI.md](docs/UI.md).
@@ -158,6 +161,11 @@ For an authorized local fixture setup:
 python scripts/fetch_rainbow_fixtures.py --fixtures amber orange copper gold
 PYTHONPATH=src python -m pytest tests/ -q
 ```
+
+`scripts/fetch_rainbow_fixtures.py` is a contributor/CI helper. It is carried
+in the sdist source archive but is not packaged into the wheel and is not
+exposed as a console command; run it from a source checkout or an unpacked
+sdist, not from an installed package.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, data-safety
 rules, and the real-sample environment variables.

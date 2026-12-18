@@ -15,7 +15,7 @@ or backend works.
   downloads. The scripts under `packaging/` build locally on the matching
   operating system; PyInstaller is not a cross-compiler.
 - The desktop GUI entry (`uniconvert.ui.app`) and the `ui` extra are provided
-  by the UI workstream. If the UI is missing, the launch/build scripts fail
+  by the desktop interface package. If the UI is missing, the launch/build scripts fail
   loudly with a `pip install '.[ui]'` repair hint; they do **not** silently
   start the CLI. The command line is available only through the explicit
   `--cli` / `-Cli` flag.
@@ -46,7 +46,7 @@ uniconvert formats       # explicit CLI entry
 # or: python -m uniconvert
 ```
 
-macOS `.app` / `.dmg` packaging is handled by the macOS packaging workstream,
+macOS `.app` / `.dmg` packaging is handled by the macOS packaging tooling,
 not by the scripts in this directory.
 
 ### Linux
@@ -88,7 +88,7 @@ provisional until verified on Windows.
 
 | Platform | Frozen artifact | Build helper | Must build on |
 | --- | --- | --- | --- |
-| macOS | `.app`, then `.dmg` (macOS workstream) | macOS spec/tooling, outside this directory | macOS |
+| macOS | `.app`, then `.dmg` (macOS packaging) | macOS spec/tooling, outside this directory | macOS |
 | Windows | `.exe` (onedir or onefile), optional Inno Setup installer | `packaging/windows/build.ps1`, `packaging/windows/installer.iss` | Windows |
 | Linux | onedir bundle, optional `.AppImage` | `packaging/linux/build_pyinstaller.sh`, `packaging/linux/build_appimage.sh` | Linux |
 
@@ -99,7 +99,7 @@ Notes:
 - Unsigned packages trigger platform gatekeeping: macOS Gatekeeper
   (unidentified developer) and Windows SmartScreen. Authenticode / Developer ID
   signing and macOS notarization are required before public distribution and
-  are not provisioned in this workstream.
+  are not provisioned in this packaging setup.
 - The frozen bundle keeps `LICENSE` and `NOTICE.md` next to the executable.
   Real `.D` acquisitions, converted outputs, and local logs are never bundled.
 
@@ -116,7 +116,7 @@ Status legend: ✅ verified in this environment · ⚠ partial / entry-dependent
 | Windows amd64 | ⬜ pending | ⬜ pending | ⬜ pending | 🚫 none built here | ⬜ pending |
 
 Evidence behind the Linux row: Linux x86_64, Python 3.12.11; `import
-uniconvert` (0.1.0), `python -m uniconvert --help`, `python -m uniconvert
+uniconvert` (0.2.0rc1), `python -m uniconvert --help`, `python -m uniconvert
 formats`, an offscreen Qt run of the real main window
 (`QT_QPA_PLATFORM=offscreen`, instantiate `MainWindow`, `uniconvert.ui.app
 --smoke-seconds 0`, exit 0), backend imports (`openaraw 2.0.0`,
@@ -155,8 +155,8 @@ Additional constraints:
 ## Compatibility boundaries
 
 - The repository contract names Linux and macOS; Windows behavior depends on
-  the cross-platform lock owned by another workstream. Do not describe Windows
-  as supported until that lock lands and Windows is tested.
+  cross-platform compatibility that is not yet in place. Do not describe Windows
+  as supported until that compatibility is resolved and Windows is tested.
 - Do not claim Rainbow, OpenARaw, or LZF are cross-platform: their availability
   follows the wheel/arch matrix above.
 - No Agilent vendor DLL, SDK, executable, or proprietary binary blob is

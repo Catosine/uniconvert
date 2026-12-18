@@ -1,4 +1,4 @@
-# UniConvert interface contract v0.1
+# UniConvert interface contract v0.2.0-rc.1
 
 UniConvert supports Python 3.10+. Linux and macOS are the validated target
 platforms; the conversion and desktop code also provide a Windows path, but
@@ -32,9 +32,24 @@ Readers implement the context-manager and iterator protocols:
 - `close() -> None`
 
 `uniconvert.open_raw(path, **options)` detects a supported `.D` layout or raw
-file. `uniconvert.convert(...)` streams reader output through the selected writer
-and returns `ConversionResult`. Readers and writers must not silently replace an
-unsupported or corrupt acquisition with an empty result.
+file and returns a context-manager reader.
+
+`uniconvert.convert(input_path, output_path, output_format=None, *,
+reader_options=None, writer_options=None, progress=None, should_cancel=None)`
+streams reader output through the selected writer and returns `ConversionResult`:
+
+- `reader_options` / `writer_options` are per-call option dictionaries passed
+  through to the reader and writer.
+- `progress(current)` is an optional callback receiving the number of spectra
+  or channels written so far.
+- `should_cancel` is an optional zero-argument predicate polled at spectrum
+  boundaries, before/after ABF materialization, and before the final
+  promotion. When it returns true the pipeline raises
+  `OperationCancelledError` and rolls back the staged partial and any committed
+  sidecar.
+
+Readers and writers must not silently replace an unsupported or corrupt
+acquisition with an empty result.
 
 ## Writer API
 
@@ -58,6 +73,9 @@ Public errors derive from `uniconvert.UniConvertError`:
 - `FormatError`: truncation, inconsistent arrays, invalid grids, or empty output
 - `DependencyError`: an optional backend or codec is unavailable; also an
   `ImportError`
+- `OperationCancelledError`: cooperative cancellation requested through the
+  `should_cancel` predicate; the staged partial output and any committed
+  sidecar are rolled back
 
 Callers may catch `UniConvertError` for the complete public failure family.
 

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AppStream upstream metadata source for the Linux AppImage.
+
+  Copied into the AppDir at usr/share/metainfo/ by build_appimage.sh. This is
+  a text source file; no generated cache or compiled metadata is committed.
+-->
+<component type="desktop-application">
+  <id>com.uniconvert.app</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>UniConvert</name>
+  <summary>Read and convert Agilent/MassHunter and ChemStation raw acquisitions</summary>
+
+  <description>
+    <p>
+      UniConvert reads chromatography and mass spectrometry acquisitions from
+      Agilent MassHunter and ChemStation data directories and converts them to
+      open formats including mzML, MS1/MS2 peak tables, MGF and MSP peak
+      lists, CSV, and ABF chromatogram channels.
+    </p>
+    <p>
+      The desktop interface runs locally; converted data stays on the source
+      machine. Optional vendor backends are installed separately as extras.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">uniconvert.desktop</launchable>
+
+  <categories>
+    <category>Science</category>
+  </categories>
+
+  <keywords>
+    <keyword>mass spectrometry</keyword>
+    <keyword>chromatography</keyword>
+    <keyword>mzML</keyword>
+    <keyword>Agilent</keyword>
+  </keywords>
+</component>

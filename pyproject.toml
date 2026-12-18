@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "uniconvert"
 # Keep this in sync with ``src/uniconvert/__init__.py`` ``__version__``.
-version = "0.1.0"
+version = "0.2.0rc1"
 description = "Read and convert Agilent/MassHunter and ChemStation raw acquisitions (mzML, text peak lists, ABF)."
 readme = "README.md"
 license = "MIT"

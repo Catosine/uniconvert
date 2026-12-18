@@ -1,12 +1,13 @@
 # Cross-platform CI for uniconvert.
 #
 # Routine jobs (push / pull_request) build and test the dependency-light paths:
-# editable install, pytest, wheel/sdist build, an isolated wheel install
-# smoke, and a CLI smoke. Real pinned public fixtures are exercised by the
-# `real-fixtures` workflow; this job never needs stored credentials.
+# editable install with the ui extra, pytest, wheel/sdist build, an isolated
+# wheel install smoke, and a CLI smoke. Real pinned public fixtures are
+# exercised by the `real-fixtures` workflow; this job never needs stored
+# credentials.
 #
 # Matrix mirrors the supported platforms in INTERFACE_CONTRACT.md:
-# Linux + macOS, Python 3.10 / 3.12 / 3.13.
+# Linux + macOS, Python 3.10 / 3.11 / 3.12 / 3.13.
 
 name: CI
 
@@ -36,6 +37,7 @@ jobs:
           - macos-latest
         python-version:
           - "3.10"
+          - "3.11"
           - "3.12"
           - "3.13"
     steps:
@@ -53,8 +55,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install pytest build
 
-      - name: Install package (editable)
-        run: python -m pip install -e .
+      - name: Install package (editable, with ui extra)
+        # The Qt test modules import PySide6 at module top level, so the ui
+        # extra must be installed here; otherwise those modules fail at
+        # collection time instead of running under pytest.
+        run: python -m pip install -e ".[ui]"
 
       - name: Run pytest
         run: python -m pytest tests -q

@@ -12,7 +12,10 @@
 # A missing GUI entry is a hard failure in GUI mode, not a silent CLI fallback.
 # The CLI bundle is produced only with the explicit --cli flag.
 #
-# Output: dist/linux/UniConvert/ (onedir) or dist/linux/UniConvert (onefile).
+# Outputs are mode-separated so the two bundles never overwrite each other:
+#   GUI: dist/linux/gui/UniConvert/   build/linux/gui/
+#   CLI: dist/linux/cli/UniConvert/   build/linux/cli/
+# (onefile: the same dist directory holds the `UniConvert` executable.)
 #
 # Honesty note: no Linux frozen bundle has been launched or verified in the
 # environment that authored this script. Smoke-test the result on a Linux
@@ -25,8 +28,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 VENV="$ROOT/.venv"
 PY="$VENV/bin/python"
-DIST_DIR="$ROOT/dist/linux"
-BUILD_DIR="$ROOT/build/linux"
 
 ONEFILE=0
 CLI_ONLY=0
@@ -37,6 +38,16 @@ while [ $# -gt 0 ]; do
         *) echo "error: unknown option: $1" >&2; exit 2 ;;
     esac
 done
+
+# Mode-specific output directories keep the GUI and CLI bundles from
+# overwriting each other (they share the executable name `UniConvert`).
+if [ "$CLI_ONLY" -eq 1 ]; then
+    MODE=cli
+else
+    MODE=gui
+fi
+DIST_DIR="$ROOT/dist/linux/$MODE"
+BUILD_DIR="$ROOT/build/linux/$MODE"
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -89,7 +100,20 @@ HIDDEN_IMPORTS=(
     uniconvert.writers.abf
 )
 if [ "$BUILD_GUI" -eq 1 ]; then
-    HIDDEN_IMPORTS+=(uniconvert.ui.app)
+    # UI modules mirror packaging/UniConvert.spec UI_MODULES and the Windows
+    # build.ps1 hidden list. Siblings are imported from inside MainWindow
+    # methods (function-level imports), so list them explicitly instead of
+    # relying on PyInstaller's bytecode scan.
+    HIDDEN_IMPORTS+=(
+        uniconvert.ui.app
+        uniconvert.ui.theme
+        uniconvert.ui.main_window
+        uniconvert.ui.widgets
+        uniconvert.ui.tasks
+        uniconvert.ui.worker
+        uniconvert.ui.feedback
+        uniconvert.ui.feedback_dialog
+    )
 fi
 
 # Collect optional backend extensions only when installed, so a missing
@@ -110,8 +134,8 @@ PYI_ARGS=(
     --distpath "$DIST_DIR"
     --workpath "$BUILD_DIR"
     --specpath "$SCRIPT_DIR"
-    --add-data "LICENSE:."
-    --add-data "NOTICE.md:."
+    --add-data "$ROOT/LICENSE:."
+    --add-data "$ROOT/NOTICE.md:."
 )
 for module in "${HIDDEN_IMPORTS[@]}"; do
     PYI_ARGS+=(--hidden-import "$module")

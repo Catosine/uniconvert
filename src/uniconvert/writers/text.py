@@ -105,7 +105,7 @@ __all__ = ["write_ms1", "write_ms2", "write_mgf", "write_msp", "write_csv"]
 # --------------------------------------------------------------------------- #
 
 _EXTRACTOR = "uniconvert"
-_EXTRACTOR_VERSION = "0.1.0"
+_EXTRACTOR_VERSION = "0.2.0rc1"
 
 # m/z keeps six decimals; intensity uses general format with enough digits to
 # round-trip typical detector counts without fixed-width exponent noise.

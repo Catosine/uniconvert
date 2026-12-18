@@ -1,9 +1,9 @@
 """GUI launcher used as the PyInstaller entry point on macOS.
 
-The desktop entry lives in ``uniconvert.ui.app:main`` and is added by the UI
-workstream. This thin wrapper delegates to that entry and, when the UI
-package is not installed yet, reports a clear message instead of letting
-PyInstaller raise a bare traceback in a windowed process.
+The desktop entry lives in ``uniconvert.ui.app:main``. This thin wrapper
+delegates to that entry and, when the UI package is not installed yet,
+reports a clear message instead of letting PyInstaller raise a bare
+traceback in a windowed process.
 
 This file is packaging glue under ``packaging/macos/``; it does not
 implement any decoding, conversion, or UI behaviour of its own.

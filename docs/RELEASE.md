@@ -11,7 +11,7 @@ use the name `uniconvert`.
 - Console script: `uniconvert = uniconvert.cli:main`
 - GUI console script: `uniconvert-ui = uniconvert.ui.app:main` (provided by the `ui` extra)
 - Module entry point: `python -m uniconvert`; GUI entry: `python -m uniconvert.ui.app`
-- Version: `0.1.0` (Alpha)
+- Version: `0.2.0rc1` (release candidate 1; Git tag `v0.2.0-rc.1` after platform acceptance)
 - Python: 3.10 or newer
 - Core runtime dependency: `numpy>=1.26,<3`, `filelock>=3.16,<5`
 - Supported platform targets: Linux and macOS
@@ -39,8 +39,10 @@ sdist include both `LICENSE` and `NOTICE.md`.
 ## Distribution contents and data boundary
 
 The wheel contains the `uniconvert` package and its distribution metadata. The
-sdist additionally contains documentation, the quickstart notebook, tests, and
-fixture provenance notes. The `notebook` extra ships
+sdist additionally contains documentation, the quickstart notebook, tests,
+fixture provenance notes, and the developer helper scripts under `scripts/`
+and `tools/`; those helper scripts are not packaged into the wheel and are not
+exposed as console commands. The `notebook` extra ships
 `notebooks/quickstart.ipynb`; it executes against built-in synthetic samples by
 default.
 

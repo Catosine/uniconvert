@@ -119,7 +119,7 @@ def test_write_ms1_exact_text_and_count() -> None:
     assert text_out == (
         "H CreationDate unknown\n"
         "H Extractor uniconvert\n"
-        "H ExtractorVersion 0.1.0\n"
+        "H ExtractorVersion 0.2.0rc1\n"
         "H ExtractorOptions ms1 text export\n"
         "S 1 1\n"
         "I ScanId scan-1\n"
@@ -192,7 +192,7 @@ def test_write_ms2_exact_text_and_count() -> None:
     assert text_out == (
         "H CreationDate unknown\n"
         "H Extractor uniconvert\n"
-        "H ExtractorVersion 0.1.0\n"
+        "H ExtractorVersion 0.2.0rc1\n"
         "H ExtractorOptions ms2 text export\n"
         "S 2 2 534.040000\n"
         "I ScanId scan-2\n"

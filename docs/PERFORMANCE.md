@@ -6,6 +6,11 @@ UniConvert and MSConvert (ProteoWizard `msconvert`) implemented by
 protocol; whether a conclusion holds depends on whether the samples, hardware,
 and environment match this protocol.
 
+`tools/compare_performance.py` is a developer benchmark tool under `tools/`.
+It is carried in the sdist source archive but is not packaged into the wheel and
+not exposed as a console command; run it from a source checkout or an unpacked
+sdist (the examples below set `PYTHONPATH=src`), not from an installed package.
+
 ## Goals
 
 - Compare the two tools on the **same machine, same batch of input samples,

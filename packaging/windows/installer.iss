@@ -11,13 +11,13 @@
 ;   * The installer is unsigned on purpose. On an unsigned package, Windows
 ;     SmartScreen may show a first-run warning. Authenticode code signing must
 ;     be added before public distribution; that certificate is not provisioned
-;     in this workstream.
+;     in this packaging setup.
 ;   * No installer has been built or verified in the Linux environment that
 ;     authored this file. Verify the compiled setup on a clean Windows machine
 ;     before releasing it.
 
 #define AppName "UniConvert"
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0rc1"
 #define AppPublisher "UniConvert contributors"
 
 [Setup]
@@ -39,6 +39,10 @@ AppURL=
 UninstallDisplayIcon={app}\UniConvert.exe
 
 [Files]
+; This entry wraps the default onedir bundle only. Build ``build.ps1``
+; without ``-OneFile``: a onefile build produces
+; ``dist\windows\UniConvert.exe`` instead of this directory, and compiling
+; this script against that layout fails with a missing-source error.
 Source: "..\..\dist\windows\UniConvert\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\NOTICE.md"; DestDir: "{app}"; Flags: ignoreversion

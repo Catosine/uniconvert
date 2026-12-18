@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """PyInstaller spec for the UniConvert macOS desktop app.
 
-Scope (this workstream): ``packaging/UniConvert.spec`` and
-``packaging/macos/**`` only. Windows/Linux packaging is owned by other
-workstreams; ``pyproject.toml`` is not modified here.
+Scope: ``packaging/UniConvert.spec`` and ``packaging/macos/**``.
+Windows and Linux use their respective packaging scripts.
 
 Build facts, kept conservative on purpose:
 

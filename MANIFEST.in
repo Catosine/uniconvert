@@ -16,6 +16,14 @@ recursive-include notebooks *.ipynb
 recursive-include tests *.py
 include tests/fixtures/README.md
 
+# --- Checkout-only developer scripts referenced by the docs ------------------
+# README.md / CONTRIBUTING.md / docs/PERFORMANCE.md point at these helper
+# scripts. They ship in the sdist so the pointers resolve from a source
+# checkout; the wheel only packages the Python package under src/ and does
+# not carry them.
+include scripts/fetch_rainbow_fixtures.py
+include tools/compare_performance.py
+
 # --- Excluded trees ----------------------------------------------------------
 # Local research clones, downloaded acquisitions, generated verification
 # outputs, run logs and caches do not enter a built distribution.

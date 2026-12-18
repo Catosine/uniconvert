@@ -14,17 +14,39 @@ from __future__ import annotations
 import sys
 
 
+def _report_unavailable(exc: ImportError) -> None:
+    """Surface the repair hint visibly.
+
+    A ``--windowed`` PyInstaller bundle attaches no console, so writing the
+    repair message to stderr alone leaves a double-clicked process silently
+    closing. Show a modal message box when Qt is available; fall back to
+    stderr if Qt is missing or cannot be initialized.
+    """
+    message = (
+        "UniConvert desktop GUI is not available in this installation.\n\n"
+        "Install the UI components: pip install '.[ui]'\n"
+        "The CLI can be used explicitly: `uniconvert` or `python -m uniconvert`.\n\n"
+        f"Detail: {exc}"
+    )
+    try:
+        from PySide6.QtWidgets import QApplication, QMessageBox
+
+        app = QApplication.instance()
+        if app is None:
+            app = QApplication(sys.argv)
+        QMessageBox.critical(None, "UniConvert", message)
+    except Exception:
+        # PySide6 missing, or Qt could not initialize (e.g. no platform
+        # plugin): last-resort stderr copy. A windowed bundle has no console,
+        # but this still preserves the hint for any attached terminal.
+        print(message, file=sys.stderr)
+
+
 def main() -> int:
     try:
         from uniconvert.ui.app import main as gui_main
     except ImportError as exc:
-        print(
-            "UniConvert desktop GUI is not available in this installation.\n"
-            "Install the UI components: pip install '.[ui]'\n"
-            "The CLI can be used explicitly: `uniconvert` or `python -m uniconvert`.\n"
-            f"(detail: {exc})",
-            file=sys.stderr,
-        )
+        _report_unavailable(exc)
         return 2
     return gui_main()
 

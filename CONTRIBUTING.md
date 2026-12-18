@@ -41,8 +41,17 @@ Qt binding; the Qt frontend (`main_window.py`, `widgets.py`,
 ```bash
 python -m pip install -e ".[dev,ui]"
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m pytest \
-  tests/test_ui_tasks.py tests/test_ui_widgets.py \
-  tests/test_ui_main_window.py tests/test_ui_feedback.py -q
+  tests/test_ui_tasks.py tests/test_ui_multiformat_tasks.py \
+  tests/test_ui_widgets.py tests/test_ui_v2_batch_studio.py \
+  tests/test_ui_main_window.py tests/test_ui_feedback.py \
+  tests/test_ui_feedback_v2.py tests/test_ui_conversion_integration.py \
+  tests/test_ui_multiformat_integration.py tests/test_ui_theme_contrast.py -q
+```
+
+To run the whole suite instead of the UI subset:
+
+```bash
+PYTHONPATH=src python -m pytest tests/ -q
 ```
 
 Headless launch check:
@@ -70,6 +79,10 @@ regression fixtures only when authorized:
 python scripts/fetch_rainbow_fixtures.py --fixtures amber orange copper gold
 PYTHONPATH=src python -m pytest tests/ -q
 ```
+
+The fetcher is a helper under `scripts/`, carried in the sdist source archive
+but not packaged into the wheel and not exposed as a console command. Run it
+from a source checkout or an unpacked sdist.
 
 An external corpus can be configured without copying data into the repository:
 

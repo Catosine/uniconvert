@@ -14,12 +14,14 @@ configuration and glue only; no decoding or conversion logic lives here.
   Windows is an experimental path pending an explicit scope decision. See
   [`docs/PLATFORMS.md`](../../docs/PLATFORMS.md).
 - The desktop GUI entry (`uniconvert.ui.app`) and the `ui` extra are provided
-  by the UI workstream. If the UI is missing, the scripts fail loudly with a
+  by the desktop interface package. If the UI is missing, the scripts fail loudly with a
   `pip install '.[ui]'` repair hint; they do **not** silently launch the CLI.
   The CLI is available only via the explicit `-Cli` switch.
 - Optional MassHunter backends (`openaraw`, `rainbow-api`, `python-lzf`) are
   platform-limited; wheel availability is not proof of a verified runtime. The
-  matrix is in `docs/PLATFORMS.md`.
+  matrix is in `docs/PLATFORMS.md`. To freeze a backend-enabled bundle, install
+  the extras into the build venv before running `build.ps1` (see
+  [Optional backends](#optional-backends)).
 
 ## Prerequisites
 
@@ -57,14 +59,49 @@ Output: `dist\windows\UniConvert\` (onedir, default) or
 windowed GUI; a missing GUI entry fails with a repair hint. A console CLI
 bundle is produced only with the explicit `-Cli` switch.
 
+## Optional backends
+
+The core/GUI build ships NumPy, `filelock`, and PySide6 Essentials only. The
+build script collects an optional backend into the frozen bundle only when it
+is already installed in the build venv; a missing backend stays a clean
+`DependencyError` at runtime instead of a frozen-package import failure.
+
+Install the extras into `.venv` before freezing, on the Windows host:
+
+```powershell
+# OpenARaw MassHunter acceleration backend.
+.\.venv\Scripts\python.exe -m pip install "openaraw>=2.0"
+
+# rainbow-api: gated to Python 3.11+ by its environment marker.
+.\.venv\Scripts\python.exe -m pip install "rainbow-api>=1.10; python_version >= '3.11'"
+
+# python-lzf: sdist-only; compiling it on Windows needs a C toolchain (MSVC
+# Build Tools). Skip it if no compiler is available.
+.\.venv\Scripts\python.exe -m pip install "python-lzf"
+```
+
+Verify each opted-in extension imports inside the venv before freezing:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import openaraw; print('openaraw OK')"
+.\.venv\Scripts\python.exe -c "import rainbow; print('rainbow OK')"
+.\.venv\Scripts\python.exe -c "import lzf; print('lzf OK')"
+```
+
+Platform wheel/compiler limits are recorded in `docs/PLATFORMS.md`.
+
 ## Optional installer (Inno Setup 6)
 
-1. Complete the `build.ps1` step above.
+1. Complete the `build.ps1` step above **with the default onedir layout** (do
+   not pass `-OneFile`). The installer wraps `dist\windows\UniConvert\`; a
+   onefile build produces `dist\windows\UniConvert.exe` instead and has no
+   directory for the installer to package, so compilation fails on a missing
+   source.
 2. Open `installer.iss` in Inno Setup 6 and compile.
 3. The setup package is written to `packaging\windows\output\`.
 
 The installer is unsigned; expect a SmartScreen warning on first run.
-Authenticate signing is required before public distribution and is out of
+Authenticode signing is required before public distribution and is out of
 scope here.
 
 ## Files

@@ -25,7 +25,11 @@
 #                                      # which cannot pass Gatekeeper on
 #                                      # another Mac.
 #   PYTHON=python3.13                  # interpreter used to bootstrap the
-#                                      # build venv.
+#                                      # build venv (environment override); the
+#                                      # internal PY variable below is the venv
+#                                      # python, not this override.
+#   UC_FRESH_VENV=1                   # delete an existing .venv and rebuild it
+#                                      # from scratch; off by default.
 #
 # Output: dist/macos/UniConvert.app
 #
@@ -64,18 +68,24 @@ if [[ "$(uname -m)" != "arm64" ]]; then
 fi
 
 command -v python3 >/dev/null 2>&1 || die "python3 (3.10+) was not found"
-PYTHON_BIN="${PYTHON:-python3}"
+# BOOTSTRAP_PY creates the venv; PY (below) is the resulting venv interpreter.
+# The environment override is PYTHON, kept distinct from the internal PY.
+BOOTSTRAP_PY="${PYTHON:-python3}"
 
 cd "${ROOT}"
 
 # --- 2. Clean, isolated build environment ------------------------------------
 
 # Remove previous freeze outputs so the build is reproducible from a clean
-# state. The venv is reused if it already exists; delete ${VENV} manually to
-# force a fresh interpreter environment.
+# state. The venv is reused if it already exists; set UC_FRESH_VENV=1 to delete
+# it and rebuild the interpreter environment from scratch (recommended for
+# validation builds so stale transitive wheels cannot leak into the bundle).
 rm -rf "${BUILD_DIR}" "${DIST_DIR}"
+if [[ "${UC_FRESH_VENV:-0}" == "1" ]]; then
+  rm -rf "${VENV}"
+fi
 if [[ ! -x "${PY}" ]]; then
-  "${PYTHON_BIN}" -m venv "${VENV}"
+  "${BOOTSTRAP_PY}" -m venv "${VENV}"
 fi
 [[ -x "${PY}" ]] || die "virtual environment python not found at ${PY}"
 

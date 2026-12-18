@@ -51,7 +51,7 @@ def pyproject_text() -> str:
 
 def test_pyproject_declares_core_project_metadata(pyproject_text: str) -> None:
     assert 'name = "uniconvert"' in pyproject_text
-    assert 'version = "0.1.0"' in pyproject_text
+    assert 'version = "0.2.0rc1"' in pyproject_text
     assert 'requires-python = ">=3.10"' in pyproject_text
     # Core dependency: NumPy 1.26+ per the integration contract.
     assert re.search(r"numpy>=1\.26", pyproject_text)
@@ -100,7 +100,7 @@ def extras(pyproject_text: str) -> str:
 
 
 def test_named_extras_are_declared(extras: str) -> None:
-    for extra in ("masshunter", "rainbow", "lzf", "validation", "notebook"):
+    for extra in ("masshunter", "rainbow", "lzf", "validation", "notebook", "ui"):
         assert re.search(rf"^{extra}\s*=\s*\[", extras, re.M), f"missing extra: {extra}"
 
 
@@ -124,6 +124,12 @@ def test_lzf_extra_provides_python_lzf(extras: str) -> None:
     block = re.search(r"^lzf\s*=\s*\[(.*?)\]", extras, re.S | re.M)
     assert block is not None
     assert "python-lzf" in block.group(1)
+
+
+def test_ui_extra_provides_pyside6(extras: str) -> None:
+    block = re.search(r"^ui\s*=\s*\[(.*?)\]", extras, re.S | re.M)
+    assert block is not None
+    assert "PySide6-Essentials" in block.group(1)
 
 
 def test_validation_extra_lists_reference_parsers(extras: str) -> None:
@@ -224,6 +230,111 @@ def test_release_doc_separates_source_code_license_from_fixture_data() -> None:
     assert "no separate" in release.lower() or "not" in release.lower()
     # External corpora stay opt-in through the documented runtime override.
     assert "AGILENT_RAW_SAMPLE_ROOT" in release
+
+
+# --- Linux packaging scripts and assets ---------------------------------------
+
+LINUX_DIR = ROOT / "packaging" / "linux"
+LINUX_BUILD = LINUX_DIR / "build_pyinstaller.sh"
+LINUX_APPIMAGE = LINUX_DIR / "build_appimage.sh"
+MAC_SPEC = ROOT / "packaging" / "UniConvert.spec"
+WIN_PS1 = ROOT / "packaging" / "windows" / "build.ps1"
+
+
+@pytest.fixture(scope="module")
+def linux_build_text() -> str:
+    assert LINUX_BUILD.is_file(), "missing Linux PyInstaller build script"
+    return LINUX_BUILD.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def linux_appimage_text() -> str:
+    assert LINUX_APPIMAGE.is_file(), "missing Linux AppImage build script"
+    return LINUX_APPIMAGE.read_text(encoding="utf-8")
+
+
+def _ui_modules(text: str) -> set[str]:
+    return set(re.findall(r"uniconvert\.ui\.[a-z_]+", text))
+
+
+def test_linux_gui_hidden_imports_match_macos_and_windows(
+    linux_build_text: str,
+) -> None:
+    linux = _ui_modules(linux_build_text)
+    mac = _ui_modules(MAC_SPEC.read_text(encoding="utf-8"))
+    win = _ui_modules(WIN_PS1.read_text(encoding="utf-8"))
+    assert linux == mac == win, "Linux/ macOS/ Windows UI hidden lists must align"
+    expected = {
+        "uniconvert.ui.app",
+        "uniconvert.ui.theme",
+        "uniconvert.ui.main_window",
+        "uniconvert.ui.widgets",
+        "uniconvert.ui.tasks",
+        "uniconvert.ui.worker",
+        "uniconvert.ui.feedback",
+        "uniconvert.ui.feedback_dialog",
+    }
+    assert expected <= linux
+
+
+def test_linux_gui_and_cli_output_dirs_are_separated(linux_build_text: str) -> None:
+    # GUI and CLI share the executable name `UniConvert`, so their dist/build
+    # directories must be mode-specific instead of one shared path.
+    assert "dist/linux/$MODE" in linux_build_text
+    assert "build/linux/$MODE" in linux_build_text
+    assert "MODE=cli" in linux_build_text and "MODE=gui" in linux_build_text
+    assert "dist/linux/UniConvert" not in linux_build_text
+
+
+def test_appimage_consumes_gui_bundle_not_cli(linux_appimage_text: str) -> None:
+    assert 'GUI_BUNDLE="$ROOT/dist/linux/gui/UniConvert"' in linux_appimage_text
+    # The payload copy sources from the GUI bundle variable only.
+    assert 'cp -r "$GUI_BUNDLE/."' in linux_appimage_text
+    assert "dist/linux/cli/UniConvert" not in linux_appimage_text
+
+
+def test_appimage_script_copies_icon_source_and_appstream(
+    linux_appimage_text: str,
+) -> None:
+    assert (LINUX_DIR / "uniconvert.svg").is_file()
+    assert (LINUX_DIR / "uniconvert.appdata.xml").is_file()
+    assert "uniconvert.svg" in linux_appimage_text
+    assert "usr/share/metainfo" in linux_appimage_text
+    assert "uniconvert.appdata.xml" in linux_appimage_text
+
+
+def test_icon_and_appdata_are_well_formed_text_assets() -> None:
+    import xml.etree.ElementTree as ET
+
+    svg = LINUX_DIR / "uniconvert.svg"
+    appdata = LINUX_DIR / "uniconvert.appdata.xml"
+    ET.parse(svg)
+    tree = ET.parse(appdata)
+    assert "<image" not in svg.read_text(encoding="utf-8"), (
+        "SVG source must not embed a raster image"
+    )
+    root = tree.getroot()
+    assert root.tag == "component"
+    for tag in ("id", "name", "summary", "description"):
+        assert root.find(tag) is not None, f"AppStream metadata missing {tag}"
+    assert root.find("id").text == "com.uniconvert.app"
+
+
+def test_no_committed_png_or_binary_blob_in_linux_packaging() -> None:
+    banned = {".png", ".xpm", ".so", ".dll", ".exe", ".bin", ".icns"}
+    offenders = [
+        path
+        for path in LINUX_DIR.rglob("*")
+        if path.is_file() and path.suffix.lower() in banned
+    ]
+    assert not offenders, f"binary icon/blob must not be committed: {offenders}"
+
+
+def test_linux_readme_documents_xcb_cursor_and_optional_extras() -> None:
+    readme = (LINUX_DIR / "README.md").read_text(encoding="utf-8")
+    assert "libxcb-cursor" in readme, "README must document the XCB cursor runtime dep"
+    for extra in ("masshunter", "rainbow", "lzf", "validation"):
+        assert extra in readme, f"README missing optional backend extra: {extra}"
 
 
 def test_no_affirmative_fixture_data_license_claim_in_owned_docs() -> None:

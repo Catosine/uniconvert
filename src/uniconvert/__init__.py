@@ -48,7 +48,7 @@ __all__ = [
     "convert",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0rc1"
 
 
 def convert(*args: Any, **kwargs: Any) -> ConversionResult:

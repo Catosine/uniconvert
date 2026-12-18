@@ -94,6 +94,9 @@ if (-not (Test-Path $VenvPy)) {
         Fail $_.Exception.Message
     }
 }
+if (-not (Test-Path $VenvPy)) {
+    Fail "virtual environment python not found at ``$VenvPy``"
+}
 
 Push-Location $Root
 try {
@@ -138,7 +141,22 @@ try {
         'uniconvert.writers.text',
         'uniconvert.writers.abf'
     )
-    if ($BuildGui) { $HiddenImports += 'uniconvert.ui.app' }
+    # UI siblings are imported lazily/inline (e.g. ``from .tasks import ...``
+    # inside methods); list the full set explicitly so PyInstaller does not
+    # miss a view when the frozen GUI activates. Keep in step with
+    # ``packaging/UniConvert.spec`` ``UI_MODULES`` and ``src/uniconvert/ui/``.
+    if ($BuildGui) {
+        $HiddenImports += @(
+            'uniconvert.ui.app',
+            'uniconvert.ui.theme',
+            'uniconvert.ui.main_window',
+            'uniconvert.ui.widgets',
+            'uniconvert.ui.tasks',
+            'uniconvert.ui.worker',
+            'uniconvert.ui.feedback',
+            'uniconvert.ui.feedback_dialog'
+        )
+    }
 
     # Optional backend extensions are lazy-imported; collect only what this
     # environment actually installed so a missing backend stays a clean

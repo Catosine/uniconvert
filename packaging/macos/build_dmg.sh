@@ -43,7 +43,9 @@ rm -rf "${STAGING}" "${DMG}"
 mkdir -p "${STAGING}"
 
 # Copy the signed/built app and an Applications symlink for drag-install.
-cp -R "${APP}" "${STAGING}/"
+# Use ditto (not cp -R): it preserves framework version symlinks, extended
+# attributes, resource forks and file flags that a PyInstaller bundle relies on.
+ditto "${APP}" "${STAGING}/${APP_NAME}.app"
 ln -s /Applications "${STAGING}/Applications"
 
 hdiutil create \

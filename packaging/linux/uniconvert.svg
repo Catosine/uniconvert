@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  UniConvert application icon (vector source, text-only).
+
+  This SVG is the committed icon source. The AppImage build script may render
+  a 256x256 PNG from it at build time when an SVG converter is available; no
+  PNG binary is committed to the repository. appimagetool requires a PNG (or
+  XPM) as `.DirIcon`; an SVG alone is not accepted as a valid directory icon.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="UniConvert">
+  <rect width="256" height="256" rx="56" fill="#0066D6"/>
+  <!-- baseline -->
+  <path d="M48 176 H208" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity="0.35"/>
+  <!-- chromatogram trace: three peaks -->
+  <path d="M48 176 L72 176 L88 112 L104 176 L124 176 L140 80 L160 176 L180 176 L196 128 L208 176"
+        fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- conversion arrow -->
+  <path d="M172 60 L204 60 L204 92" fill="none" stroke="#FFFFFF" stroke-width="10"
+        stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

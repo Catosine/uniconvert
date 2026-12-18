@@ -11,6 +11,12 @@ dist/
 .venv-smoke/
 .venv-sdist/
 
+# Generated Windows packaging artifacts: the PyInstaller spec written next
+# to build.ps1 (--specpath) and the Inno Setup compiler output directory.
+# Linux/macOS owners may want the same treatment for their generated spec.
+packaging/windows/UniConvert.spec
+packaging/windows/output/
+
 # Local research, downloaded acquisitions, and validation outputs
 .research/
 tests/data/
