@@ -33,19 +33,25 @@ from typing import Any, Iterable, Sequence
 
 try:
     from PySide6.QtCore import (
+        QAbstractListModel,
         QAbstractTableModel,
         QMimeData,
         QModelIndex,
         QPoint,
+        QRect,
+        QSize,
         Qt,
         Signal,
 )
-    from PySide6.QtGui import QColor, QPainter, QPen
+    from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
     from PySide6.QtWidgets import (
         QFrame,
+        QGridLayout,
         QHBoxLayout,
         QLabel,
+        QListView,
         QPushButton,
+        QSizePolicy,
         QStyledItemDelegate,
         QTableView,
         QVBoxLayout,
@@ -66,6 +72,10 @@ __all__ = [
     "StatusBadgeDelegate",
     "ProgressDelegate",
     "TaskTableView",
+    "TaskListModel",
+    "TaskListDelegate",
+    "TaskListView",
+    "FormatPicker",
 ]
 
 # --- Column schema -----------------------------------------------------------
@@ -97,6 +107,11 @@ RoleFraction = Qt.ItemDataRole.UserRole + 1
 RoleIndeterminate = Qt.ItemDataRole.UserRole + 2
 RoleStatus = Qt.ItemDataRole.UserRole + 3
 RoleFullPath = Qt.ItemDataRole.UserRole + 4
+RoleSample = Qt.ItemDataRole.UserRole + 5
+RoleStage = Qt.ItemDataRole.UserRole + 6
+RoleProgressText = Qt.ItemDataRole.UserRole + 7
+RoleFormat = Qt.ItemDataRole.UserRole + 8
+RoleMeta = Qt.ItemDataRole.UserRole + 9
 
 # Human labels for the TaskStatus vocabulary. Color pairs come from
 # :mod:`theme`; the label is always rendered alongside the color (never color
@@ -129,6 +144,20 @@ _TERMINAL_STAGE_COPY: dict[str, str] = {
     "canceled": "已取消",
     "skipped": "已跳过",
 }
+
+# Output format registry mirroring ``cli.FORMATS`` ids; labels follow the
+# design spec. Kept local so the UI package does not import the CLI layer.
+FORMATS: list[tuple[str, str, str]] = [
+    ("mzml", "mzML 谱图", "spectra"),
+    ("ms1", "MS1 峰表", "spectra"),
+    ("ms2", "MS2 峰表", "spectra"),
+    ("mgf", "MGF 峰列表", "spectra"),
+    ("msp", "MSP 谱库", "spectra"),
+    ("csv", "CSV 峰表", "spectra"),
+    ("abf", "ABF1 色谱通道", "chromatogram"),
+]
+FORMAT_IDS: list[str] = [fmt[0] for fmt in FORMATS]
+FORMAT_LABELS: dict[str, str] = {fmt[0]: fmt[1] for fmt in FORMATS}
 
 # Candidate backend field names, tried in order. The contract names are first;
 # aliases absorb small renames on either side of the UI/backend split.
@@ -274,6 +303,50 @@ def _short_error(message: str, limit: int = 80) -> str:
     if len(first_line) <= limit:
         return first_line
     return first_line[: limit - 1] + "…"
+
+
+# --- Shared record presentation helpers (table + list models) ---------------
+
+
+def _record_status(task: Any) -> str:
+    return _normalize_status(_field(task, "status"))
+
+
+def _record_stage_text(task: Any, status: str) -> str:
+    if status in _TERMINAL_STATUSES:
+        return _TERMINAL_STAGE_COPY.get(status, _UNKNOWN_DASH)
+    text = _as_str(_field(task, "stage"))
+    return text or _UNKNOWN_DASH
+
+
+def _record_speed_text(task: Any, status: str) -> str:
+    if status in _TERMINAL_STATUSES:
+        return _UNKNOWN_DASH
+    return _format_speed(_field(task, "speed"))
+
+
+def _record_eta_text(task: Any, status: str) -> str:
+    if status in _TERMINAL_STATUSES:
+        return _UNKNOWN_DASH
+    number = _as_number(_field(task, "eta"))
+    return _ETA_PENDING if number is None else _format_duration(number)
+
+
+def _record_progress_text(task: Any) -> str:
+    current = _as_int(_field(task, "current"))
+    total = _as_int(_field(task, "total"))
+    if total is None or total <= 0:
+        return _PROGRESS_PENDING
+    return f"{current or 0}/{total}"
+
+
+def _record_progress(task: Any) -> tuple[float | None, bool]:
+    current = _as_int(_field(task, "current"))
+    total = _as_int(_field(task, "total"))
+    if total is None or total <= 0:
+        return None, True
+    current = max(0, current or 0)
+    return min(1.0, current / total), False
 
 
 # --- Task table model --------------------------------------------------------
@@ -798,3 +871,361 @@ class DropZone(QFrame):
             painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1),
                                     theme.RADIUS_CARD, theme.RADIUS_CARD)
         painter.end()
+
+
+# --- Task list model / delegate / view ---------------------------------------
+
+
+class TaskListModel(QAbstractListModel):
+    """Read-only snapshot list model for the queue list view.
+
+    Complements :class:`TaskTableModel`; the same defensive record access and
+    terminal-state rules apply. The view paints only visible items, so hundreds
+    of rows stay virtualized.
+
+    Roles:
+        TaskRole: the raw snapshot record (object or ``dict``).
+        DisplayRole: a one-line human summary used as the accessible fallback.
+    """
+
+    TaskRole = Qt.ItemDataRole.UserRole + 10
+
+    def __init__(self, tasks: Iterable[Any] | None = None, parent: QWidget | None = None):
+        super().__init__(parent)
+        self._tasks: list[Any] = []
+        if tasks:
+            self.set_tasks(tasks)
+
+    # -- Snapshot API ---------------------------------------------------------
+
+    def set_tasks(self, tasks: Sequence[Any]) -> None:
+        """Replace the whole list with a fresh snapshot."""
+        self.beginResetModel()
+        self._tasks = list(tasks)
+        self.endResetModel()
+
+    def tasks(self) -> list[Any]:
+        """Return the stored snapshot (shallow copy of the list)."""
+        return list(self._tasks)
+
+    def task_at(self, row: int) -> Any | None:
+        """Return the record at *row*, or ``None`` when out of range."""
+        if 0 <= row < len(self._tasks):
+            return self._tasks[row]
+        return None
+
+    def refresh(self) -> None:
+        """Re-publish the current snapshot; empty model is a no-op."""
+        if not self._tasks:
+            return
+        self.dataChanged.emit(self.index(0), self.index(len(self._tasks) - 1))
+
+    # -- Model protocol --------------------------------------------------------
+
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
+        return 0 if parent.isValid() else len(self._tasks)
+
+    def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
+        if not index.isValid() or not (0 <= index.row() < len(self._tasks)):
+            return None
+        task = self._tasks[index.row()]
+        status = _record_status(task)
+        stalled = bool(_field(task, "stalled", False))
+
+        if role == self.TaskRole:
+            return task
+        if role == RoleStatus:
+            return status
+        if role == RoleSample:
+            return _format_path_display(_field(task, "input"))
+        if role == RoleFullPath:
+            return _as_str(_field(task, "input"))
+        if role == RoleFormat:
+            fmt = _as_str(_field(task, "format"))
+            return FORMAT_LABELS.get(fmt, fmt or _UNKNOWN_DASH)
+        if role == RoleStage:
+            return _record_stage_text(task, status)
+        if role == RoleProgressText:
+            return _record_progress_text(task)
+        if role == RoleMeta:
+            return self._meta_line(task, status)
+        if role in (RoleFraction, RoleIndeterminate):
+            fraction, indeterminate = _record_progress(task)
+            return fraction if role == RoleFraction else indeterminate
+        if role == Qt.ItemDataRole.DisplayRole:
+            return self._summary(task, status, stalled)
+        if role == Qt.ItemDataRole.ForegroundRole:
+            fg, _ = theme.status_colors("skipped" if stalled else status)
+            return QColor(fg)
+        if role == Qt.ItemDataRole.BackgroundRole:
+            _, bg = theme.status_colors("skipped" if stalled else status)
+            return QColor(bg)
+        if role == Qt.ItemDataRole.ToolTipRole:
+            return self._tooltip(task)
+        if role == Qt.ItemDataRole.AccessibleTextRole:
+            return self._accessible(task, status, stalled)
+        return None
+
+    # -- Derived text ----------------------------------------------------------
+
+    def _meta_line(self, task: Any, status: str) -> str:
+        elapsed = _format_duration(_field(task, "elapsed"))
+        speed = _record_speed_text(task, status)
+        eta = _record_eta_text(task, status)
+        parts = [_record_stage_text(task, status), _record_progress_text(task)]
+        if elapsed != _UNKNOWN_DASH:
+            parts.append(f"耗时 {elapsed}")
+        parts.append(f"速度 {speed}")
+        parts.append(f"ETA {eta}")
+        return " · ".join(parts)
+
+    def _summary(self, task: Any, status: str, stalled: bool) -> str:
+        label = _status_label(status, stalled)
+        sample = _format_path_display(_field(task, "input"))
+        stage = _record_stage_text(task, status)
+        progress = _record_progress_text(task)
+        return f"{label} · {sample} · {stage} · {progress}"
+
+    def _tooltip(self, task: Any) -> str | None:
+        parts: list[str] = []
+        path = _as_str(_field(task, "input"))
+        if path:
+            parts.append(path)
+        error = _as_str(_field(task, "error"))
+        if error:
+            parts.append(error)
+        return " — ".join(parts) or None
+
+    def _accessible(self, task: Any, status: str, stalled: bool) -> str:
+        parts = [f"状态：{_status_label(status, stalled)}"]
+        path = _as_str(_field(task, "input"))
+        if path:
+            parts.append(f"样本：{path}")
+        parts.append(f"阶段：{_record_stage_text(task, status)}")
+        parts.append(f"进度：{_record_progress_text(task)}")
+        error = _as_str(_field(task, "error"))
+        if error:
+            parts.append(f"错误：{error}")
+        return "；".join(parts)
+
+
+class TaskListDelegate(QStyledItemDelegate):
+    """Painting delegate for :class:`TaskListView` (~72px rows).
+
+    No per-row widgets are created; the status badge, format chip and meta
+    line (stage · progress · elapsed · speed · ETA) are drawn here. Long sample
+    names are middle-elided, with the full path kept on the tooltip role.
+    """
+
+    ROW_HEIGHT = 72
+    PADDING = 14
+
+    def sizeHint(self, option: Any, index: QModelIndex) -> QSize:
+        width = option.rect.width() if option.rect.width() > 0 else 320
+        return QSize(width, self.ROW_HEIGHT)
+
+    def paint(self, painter: QPainter, option: Any, index: QModelIndex) -> None:
+        self.initStyleOption(option, index)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing, True)
+
+        rect = option.rect
+        status = _as_str(index.data(RoleStatus)) or "unknown"
+        stalled = "无响应" in _as_str(index.data(Qt.ItemDataRole.DisplayRole))
+        fg, bg = theme.status_colors("skipped" if stalled else status)
+
+        sample = _as_str(index.data(RoleSample))
+        fmt_label = _as_str(index.data(RoleFormat))
+        meta = _as_str(index.data(RoleMeta))
+
+        fm = option.fontMetrics
+        content = rect.adjusted(self.PADDING, 0, -self.PADDING, 0)
+
+        # -- Top row: status badge (left) + format chip (right) ----------------
+        badge_h = 22
+        badge_rect = content.adjusted(0, 10, 0, -(self.ROW_HEIGHT - 10 - badge_h))
+        badge_width = fm.horizontalAdvance(_status_label(status, stalled)) + 30
+        badge_rect.setWidth(min(badge_width, content.width()))
+
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(bg))
+        painter.drawRoundedRect(badge_rect, theme.RADIUS_CONTROL, theme.RADIUS_CONTROL)
+        painter.setBrush(QColor(fg))
+        painter.drawEllipse(QPoint(badge_rect.left() + 10, badge_rect.center().y()), 4, 4)
+        painter.setPen(QColor(fg))
+        painter.drawText(
+            badge_rect.adjusted(22, 0, -8, 0),
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+            _status_label(status, stalled),
+        )
+
+        if fmt_label:
+            chip_w = fm.horizontalAdvance(fmt_label) + 18
+            chip_rect = QRect(content.right() - chip_w, 10, chip_w, badge_h)
+            painter.setBrush(QColor(theme.SURFACE_INSET))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawRoundedRect(chip_rect, theme.RADIUS_CONTROL, theme.RADIUS_CONTROL)
+            painter.setPen(QColor(theme.TEXT_SECONDARY))
+            painter.drawText(
+                chip_rect,
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignCenter,
+                fmt_label,
+            )
+
+        # -- Sample name -------------------------------------------------------
+        sample_font = QFont(option.font)
+        sample_font.setBold(True)
+        painter.setFont(sample_font)
+        sample_fm = QFontMetrics(sample_font)
+        sample_rect = content.adjusted(0, 34, 0, -(self.ROW_HEIGHT - 34 - 18))
+        painter.setPen(QColor(theme.TEXT_PRIMARY))
+        painter.drawText(
+            sample_rect,
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+            sample_fm.elidedText(sample, Qt.TextElideMode.ElideMiddle, sample_rect.width()),
+        )
+
+        # -- Meta line (stage · progress · elapsed · speed · ETA) ---------------
+        meta_font = QFont(option.font)
+        meta_font.setPointSize(10)
+        painter.setFont(meta_font)
+        meta_fm = QFontMetrics(meta_font)
+        meta_rect = content.adjusted(0, 54, 0, -6)
+        painter.setPen(QColor(theme.TEXT_SECONDARY))
+        painter.drawText(
+            meta_rect,
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+            meta_fm.elidedText(meta, Qt.TextElideMode.ElideMiddle, meta_rect.width()),
+        )
+        painter.restore()
+
+
+class TaskListView(QListView):
+    """Thin list view wiring :class:`TaskListDelegate` and virtualization."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setAlternatingRowColors(False)
+        self.setWordWrap(False)
+        self.setUniformItemSizes(True)
+        self.setSpacing(0)
+        self.setSelectionMode(QListView.SelectionMode.SingleSelection)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self._delegate = TaskListDelegate(self)
+        self.setItemDelegate(self._delegate)
+
+    def setModel(self, model: TaskListModel) -> None:  # type: ignore[override]
+        super().setModel(model)
+
+
+# --- Output format picker ----------------------------------------------------
+
+
+class FormatPicker(QWidget):
+    """Checkable chip selector for the seven supported output formats.
+
+    Multiple selection is allowed; zero selection is permitted on purpose —
+    the main window is expected to disable the start action when nothing is
+    picked. Convenience buttons select all or reset to mzML only.
+
+    Signals:
+        formatsChanged: emitted with the selected format ids in registry order.
+
+    Object names: ``format_picker`` on the widget, ``format_<id>`` on each
+    chip, so theme QSS can target them later.
+    """
+
+    formatsChanged = Signal(list)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("format_picker")
+        self.setAccessibleName("输出格式选择")
+        self._buttons: dict[str, QPushButton] = {}
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(12)
+
+        header = QHBoxLayout()
+        header.setSpacing(8)
+        self._counter = QLabel()
+        self._counter.setProperty("role", "caption")
+        header.addWidget(self._counter)
+        header.addStretch(1)
+
+        self._all_button = QPushButton("全选", self)
+        self._all_button.setObjectName("format_select_all")
+        self._all_button.clicked.connect(self.select_all)
+        self._mzml_button = QPushButton("仅 mzML", self)
+        self._mzml_button.setObjectName("format_single_mzml")
+        self._mzml_button.clicked.connect(lambda: self.set_selected_formats(["mzml"]))
+        header.addWidget(self._all_button)
+        header.addWidget(self._mzml_button)
+        root.addLayout(header)
+
+        grid = QGridLayout()
+        grid.setSpacing(8)
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(1, 1)
+        for index, (fmt_id, label, _kind) in enumerate(FORMATS):
+            chip = QPushButton(label, self)
+            chip.setCheckable(True)
+            chip.setObjectName(f"format_{fmt_id}")
+            chip.setAccessibleName(label)
+            chip.setAutoDefault(False)
+            chip.setProperty("chip", "true")
+            chip.setMinimumHeight(35)
+            chip.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            chip.toggled.connect(self._on_toggled)
+            self._buttons[fmt_id] = chip
+            grid.addWidget(chip, index // 2, index % 2)
+        root.addLayout(grid)
+        root.addStretch(1)
+
+        running_fg, running_bg = theme.status_colors("running")
+        self.setStyleSheet(
+            f"QPushButton[chip='true'] {{"
+            f" background-color: {theme.SURFACE_INSET};"
+            f" color: {theme.TEXT_PRIMARY};"
+            f" border: 1px solid {theme.BORDER_STRONG};"
+            f" border-radius: {theme.RADIUS_CONTROL}px;"
+            f" padding: 5px 12px;"
+            f" }}"
+            f"QPushButton[chip='true']:checked {{"
+            f" background-color: {running_bg};"
+            f" color: {running_fg};"
+            f" border-color: {theme.ACCENT_FILL};"
+            f" }}"
+            f"QPushButton[chip='true']:hover {{ border-color: {theme.BORDER_FOCUS}; }}"
+        )
+
+        self.set_selected_formats(["mzml"], emit=False)
+
+    # -- Public API ------------------------------------------------------------
+
+    def selected_formats(self) -> list[str]:
+        """Selected format ids in registry order (never arbitrary click order)."""
+        return [fmt_id for fmt_id in FORMAT_IDS if self._buttons[fmt_id].isChecked()]
+
+    def set_selected_formats(self, ids: Sequence[str], emit: bool = True) -> None:
+        wanted = {fmt_id for fmt_id in ids if fmt_id in self._buttons}
+        self.blockSignals(True)
+        for fmt_id, chip in self._buttons.items():
+            chip.setChecked(fmt_id in wanted)
+        self.blockSignals(False)
+        self._refresh_counter()
+        if emit:
+            self.formatsChanged.emit(self.selected_formats())
+
+    def select_all(self) -> None:
+        self.set_selected_formats(FORMAT_IDS)
+
+    # -- Internals -------------------------------------------------------------
+
+    def _on_toggled(self, _checked: bool) -> None:
+        self._refresh_counter()
+        self.formatsChanged.emit(self.selected_formats())
+
+    def _refresh_counter(self) -> None:
+        self._counter.setText(f"可多选 · 已选 {len(self.selected_formats())} 种")

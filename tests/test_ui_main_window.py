@@ -1,12 +1,17 @@
 """Offscreen tests for the real :class:`~uniconvert.ui.main_window.MainWindow`.
 
-These tests prove the window is a real queue implementation, not a placeholder
-shell: seven output formats, path registration, native MIME directory drop,
-output directory, a real :class:`~uniconvert.ui.tasks.TaskManager` driven by a
-quick synthetic worker adapter, overall/per-task status, cancel/retry, status
+These tests prove the v2 main/slave batch-studio window is a real queue
+implementation, not a placeholder shell: seven output formats, path
+registration into the pending list, native MIME directory drop, output
+directory, a real :class:`~uniconvert.ui.tasks.TaskManager` driven by a quick
+synthetic worker adapter, overall/per-task status, cancel/retry, status
 filtering, error details, result-open helper dispatch, feedback entry, mzML/
 ABF option toggles, shortcuts and accessible names, the 960x600 minimum size,
 and the ``--smoke-seconds`` / real screenshot PNG entry point.
+
+v2 flow: :meth:`MainWindow.add_paths` first stages samples in the pending list
+(no enqueue yet); :meth:`MainWindow.start_conversion` expands the staged inputs
+against the currently selected formats via ``TaskManager.add_batch``.
 
 The Qt platform is forced to ``offscreen``; results here are not a macOS or
 desktop visual check. No repository screenshot, log, sample or fixture is
@@ -43,8 +48,12 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from uniconvert.ui import worker as worker_adapter  # noqa: E402
 from uniconvert.ui.main_window import MainWindow  # noqa: E402
-from uniconvert.ui.tasks import TaskManager  # noqa: E402
-from uniconvert.ui.widgets import DropZone, TaskTableModel, TaskTableView  # noqa: E402
+from uniconvert.ui.tasks import TaskManager, _FORMAT_DIR  # noqa: E402
+from uniconvert.ui.widgets import (  # noqa: E402
+    DropZone,
+    TaskListModel,
+    TaskListView,
+)
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
@@ -144,9 +153,9 @@ def _install_worker(
     return calls
 
 
-def _success_handler(out_dir: Path) -> Callable[[Any], Any]:
+def _success_handler(_out_dir: Path) -> Callable[[Any], Any]:
     def _handler(task: Any) -> SimpleNamespace:
-        out = out_dir / f"{Path(str(task.input_path)).stem}.mzml"
+        out = Path(str(task.output_path))
         out.parent.mkdir(parents=True, exist_ok=True)
         out.touch()
         return SimpleNamespace(
@@ -171,6 +180,11 @@ def _record_field(record: Any, name: str) -> Any:
     return getattr(record, name, None)
 
 
+def _stage_inputs(win: MainWindow, paths: list[str]) -> None:
+    """Add paths to the pending list without starting the queue."""
+    win.add_paths(paths)
+
+
 # ---------------------------------------------------------------------------
 # Window identity: real implementation, not a placeholder shell
 # ---------------------------------------------------------------------------
@@ -179,8 +193,8 @@ def _record_field(record: Any, name: str) -> Any:
 def test_window_is_real_implementation(window: MainWindow) -> None:
     assert type(window) is MainWindow
     assert isinstance(window.task_manager, TaskManager)
-    assert isinstance(window.task_model, TaskTableModel)
-    assert isinstance(window.task_table, TaskTableView)
+    assert isinstance(window.task_model, TaskListModel)
+    assert isinstance(window.task_table, TaskListView)
     assert isinstance(window.drop_zone, DropZone)
 
     for name in (
@@ -188,11 +202,9 @@ def test_window_is_real_implementation(window: MainWindow) -> None:
         "add_dir_button",
         "browse_output_button",
         "output_dir_edit",
-        "format_combo",
+        "format_picker",
         "concurrency_spin",
-        "mzml_group",
-        "abf_group",
-        "filter_combo",
+        "advanced_group",
         "start_button",
         "cancel_button",
         "retry_button",
@@ -208,12 +220,27 @@ def test_window_is_real_implementation(window: MainWindow) -> None:
     ):
         assert getattr(window, name, None) is not None, f"missing control: {name}"
 
+    # Status filter is a chip row, not a legacy combo.
+    assert set(window._filter_chips) == {
+        "all",
+        "queued",
+        "running",
+        "succeeded",
+        "failed",
+        "skipped",
+        "cancelled",
+    }
+
 
 def test_seven_output_formats(window: MainWindow) -> None:
-    ids = [window.format_combo.itemData(i) for i in range(window.format_combo.count())]
-    assert ids == ["mzml", "ms1", "ms2", "mgf", "msp", "csv", "abf"]
-    labels = [window.format_combo.itemText(i) for i in range(window.format_combo.count())]
-    assert all(label.strip() for label in labels)
+    picker = window.format_picker
+    picker.select_all()
+    assert picker.selected_formats() == ["mzml", "ms1", "ms2", "mgf", "msp", "csv", "abf"]
+    for fmt_id in ("mzml", "ms1", "ms2", "mgf", "msp", "csv", "abf"):
+        chip = picker._buttons[fmt_id]  # noqa: SLF001 - chip registry for test
+        assert chip.objectName() == f"format_{fmt_id}"
+        assert chip.isChecked()
+        assert chip.text().strip()
 
 
 # ---------------------------------------------------------------------------
@@ -221,8 +248,11 @@ def test_seven_output_formats(window: MainWindow) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_add_paths_preserves_chinese_and_space_paths(
-    window: MainWindow, tmp_path: Path
+def test_add_paths_goes_to_pending_then_start_enqueues(
+    qapp: QApplication,
+    window: MainWindow,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     sample_dir = tmp_path / "样本 一.D"
     sample_dir.mkdir()
@@ -231,38 +261,75 @@ def test_add_paths_preserves_chinese_and_space_paths(
 
     window.add_paths([str(sample_dir), str(sample_file)])
 
-    tasks = window.task_manager.tasks()
-    assert len(tasks) == 2
-    inputs = [str(t.input_path) for t in tasks]
-    assert os.path.normpath(str(sample_dir)) in [os.path.normpath(p) for p in inputs]
-    assert os.path.normpath(str(sample_file)) in [os.path.normpath(p) for p in inputs]
+    # v2: staging lands in the pending list; the manager queue stays empty until
+    # start_conversion runs.
+    pending = [os.path.normpath(p) for p in window._pending_inputs]
+    assert pending == [
+        os.path.normpath(str(sample_dir)),
+        os.path.normpath(str(sample_file)),
+    ]
+    assert window.pending_list.count() == 2
+    assert window.task_manager.tasks() == []
+
+    _install_worker(monkeypatch, tmp_path, _success_handler(tmp_path / "out"))
+    window.start_conversion()
+
+    assert _wait(
+        qapp,
+        lambda: all(t.status.value in ("succeeded", "failed", "cancelled") for t in window.task_manager.tasks()),
+    )
+    inputs = [os.path.normpath(str(t.input_path)) for t in window.task_manager.tasks()]
+    assert os.path.normpath(str(sample_dir)) in inputs
+    assert os.path.normpath(str(sample_file)) in inputs
     assert window.task_model.rowCount() == 2
 
 
-def test_directory_drop_uses_native_mime_urls(window: MainWindow, tmp_path: Path) -> None:
+def test_directory_drop_uses_native_mime_urls(
+    qapp: QApplication,
+    window: MainWindow,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
     directory = tmp_path / "采集目录.D"
     directory.mkdir()
 
     window.drop_zone.dropEvent(_drop_event([str(directory)]))
 
-    tasks = window.task_manager.tasks()
-    assert len(tasks) == 1
-    assert os.path.normpath(str(tasks[0].input_path)) == os.path.normpath(str(directory))
+    assert os.path.normpath(window._pending_inputs[0]) == os.path.normpath(str(directory))
+
+    _install_worker(monkeypatch, tmp_path, _success_handler(tmp_path / "out"))
+    window.start_conversion()
+    assert _wait(qapp, lambda: len(window.task_manager.tasks()) == 1)
+    task = window.task_manager.tasks()[0]
+    assert os.path.normpath(str(task.input_path)) == os.path.normpath(str(directory))
 
 
-def test_output_directory_is_passed_to_tasks(window: MainWindow, tmp_path: Path) -> None:
+def test_output_directory_is_passed_to_tasks(
+    qapp: QApplication,
+    window: MainWindow,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
     out_dir = tmp_path / "输出目录"
     out_dir.mkdir()
     window.output_dir_edit.setText(str(out_dir))
 
+    _install_worker(monkeypatch, tmp_path, _success_handler(out_dir))
     window.add_paths([str(tmp_path / "x.D")])
+    window.start_conversion()
 
+    assert _wait(qapp, lambda: len(window.task_manager.tasks()) == 1)
     task = window.task_manager.tasks()[0]
-    assert Path(task.output_path).parent == out_dir
+    # by_format layout: <out>/<format-dir>/<stem><suffix>
+    assert Path(task.output_path).parent.parent == out_dir
+    assert Path(task.output_path).parent.name == _FORMAT_DIR[task.output_format]
 
 
 def test_empty_output_dir_backfills_first_parent(
-    window: MainWindow, tmp_path: Path
+    qapp: QApplication,
+    window: MainWindow,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     source_dir = tmp_path / "批次 样本"
     source_dir.mkdir()
@@ -270,15 +337,18 @@ def test_empty_output_dir_backfills_first_parent(
     sample.touch()
 
     # Field left empty: the first input's parent is resolved and written back
-    # into the field (never the process CWD).
+    # into the field (never the process CWD) when the batch is enqueued.
     assert window.output_dir_edit.text() == ""
+    _install_worker(monkeypatch, tmp_path, _success_handler(source_dir))
     window.add_paths([str(sample)])
+    window.start_conversion()
 
     assert os.path.normpath(window.output_dir_edit.text()) == os.path.normpath(
         str(source_dir)
     )
+    assert _wait(qapp, lambda: len(window.task_manager.tasks()) == 1)
     task = window.task_manager.tasks()[0]
-    assert Path(task.output_path).parent == source_dir
+    assert Path(task.output_path).parent.parent == source_dir
 
 
 # ---------------------------------------------------------------------------
@@ -358,7 +428,16 @@ def test_start_applies_concurrency_and_locks_spin(
 
 
 def test_cancel_selected_button_marks_task_cancelled(window: MainWindow, tmp_path: Path) -> None:
-    window.add_paths([str(tmp_path / "to-cancel.D")])
+    # Queue is populated directly so a queued task can be cancelled before the
+    # pool picks it up; the button still dispatches through the window action.
+    (tmp_path / "to-cancel.D").touch()
+    window.task_manager.add_batch(
+        [str(tmp_path / "to-cancel.D")],
+        output_dir=str(tmp_path / "out"),
+        output_formats=["mzml"],
+        layout="by_format",
+    )
+    window._refresh_tasks()
     _select_row(window)
 
     window.cancel_button.click()
@@ -432,44 +511,46 @@ def test_terminal_status_filtering(
         == {"succeeded", "failed"},
     )
 
-    window.filter_combo.setCurrentIndex(
-        next(i for i in range(window.filter_combo.count())
-             if window.filter_combo.itemData(i) == "succeeded")
-    )
+    window._set_filter("succeeded")
+    assert window._filter_chips["succeeded"].isChecked()
     assert window.task_model.rowCount() == 1
 
-    window.filter_combo.setCurrentIndex(
-        next(i for i in range(window.filter_combo.count())
-             if window.filter_combo.itemData(i) == "failed")
-    )
+    window._set_filter("failed")
     assert window.task_model.rowCount() == 1
 
-    window.filter_combo.setCurrentIndex(
-        next(i for i in range(window.filter_combo.count())
-             if window.filter_combo.itemData(i) == "all")
-    )
+    window._set_filter("all")
     assert window.task_model.rowCount() == 2
 
-    window.filter_combo.setCurrentIndex(
-        next(i for i in range(window.filter_combo.count())
-             if window.filter_combo.itemData(i) == "queued")
-    )
+    window._set_filter("queued")
     assert window.task_model.rowCount() == 0
 
 
 def test_queued_filter_before_start(window: MainWindow, tmp_path: Path) -> None:
-    window.add_paths([str(tmp_path / "q-1.D"), str(tmp_path / "q-2.D")])
-    window.filter_combo.setCurrentIndex(
-        next(i for i in range(window.filter_combo.count())
-             if window.filter_combo.itemData(i) == "queued")
+    (tmp_path / "q-1.D").touch()
+    (tmp_path / "q-2.D").touch()
+    window.task_manager.add_batch(
+        [str(tmp_path / "q-1.D"), str(tmp_path / "q-2.D")],
+        output_dir=str(tmp_path / "out"),
+        output_formats=["mzml"],
+        layout="by_format",
     )
+    window._refresh_tasks()
+    window._set_filter("queued")
     assert window.task_model.rowCount() == 2
 
 
 def test_selection_survives_model_refresh(
     window: MainWindow, tmp_path: Path
 ) -> None:
-    window.add_paths([str(tmp_path / "keep.D"), str(tmp_path / "other.D")])
+    (tmp_path / "keep.D").touch()
+    (tmp_path / "other.D").touch()
+    window.task_manager.add_batch(
+        [str(tmp_path / "keep.D"), str(tmp_path / "other.D")],
+        output_dir=str(tmp_path / "out"),
+        output_formats=["mzml"],
+        layout="by_format",
+    )
+    window._refresh_tasks()
     first_id = window.task_manager.tasks()[0].id
     _select_row(window, 0)
     assert window._selected_task().id == first_id
@@ -624,7 +705,20 @@ def test_grab_feedback_pixmap_redacts_then_restores(
     secret_dir.mkdir()
     sample = secret_dir / "run.ms1"
     sample.touch()
-    window.add_paths([str(sample)])
+
+    # Populate the queue directly so the model holds a snapshot to redact.
+    window.task_manager.add_batch(
+        [str(sample)],
+        output_dir=str(tmp_path / "out"),
+        output_formats=["mzml"],
+        layout="by_format",
+    )
+    window._refresh_tasks()
+    # A pending free-text path is staged as well; the pending list is redacted
+    # as a whole column and restored afterwards.
+    pending_secret = tmp_path / "pending-copper.D"
+    pending_secret.mkdir()
+    window.add_paths([str(pending_secret / "x.ms1")])
     _select_row(window)
     window.error_detail_view.setPlainText(f"失败：{sample} copper.D 泄漏")
 
@@ -633,6 +727,7 @@ def test_grab_feedback_pixmap_redacts_then_restores(
     original_records = window.task_model.tasks()
     original_input = _record_field(original_records[0], "input_path")
     original_result = _record_field(original_records[0], "result_path")
+    original_pending = list(window._pending_inputs)
 
     captured: dict[str, Any] = {}
     original_grab = window.grab
@@ -644,6 +739,10 @@ def test_grab_feedback_pixmap_redacts_then_restores(
         record = window.task_model.tasks()[0]
         captured["input"] = _record_field(record, "input_path")
         captured["result"] = _record_field(record, "result_path")
+        captured["pending"] = [
+            window.pending_list.item(i).text()
+            for i in range(window.pending_list.count())
+        ]
         return original_grab()
 
     window.grab = fake_grab  # type: ignore[method-assign]
@@ -658,6 +757,9 @@ def test_grab_feedback_pixmap_redacts_then_restores(
     assert captured["result"] == "<输出路径>"
     assert "copper.D" not in captured["detail"]
     assert str(sample) not in captured["detail"]
+    # Pending free-text paths are replaced by numbered placeholders.
+    assert captured["pending"] == [f"样本 #{i + 1}" for i in range(len(original_pending))]
+    assert all("pending-copper" not in text for text in captured["pending"])
 
     # finally: originals are restored and worker refreshes are unblocked.
     assert window._refresh_blocked is False
@@ -666,53 +768,54 @@ def test_grab_feedback_pixmap_redacts_then_restores(
     restored = window.task_model.tasks()
     assert str(_record_field(restored[0], "input_path")) == str(original_input)
     assert _record_field(restored[0], "result_path") == original_result
+    assert window._pending_inputs == original_pending
+    restored_pending = [
+        window.pending_list.item(i).text() for i in range(window.pending_list.count())
+    ]
+    assert restored_pending == original_pending
 
 
 # ---------------------------------------------------------------------------
-# mzML / ABF option groups
+# mzML / ABF options (advanced group; per-format writer options)
 # ---------------------------------------------------------------------------
 
 
-def test_mzml_abf_option_groups_toggle(window: MainWindow) -> None:
-    assert window.mzml_group.isVisible() is True
-    assert window.abf_group.isVisible() is False
-
-    abf_index = next(
-        i for i in range(window.format_combo.count())
-        if window.format_combo.itemData(i) == "abf"
-    )
-    window.format_combo.setCurrentIndex(abf_index)
-    assert window.abf_group.isVisible() is True
-    assert window.mzml_group.isVisible() is False
-
-    mzml_index = next(
-        i for i in range(window.format_combo.count())
-        if window.format_combo.itemData(i) == "mzml"
-    )
-    window.format_combo.setCurrentIndex(mzml_index)
-    assert window.mzml_group.isVisible() is True
-    assert window.abf_group.isVisible() is False
+def test_advanced_options_present_for_mzml_and_abf(window: MainWindow) -> None:
+    # v2 keeps all reader/writer options under one checkable advanced group; the
+    # legacy per-format visible groups are gone.
+    assert window.advanced_group is not None
+    for control in (
+        window.centroid_check,
+        window.hrms_check,
+        window.overwrite_check,
+        window.compression_combo,
+        window.precision_combo,
+        window.sampling_rate_spin,
+        window.resample_check,
+        window.num_points_spin,
+        window.abf_warning,
+    ):
+        assert control is not None, "missing advanced option control"
 
 
 def test_writer_options_map_per_format(window: MainWindow) -> None:
     # mzML defaults: zlib compression, 32-bit precision.
-    mzml_options = window._writer_options()
+    mzml_options = window._writer_options_for("mzml")
     assert mzml_options["compression"] == "zlib"
     assert mzml_options["precision"] == 32
 
-    abf_index = next(
-        i for i in range(window.format_combo.count())
-        if window.format_combo.itemData(i) == "abf"
-    )
-    window.format_combo.setCurrentIndex(abf_index)
+    window.format_picker.set_selected_formats(["abf"])
     window.sampling_rate_spin.setValue(10)
     window.resample_check.setChecked(True)
     window.num_points_spin.setValue(5)
 
-    abf_options = window._writer_options()
+    abf_options = window._writer_options_for("abf")
     assert abf_options["sampling_rate"] == 10.0
     assert abf_options["resample"] is True
     assert abf_options["num_points"] == 5
+
+    # The window-level helper follows the first selected format.
+    assert window._writer_options() == abf_options
 
 
 # ---------------------------------------------------------------------------
@@ -724,13 +827,13 @@ def test_keyboard_shortcuts_registered(window: MainWindow) -> None:
     expected = {
         QKeySequence("Ctrl+O"),
         QKeySequence("Shift+Ctrl+O"),
-        QKeySequence("Ctrl+F"),
         QKeySequence("Ctrl+R"),
         QKeySequence("Delete"),
         QKeySequence("Backspace"),
         QKeySequence("Return"),
         QKeySequence("Shift+Ctrl+R"),
         QKeySequence("Ctrl+."),
+        QKeySequence("Ctrl+B"),
         QKeySequence("Shift+Ctrl+F"),
     }
     shortcuts = window.findChildren(QShortcut)
@@ -745,9 +848,8 @@ def test_key_controls_have_accessible_names(window: MainWindow) -> None:
         window.add_dir_button,
         window.browse_output_button,
         window.output_dir_edit,
-        window.format_combo,
+        window.format_picker,
         window.concurrency_spin,
-        window.filter_combo,
         window.start_button,
         window.cancel_button,
         window.retry_button,
@@ -762,6 +864,9 @@ def test_key_controls_have_accessible_names(window: MainWindow) -> None:
     for control in controls:
         assert control.accessibleName(), f"missing accessibleName: {control.objectName()}"
 
+    for chip in window._filter_chips.values():
+        assert chip.accessibleName(), f"missing accessibleName: {chip.objectName()}"
+
 
 def test_minimum_size_960x600_and_actions_visible(
     qapp: QApplication, window: MainWindow
@@ -775,17 +880,17 @@ def test_minimum_size_960x600_and_actions_visible(
 
     for control in (
         window.start_button,
-        window.add_files_button,
-        window.add_dir_button,
         window.drop_zone,
         window.task_table,
-        window.filter_combo,
+        window.format_picker,
         window.feedback_button,
         window.output_dir_edit,
-        window.format_combo,
-        window.overall_progress,
     ):
         assert control.isVisibleTo(window), f"not visible: {control.objectName()}"
+
+    # The batch progress bar is folded while the queue is empty; it appears
+    # once tasks exist (covered by the start-flow tests).
+    assert any(chip.isVisibleTo(window) for chip in window._filter_chips.values())
 
 
 # ---------------------------------------------------------------------------

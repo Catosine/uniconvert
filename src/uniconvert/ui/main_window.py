@@ -1,26 +1,26 @@
-"""Real Qt main window for the UniConvert desktop interface.
+"""UniConvert 主从批次工作室（方向 B：主从会话 + 三段状态基座）。
 
-Ownership (see ``ui_implementation_contract.md``): this module owns the main
-window, settings controls, native dialogs, the Qt signal adapter and the
-wire-up to the Qt-independent :class:`~uniconvert.ui.tasks.TaskManager`.
-Conversion / decoding logic lives in the core package and the worker adapter;
-this window never reimplements either.
+界面结构（见 ``artifacts/ui-v2/information-architecture.md``）：
 
-Public helpers used by acceptance tests:
+* 顶部：品牌、本地标记、总体进度、常驻反馈入口。
+* 左侧 320px 任务面板：状态筛选 chips、任务列表、总体进度、开始/取消/
+  重试等队列动作。
+* 右侧 ``QStackedWidget``：批次概览 / 任务详情 / 错误诊断，详情与诊断页
+  均可返回概览。
 
-* :meth:`add_paths` — register raw files / directories into the queue.
-* :meth:`start_conversion` — start the queued conversions.
-* :meth:`export_feedback` — open the always-local feedback dialog.
-* ``task_manager`` — the :class:`TaskManager` instance (``None`` if the
-  backend module from a parallel stage is absent).
-* ``task_table`` / ``task_model`` — queue view and its model.
-* ``overall_progress`` — aggregate progress bar.
-* ``feedback_button`` — the always-visible feedback entry.
+职责边界：本模块只做界面编排与线程封送；转换、解码、兼容性判断属于
+``core`` 包与 worker 适配器，窗口不复制。worker/monitor 线程的快照回调
+经 Qt Signal 回到主线程；结果打开/定位走 ``worker.py`` 平台助手，中文与
+空格路径作为参数列表传递，不经 shell。
 
-Worker/monitor threads deliver immutable task snapshots through a Qt Signal so
-every UI mutation happens on the main thread. Result open / reveal go through
-``worker.py`` platform helpers; paths may contain Chinese characters and
-spaces and are never passed through a shell.
+公开测试接口：
+
+* :meth:`add_paths` — 先把样本暂存到 ``_pending_inputs``，不立即入队。
+* :meth:`start_conversion` — 读取当前选中格式，把暂存样本批量入队并启动。
+* :meth:`export_feedback` — 打开本地反馈对话框，失败可见。
+* :meth:`feedback_ui_state` — 汇总当前界面状态供反馈诊断使用。
+* ``task_manager`` / ``task_model`` / ``task_list``（``task_table`` 别名）。
+* ``overall_progress`` / ``summary_label`` / ``feedback_button``。
 """
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ from typing import Any
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QCheckBox,
-    QComboBox,
     QFileDialog,
     QFrame,
     QGridLayout,
@@ -41,6 +41,8 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -49,14 +51,15 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSpinBox,
     QSplitter,
-    QTableView,
+    QStackedWidget,
+    QStatusBar,
     QVBoxLayout,
     QWidget,
 )
 
 __all__ = ["MainWindow"]
 
-# --- Status vocabulary (mirrors ``tasks.py`` TaskStatus) ---------------------
+# --- 状态词表（与 ``tasks.py`` TaskStatus 对齐） ----------------------------
 
 _STATUS_LABELS: dict[str, str] = {
     "queued": "排队",
@@ -72,7 +75,7 @@ _STATUS_LABELS: dict[str, str] = {
 _RUNNING_STATUSES = {"reading", "converting", "writing"}
 _FINISHED_STATUSES = {"succeeded", "failed", "cancelled", "skipped"}
 
-# Format registry aligned with ``cli.py`` FORMATS; label is the UI-facing text.
+# 格式注册表（id → 界面标签），与 ``cli.py`` FORMATS 对齐。
 _FORMATS: list[tuple[str, str]] = [
     ("mzml", "mzML 谱图"),
     ("ms1", "MS1 峰表"),
@@ -82,6 +85,28 @@ _FORMATS: list[tuple[str, str]] = [
     ("csv", "CSV 峰表"),
     ("abf", "ABF1 色谱通道"),
 ]
+
+# 格式子目录名（canonical display-case，与 ``tasks._FORMAT_DIR`` 一致）。
+_FORMAT_DIR: dict[str, str] = {
+    "mzml": "mzML",
+    "ms1": "MS1",
+    "ms2": "MS2",
+    "mgf": "MGF",
+    "msp": "MSP",
+    "csv": "CSV",
+    "abf": "ABF",
+}
+
+# 文件后缀（全小写，与 ``tasks._FORMAT_SUFFIX`` 一致）。
+_FORMAT_SUFFIX: dict[str, str] = {
+    "mzml": "mzml",
+    "ms1": "ms1",
+    "ms2": "ms2",
+    "mgf": "mgf",
+    "msp": "msp",
+    "csv": "csv",
+    "abf": "abf",
+}
 
 _FILTER_ITEMS: list[tuple[str, str]] = [
     ("all", "全部"),
@@ -99,27 +124,23 @@ _ABF_WARNING = (
 
 
 def _modifier() -> str:
-    """Platform modifier label used for shortcuts (meta on macOS, ctrl elsewhere)."""
+    """快捷键平台修饰键（macOS 为 Meta，其余为 Ctrl）。"""
     return "Meta" if sys.platform == "darwin" else "Ctrl"
 
 
-class _EventBridge(QObject):
-    """Thread-safe marshalling point: worker/monitor threads emit, UI slots run.
+def _status_value(task: Any) -> str:
+    status = getattr(task, "status", "")
+    return getattr(status, "value", status)
 
-    The TaskManager callback runs on a pool/monitor thread; emitting a Qt
-    Signal from there is safe, and Qt queues the connection to the main
-    thread's event loop.
-    """
+
+class _EventBridge(QObject):
+    """线程封送点：worker/monitor 线程发出，UI 槽在主线程执行。"""
 
     task_changed = Signal(object)
 
 
 class _PlainDropZone(QFrame):
-    """Fallback drop zone used only if ``widgets.DropZone`` is absent.
-
-    Mirrors the contract signal ``pathsDropped(list[str])`` so the rest of the
-    window does not depend on which implementation supplied the widget.
-    """
+    """``widgets.DropZone`` 缺席时的回退拖放区，契约信号 ``pathsDropped(list)``。"""
 
     pathsDropped = Signal(list)
 
@@ -130,18 +151,18 @@ class _PlainDropZone(QFrame):
         self.setMinimumHeight(120)
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignCenter)
-        hint = QLabel("拖拽文件或目录到此处，或使用上方按钮添加")
+        hint = QLabel("拖拽文件或目录到此处，或使用下方按钮添加")
         hint.setAlignment(Qt.AlignCenter)
         hint.setProperty("role", "caption")
         layout.addWidget(hint)
 
-    def dragEnterEvent(self, event: Any) -> None:  # noqa: N802 (Qt naming)
+    def dragEnterEvent(self, event: Any) -> None:  # noqa: N802
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
         else:
             event.ignore()
 
-    def dropEvent(self, event: Any) -> None:  # noqa: N802 (Qt naming)
+    def dropEvent(self, event: Any) -> None:  # noqa: N802
         paths: list[str] = []
         for url in event.mimeData().urls():
             local = url.toLocalFile()
@@ -154,27 +175,61 @@ class _PlainDropZone(QFrame):
             event.ignore()
 
 
+class _FallbackFormatPicker(QWidget):
+    """``widgets.FormatPicker`` 缺席时的多选回退件，接口与契约一致。"""
+
+    formatsChanged = Signal(list)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._checks: dict[str, QCheckBox] = {}
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        for format_id, label in _FORMATS:
+            check = QCheckBox(label)
+            check.toggled.connect(self._emit)
+            self._checks[format_id] = check
+            layout.addWidget(check)
+        self._checks["mzml"].setChecked(True)
+
+    def selected_formats(self) -> list[str]:
+        return [fid for fid, box in self._checks.items() if box.isChecked()]
+
+    def set_selected_formats(self, formats: list[str]) -> None:
+        wanted = set(formats)
+        for fid, box in self._checks.items():
+            box.blockSignals(True)
+            box.setChecked(fid in wanted)
+            box.blockSignals(False)
+        self.formatsChanged.emit(self.selected_formats())
+
+    def _emit(self) -> None:
+        self.formatsChanged.emit(self.selected_formats())
+
+
 class MainWindow(QMainWindow):
-    """Top-level conversion queue window."""
+    """主从批次工作室顶层窗口。"""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
-        # Backend classes from parallel stages are resolved lazily so the
-        # module still compiles when ``tasks.py`` / ``widgets.py`` land later.
+        # 并行阶段的后端类延迟解析，阶段尚未落地时模块仍可编译/冒烟。
         self._TaskManager: Any = None
         self._DropZone: Any = None
-        self._TaskTableModel: Any = None
+        self._TaskListModel: Any = None
+        self._TaskListView: Any = None
+        self._FormatPicker: Any = None
         self._resolve_backend()
 
         self.task_manager: Any = None
         self.task_model: Any = None
 
-        # Selection is tracked by task id so a full model reset does not drop
-        # the highlighted row. ``_refresh_blocked`` freezes UI repopulation
-        # while a redacted feedback screenshot is being grabbed.
+        # 暂存样本；启动时才按当时选中的格式批量入队，避免拖入后改格式不生效。
+        self._pending_inputs: list[str] = []
         self._selected_task_id: str | None = None
         self._refresh_blocked = False
+        self._filter = "all"
 
         self._bridge = _EventBridge()
         self._bridge.task_changed.connect(self._on_task_changed)
@@ -190,8 +245,9 @@ class MainWindow(QMainWindow):
             self.task_manager = None
 
         self._wire_signals()
-        self._apply_format_options()
+        self._refresh_pending()
         self._refresh_tasks()
+        self._update_format_preview()
 
     # ------------------------------------------------------------------ setup
 
@@ -203,15 +259,19 @@ class MainWindow(QMainWindow):
         except ImportError:
             self._TaskManager = None
         try:
-            from .widgets import DropZone, TaskTableModel, TaskTableView
+            from . import widgets
 
-            self._DropZone = DropZone
-            self._TaskTableModel = TaskTableModel
-            self._TaskTableView = TaskTableView
+            self._DropZone = getattr(widgets, "DropZone", None)
+            self._FormatPicker = getattr(widgets, "FormatPicker", None)
+            self._TaskListModel = getattr(
+                widgets, "TaskListModel", getattr(widgets, "TaskTableModel", None)
+            )
+            self._TaskListView = getattr(widgets, "TaskListView", None)
         except ImportError:
             self._DropZone = None
-            self._TaskTableModel = None
-            self._TaskTableView = None
+            self._FormatPicker = None
+            self._TaskListModel = None
+            self._TaskListView = None
 
     def _build_ui(self) -> None:
         self.setWindowTitle("UniConvert")
@@ -228,12 +288,33 @@ class MainWindow(QMainWindow):
 
         splitter = QSplitter(Qt.Horizontal, self)
         splitter.setObjectName("main_splitter")
-        splitter.setStretchFactor(0, 0)
-        splitter.setStretchFactor(1, 1)
-        splitter.addWidget(self._build_settings_panel())
-        splitter.addWidget(self._build_queue_panel())
-        splitter.setSizes([320, 640])
+        splitter.setStretchFactor(0, 1)
+        splitter.setStretchFactor(1, 0)
+        task_panel = self._build_task_panel()
+        task_panel.setMinimumWidth(420)
+        splitter.addWidget(task_panel)
+        inspector = self._build_stack_panel()
+        inspector.setMinimumWidth(400)
+        inspector.setMaximumWidth(440)
+        splitter.addWidget(inspector)
+        splitter.setSizes([760, 440])
         root.addWidget(splitter, 1)
+
+        self.status_bar = QStatusBar(self)
+        self.status_bar.setObjectName("status_bar")
+        self.summary_label = QLabel("排队 0 · 运行 0 · 成功 0 · 失败 0")
+        self.summary_label.setObjectName("summary_label")
+        self.summary_label.setAccessibleName("队列状态汇总")
+        self.status_bar.addWidget(self.summary_label, 1)
+        self.status_concurrency_label = QLabel("并发 2")
+        self.status_concurrency_label.setObjectName("status_concurrency_label")
+        self.status_concurrency_label.setAccessibleName("实际并发")
+        self.status_bar.addPermanentWidget(self.status_concurrency_label)
+        self.status_local_label = QLabel("本地运行 · 数据不出本机")
+        self.status_local_label.setObjectName("status_local_label")
+        self.status_local_label.setAccessibleName("本地运行标记")
+        self.status_bar.addPermanentWidget(self.status_local_label)
+        self.setStatusBar(self.status_bar)
 
     def _build_top_bar(self) -> QWidget:
         bar = QFrame(self)
@@ -251,24 +332,31 @@ class MainWindow(QMainWindow):
             version = ""
         self.brand_label = QLabel("UniConvert" + (f"  {version}" if version else ""))
         self.brand_label.setObjectName("brand_label")
+        self.brand_label.setAccessibleName("应用名称")
         font = self.brand_label.font()
         font.setBold(True)
         self.brand_label.setFont(font)
-        self.brand_label.setAccessibleName("应用名称")
         layout.addWidget(self.brand_label)
 
-        self.summary_label = QLabel("排队 0 · 运行 0 · 成功 0 · 失败 0 · 跳过 0")
-        self.summary_label.setObjectName("summary_label")
-        self.summary_label.setProperty("role", "caption")
-        self.summary_label.setAccessibleName("队列状态汇总")
-        layout.addWidget(self.summary_label, 1)
+        self.local_marker_label = QLabel("本地运行 · 数据不出本机")
+        self.local_marker_label.setObjectName("local_marker_label")
+        self.local_marker_label.setAccessibleName("本地运行标记")
+        self.local_marker_label.setProperty("role", "caption")
+        layout.addWidget(self.local_marker_label)
+        layout.addStretch(1)
+
+        self.progress_label = QLabel("批次进度")
+        self.progress_label.setObjectName("progress_label")
+        self.progress_label.setAccessibleName("批次进度")
+        self.progress_label.setProperty("role", "caption")
+        layout.addWidget(self.progress_label)
 
         self.overall_progress = QProgressBar()
         self.overall_progress.setObjectName("overall_progress")
         self.overall_progress.setRange(0, 1)
         self.overall_progress.setValue(0)
         self.overall_progress.setTextVisible(True)
-        self.overall_progress.setFixedWidth(200)
+        self.overall_progress.setFixedWidth(180)
         self.overall_progress.setAccessibleName("总体进度")
         layout.addWidget(self.overall_progress)
 
@@ -282,168 +370,94 @@ class MainWindow(QMainWindow):
 
         return bar
 
-    def _build_settings_panel(self) -> QWidget:
-        scroll = QScrollArea(self)
-        scroll.setObjectName("settings_scroll")
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.NoFrame)
+    # --- 左侧任务面板 -------------------------------------------------
 
-        panel = QWidget(scroll)
-        panel.setObjectName("settings_panel")
-        form = QVBoxLayout(panel)
-        form.setContentsMargins(0, 0, 0, 0)
-        form.setSpacing(12)
-
-        # Inputs: drop zone + file / directory pickers.
-        input_group = QGroupBox("输入样本", panel)
-        input_layout = QVBoxLayout(input_group)
-        input_layout.setSpacing(8)
-
-        if self._DropZone is not None:
-            self.drop_zone = self._DropZone(self)
-        else:
-            self.drop_zone = _PlainDropZone(panel)
-        self.drop_zone.setObjectName("drop_zone")
-        self.drop_zone.setAccessibleName("拖放样本区")
-        input_layout.addWidget(self.drop_zone)
-
-        pick_row = QHBoxLayout()
-        self.add_files_button = QPushButton("添加文件")
-        self.add_files_button.setObjectName("add_files_button")
-        self.add_files_button.setAccessibleName("添加文件")
-        self.add_files_button.setToolTip(f"选择采集原始文件（{_modifier()}+O）")
-        self.add_dir_button = QPushButton("选择目录")
-        self.add_dir_button.setObjectName("add_dir_button")
-        self.add_dir_button.setAccessibleName("选择目录")
-        self.add_dir_button.setToolTip(f"选择采集目录（{_modifier()}+Shift+O）")
-        pick_row.addWidget(self.add_files_button)
-        pick_row.addWidget(self.add_dir_button)
-        input_layout.addLayout(pick_row)
-        form.addWidget(input_group)
-
-        # Output directory.
-        out_group = QGroupBox("输出位置", panel)
-        out_layout = QGridLayout(out_group)
-        out_layout.setSpacing(8)
-        self.output_dir_edit = QLineEdit()
-        self.output_dir_edit.setObjectName("output_dir_edit")
-        self.output_dir_edit.setAccessibleName("输出目录")
-        self.output_dir_edit.setPlaceholderText("留空则与源文件同目录")
-        self.browse_output_button = QPushButton("浏览…")
-        self.browse_output_button.setObjectName("browse_output_button")
-        self.browse_output_button.setAccessibleName("浏览输出目录")
-        out_layout.addWidget(QLabel("输出目录"), 0, 0)
-        out_layout.addWidget(self.output_dir_edit, 0, 1)
-        out_layout.addWidget(self.browse_output_button, 0, 2)
-        form.addWidget(out_group)
-
-        # Format + concurrency.
-        conv_group = QGroupBox("转换设置", panel)
-        conv_layout = QGridLayout(conv_group)
-        conv_layout.setSpacing(8)
-
-        self.format_combo = QComboBox()
-        self.format_combo.setObjectName("format_combo")
-        self.format_combo.setAccessibleName("输出格式")
-        for format_id, label in _FORMATS:
-            self.format_combo.addItem(label, format_id)
-        conv_layout.addWidget(QLabel("输出格式"), 0, 0)
-        conv_layout.addWidget(self.format_combo, 0, 1)
-
-        self.concurrency_spin = QSpinBox()
-        self.concurrency_spin.setObjectName("concurrency_spin")
-        self.concurrency_spin.setAccessibleName("并发任务数")
-        self.concurrency_spin.setRange(1, 8)
-        self.concurrency_spin.setValue(2)
-        self.concurrency_spin.setToolTip("同时转换的任务数（启动时生效）")
-        conv_layout.addWidget(QLabel("并发数"), 1, 0)
-        conv_layout.addWidget(self.concurrency_spin, 1, 1)
-
-        self.centroid_check = QCheckBox("仅性质心谱")
-        self.centroid_check.setObjectName("centroid_check")
-        self.centroid_check.setAccessibleName("仅性质心谱")
-        self.hrms_check = QCheckBox("高分辨采集提示")
-        self.hrms_check.setObjectName("hrms_check")
-        self.hrms_check.setAccessibleName("高分辨采集提示")
-        conv_layout.addWidget(self.centroid_check, 2, 0, 1, 2)
-        conv_layout.addWidget(self.hrms_check, 3, 0, 1, 2)
-        form.addWidget(conv_group)
-
-        # mzML writer options.
-        self.mzml_group = QGroupBox("mzML 选项", panel)
-        mzml_layout = QGridLayout(self.mzml_group)
-        mzml_layout.setSpacing(8)
-        self.compression_combo = QComboBox()
-        self.compression_combo.setObjectName("compression_combo")
-        self.compression_combo.setAccessibleName("二进制压缩")
-        self.compression_combo.addItem("zlib 压缩", "zlib")
-        self.compression_combo.addItem("不压缩", "none")
-        self.precision_combo = QComboBox()
-        self.precision_combo.setObjectName("precision_combo")
-        self.precision_combo.setAccessibleName("数值精度")
-        self.precision_combo.addItem("32 位", 32)
-        self.precision_combo.addItem("64 位", 64)
-        mzml_layout.addWidget(QLabel("二进制压缩"), 0, 0)
-        mzml_layout.addWidget(self.compression_combo, 0, 1)
-        mzml_layout.addWidget(QLabel("数值精度"), 1, 0)
-        mzml_layout.addWidget(self.precision_combo, 1, 1)
-        form.addWidget(self.mzml_group)
-
-        # ABF writer options.
-        self.abf_group = QGroupBox("ABF 选项", panel)
-        abf_layout = QGridLayout(self.abf_group)
-        abf_layout.setSpacing(8)
-        self.sampling_rate_spin = QSpinBox()
-        self.sampling_rate_spin.setObjectName("sampling_rate_spin")
-        self.sampling_rate_spin.setAccessibleName("采样率 Hz")
-        self.sampling_rate_spin.setRange(0, 1_000_000)
-        self.sampling_rate_spin.setSpecialValueText("默认")
-        self.resample_check = QCheckBox("允许线性重采样（有损）")
-        self.resample_check.setObjectName("resample_check")
-        self.resample_check.setAccessibleName("允许线性重采样")
-        self.num_points_spin = QSpinBox()
-        self.num_points_spin.setObjectName("num_points_spin")
-        self.num_points_spin.setAccessibleName("均匀点数")
-        self.num_points_spin.setRange(0, 10_000_000)
-        self.num_points_spin.setSpecialValueText("默认")
-        abf_layout.addWidget(QLabel("采样率 (Hz)"), 0, 0)
-        abf_layout.addWidget(self.sampling_rate_spin, 0, 1)
-        abf_layout.addWidget(self.resample_check, 1, 0, 1, 2)
-        abf_layout.addWidget(QLabel("均匀点数"), 2, 0)
-        abf_layout.addWidget(self.num_points_spin, 2, 1)
-        self.abf_warning = QLabel(_ABF_WARNING)
-        self.abf_warning.setObjectName("abf_warning")
-        self.abf_warning.setWordWrap(True)
-        self.abf_warning.setProperty("role", "caption")
-        abf_layout.addWidget(self.abf_warning, 3, 0, 1, 2)
-        form.addWidget(self.abf_group)
-
-        # Common overwrite.
-        self.overwrite_check = QCheckBox("覆盖已存在的输出文件")
-        self.overwrite_check.setObjectName("overwrite_check")
-        self.overwrite_check.setAccessibleName("覆盖已存在输出")
-        form.addWidget(self.overwrite_check)
-
-        form.addStretch(1)
-        scroll.setWidget(panel)
-        return scroll
-
-    def _build_queue_panel(self) -> QWidget:
+    def _build_task_panel(self) -> QWidget:
         panel = QWidget(self)
+        panel.setObjectName("task_panel")
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        toolbar = QHBoxLayout()
-        toolbar.setSpacing(8)
+        # 面板标题 + 计数。
+        header = QHBoxLayout()
+        header.setSpacing(6)
+        self.task_title_label = QLabel("任务")
+        self.task_title_label.setObjectName("task_title_label")
+        self.task_title_label.setAccessibleName("任务面板标题")
+        title_font = self.task_title_label.font()
+        title_font.setBold(True)
+        self.task_title_label.setFont(title_font)
+        self.task_count_label = QLabel("0")
+        self.task_count_label.setObjectName("task_count_label")
+        self.task_count_label.setAccessibleName("任务数量")
+        self.task_count_label.setProperty("role", "caption")
+        header.addWidget(self.task_title_label)
+        header.addWidget(self.task_count_label)
+        header.addStretch(1)
+        layout.addLayout(header)
 
-        self.filter_combo = QComboBox()
-        self.filter_combo.setObjectName("filter_combo")
-        self.filter_combo.setAccessibleName("状态筛选")
+        # 状态筛选 chips：单行紧凑排列，宽队列下不折行。
+        chips_row = QHBoxLayout()
+        chips_row.setSpacing(6)
+        self._filter_chips: dict[str, QPushButton] = {}
         for filter_id, label in _FILTER_ITEMS:
-            self.filter_combo.addItem(label, filter_id)
-        toolbar.addWidget(self.filter_combo)
+            chip = QPushButton(label)
+            chip.setCheckable(True)
+            chip.setObjectName(f"filter_chip_{filter_id}")
+            chip.setAccessibleName(f"筛选：{label}")
+            chip.setProperty("filter", filter_id)
+            chip.clicked.connect(lambda _checked=False, fid=filter_id: self._set_filter(fid))
+            self._filter_chips[filter_id] = chip
+            chips_row.addWidget(chip)
+        chips_row.addStretch(1)
+        layout.addLayout(chips_row)
 
+        if self._TaskListView is not None:
+            self.task_list = self._TaskListView(parent=panel)
+        else:
+            from PySide6.QtWidgets import QListView
+
+            self.task_list = QListView(panel)
+        self.task_list.setObjectName("task_list")
+        self.task_list.setAccessibleName("转换任务列表")
+        self.task_list.setSelectionMode(
+            QAbstractItemView.SelectionMode.SingleSelection
+        )
+        if self._TaskListModel is not None:
+            self.task_model = self._TaskListModel(parent=self.task_list)
+            self.task_list.setModel(self.task_model)
+        else:
+            self.task_model = None
+        # 旧公开别名：表格视图阶段遗留的引用点。
+        self.task_table = self.task_list
+
+        # 空列表占位（与列表同格叠放，有任务时隐藏）。
+        list_container = QWidget(panel)
+        list_container.setObjectName("task_list_container")
+        list_grid = QGridLayout(list_container)
+        list_grid.setContentsMargins(0, 0, 0, 0)
+        list_grid.addWidget(self.task_list, 0, 0)
+        self.task_empty_label = QLabel("还没有转换任务")
+        self.task_empty_label.setObjectName("task_empty_label")
+        self.task_empty_label.setAccessibleName("空任务占位提示")
+        self.task_empty_label.setAlignment(Qt.AlignCenter)
+        self.task_empty_label.setWordWrap(True)
+        self.task_empty_label.setProperty("role", "caption")
+        list_grid.addWidget(self.task_empty_label, 0, 0)
+        layout.addWidget(list_container, 1)
+
+        # 面板级总体进度 + 启动动作。
+        # 进度只保留顶部一处；面板级进度条保留对象但不显示。
+        self.panel_progress = QProgressBar()
+        self.panel_progress.setObjectName("panel_progress")
+        self.panel_progress.setRange(0, 1)
+        self.panel_progress.setValue(0)
+        self.panel_progress.setAccessibleName("队列进度")
+        self.panel_progress.hide()
+
+        actions = QGridLayout()
+        actions.setSpacing(8)
         self.start_button = QPushButton("开始")
         self.start_button.setObjectName("start_button")
         self.start_button.setProperty("primary", "true")
@@ -457,12 +471,6 @@ class MainWindow(QMainWindow):
         self.clear_finished_button = QPushButton("清空已完成")
         self.clear_finished_button.setObjectName("clear_finished_button")
         self.clear_finished_button.setAccessibleName("清空已完成任务")
-        toolbar.addWidget(self.start_button)
-        toolbar.addWidget(self.cancel_button)
-        toolbar.addWidget(self.retry_button)
-        toolbar.addWidget(self.clear_finished_button)
-        toolbar.addStretch(1)
-
         self.open_result_button = QPushButton("打开结果")
         self.open_result_button.setObjectName("open_result_button")
         self.open_result_button.setAccessibleName("打开选中结果")
@@ -472,53 +480,361 @@ class MainWindow(QMainWindow):
         self.log_button = QPushButton("日志")
         self.log_button.setObjectName("log_button")
         self.log_button.setAccessibleName("查看日志")
-        toolbar.addWidget(self.open_result_button)
-        toolbar.addWidget(self.reveal_result_button)
-        toolbar.addWidget(self.log_button)
-        layout.addLayout(toolbar)
 
-        # Vertical splitter: queue table above, error / detail panel below.
-        right_splitter = QSplitter(Qt.Vertical, panel)
-        right_splitter.setObjectName("right_splitter")
-        right_splitter.setStretchFactor(0, 1)
-        right_splitter.setStretchFactor(1, 0)
+        actions.addWidget(self.start_button, 0, 0, 1, 2)
+        actions.addWidget(self.cancel_button, 1, 0)
+        actions.addWidget(self.retry_button, 1, 1)
+        actions.addWidget(self.open_result_button, 2, 0)
+        actions.addWidget(self.reveal_result_button, 2, 1)
+        actions.addWidget(self.log_button, 3, 0)
+        actions.addWidget(self.clear_finished_button, 3, 1)
+        layout.addLayout(actions)
 
-        if self._TaskTableView is not None:
-            self.task_table = self._TaskTableView(parent=panel)
+        return panel
+
+    # --- 右侧堆叠视图 -------------------------------------------------
+
+    def _build_stack_panel(self) -> QWidget:
+        scroll = QScrollArea(self)
+        scroll.setObjectName("inspector_scroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+
+        holder = QWidget(scroll)
+        holder.setObjectName("stack_panel")
+        layout = QVBoxLayout(holder)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+
+        self.detail_stack = QStackedWidget(holder)
+        self.detail_stack.setObjectName("detail_stack")
+        self.overview_page = self._build_overview_page()
+        self.detail_page = self._build_detail_page()
+        self.diagnosis_page = self._build_diagnosis_page()
+        self.detail_stack.addWidget(self.overview_page)
+        self.detail_stack.addWidget(self.detail_page)
+        self.detail_stack.addWidget(self.diagnosis_page)
+        layout.addWidget(self.detail_stack, 1)
+        scroll.setWidget(holder)
+        return scroll
+
+    def _build_overview_page(self) -> QWidget:
+        page = QWidget(self)
+        page.setObjectName("overview_page")
+        form = QVBoxLayout(page)
+        form.setContentsMargins(0, 0, 0, 0)
+        form.setSpacing(12)
+
+        # 概览标题 + 一句说明。
+        self.overview_title = QLabel("创建转换批次")
+        self.overview_title.setObjectName("overview_title")
+        self.overview_title.setAccessibleName("创建转换批次标题")
+        title_font = self.overview_title.font()
+        title_font.setBold(True)
+        title_font.setPixelSize(22)
+        self.overview_title.setFont(title_font)
+        form.addWidget(self.overview_title)
+
+        self.overview_subtitle = QLabel("拖入采集样本，选择输出格式与目录，开始批量转换。")
+        self.overview_subtitle.setObjectName("overview_subtitle")
+        self.overview_subtitle.setAccessibleName("创建转换批次说明")
+        self.overview_subtitle.setProperty("role", "caption")
+        form.addWidget(self.overview_subtitle)
+
+        # 拖放区（其内部已含选取入口，不再重复放置文件/目录按钮）。
+        if self._DropZone is not None:
+            self.drop_zone = self._DropZone(self)
         else:
-            self.task_table = QTableView()
-        self.task_table.setObjectName("task_table")
-        self.task_table.setAccessibleName("转换任务列表")
-        self.task_table.setSelectionBehavior(QTableView.SelectRows)
-        self.task_table.setSelectionMode(QTableView.SingleSelection)
-        self.task_table.setSortingEnabled(False)
-        if self._TaskTableModel is not None:
-            self.task_model = self._TaskTableModel(parent=self.task_table)
-            self.task_table.setModel(self.task_model)
-        else:
-            self.task_model = None
-        right_splitter.addWidget(self.task_table)
+            self.drop_zone = _PlainDropZone(page)
+        self.drop_zone.setObjectName("drop_zone")
+        self.drop_zone.setAccessibleName("拖放样本区")
+        form.addWidget(self.drop_zone)
 
-        detail_box = QGroupBox("错误详情 / 结果摘要", panel)
-        detail_layout = QVBoxLayout(detail_box)
-        self.error_summary_label = QLabel("选中任务后显示状态、计数与错误信息")
+        # 旧公开别名：直接复用拖放区自带的文件/目录按钮，不再重复放置。
+        if hasattr(self.drop_zone, "add_button"):
+            self.add_files_button = self.drop_zone.add_button()
+            self.add_files_button.setObjectName("add_files_button")
+            self.add_files_button.setAccessibleName("添加文件")
+            self.add_dir_button = self.drop_zone.folder_button()
+            self.add_dir_button.setObjectName("add_dir_button")
+            self.add_dir_button.setAccessibleName("选择目录")
+        else:
+            self.add_files_button = QPushButton(self)
+            self.add_files_button.setObjectName("add_files_button")
+            self.add_files_button.setAccessibleName("添加文件")
+            self.add_files_button.clicked.connect(self._pick_files)
+            self.add_files_button.hide()
+            self.add_dir_button = QPushButton(self)
+            self.add_dir_button.setObjectName("add_dir_button")
+            self.add_dir_button.setAccessibleName("选择目录")
+            self.add_dir_button.clicked.connect(self._pick_directory)
+            self.add_dir_button.hide()
+
+        # 待转换输入：无 pending 时折叠为单行提示，有 pending 才展开列表。
+        self.pending_group = QGroupBox("待转换输入", page)
+        pending_layout = QVBoxLayout(self.pending_group)
+        pending_layout.setSpacing(6)
+        self.pending_hint = QLabel("尚未添加样本：拖入文件或目录到上方拖放区。")
+        self.pending_hint.setObjectName("pending_hint")
+        self.pending_hint.setProperty("role", "caption")
+        pending_layout.addWidget(self.pending_hint)
+        self.pending_list = QListWidget()
+        self.pending_list.setObjectName("pending_list")
+        self.pending_list.setAccessibleName("待转换输入清单")
+        self.pending_list.setMaximumHeight(140)
+        pending_layout.addWidget(self.pending_list)
+        form.addWidget(self.pending_group)
+
+        # 输出根目录。
+        out_group = QGroupBox("输出根目录", page)
+        out_layout = QGridLayout(out_group)
+        out_layout.setSpacing(8)
+        self.output_dir_edit = QLineEdit()
+        self.output_dir_edit.setObjectName("output_dir_edit")
+        self.output_dir_edit.setAccessibleName("输出目录")
+        self.output_dir_edit.setPlaceholderText("留空则与首个源文件同目录")
+        self.browse_output_button = QPushButton("浏览…")
+        self.browse_output_button.setObjectName("browse_output_button")
+        self.browse_output_button.setAccessibleName("浏览输出目录")
+        out_layout.addWidget(QLabel("目录"), 0, 0)
+        out_layout.addWidget(self.output_dir_edit, 0, 1)
+        out_layout.addWidget(self.browse_output_button, 0, 2)
+        form.addWidget(out_group)
+
+        # 格式多选 + 目录预览。
+        format_group = QGroupBox("输出格式（可多选）", page)
+        format_layout = QVBoxLayout(format_group)
+        if self._FormatPicker is not None:
+            self.format_picker = self._FormatPicker(self)
+        else:
+            self.format_picker = _FallbackFormatPicker(self)
+        self.format_picker.setObjectName("format_picker")
+        self.format_picker.setAccessibleName("输出格式选择")
+        format_layout.addWidget(self.format_picker)
+
+        self.format_preview_label = QLabel()
+        self.format_preview_label.setObjectName("format_preview_label")
+        self.format_preview_label.setAccessibleName("输出目录预览")
+        self.format_preview_label.setWordWrap(True)
+        self.format_preview_label.setProperty("role", "caption")
+        format_layout.addWidget(self.format_preview_label)
+        form.addWidget(format_group)
+
+        # 并发。
+        concur_row = QHBoxLayout()
+        concur_row.addWidget(QLabel("并发任务数"))
+        self.concurrency_spin = QSpinBox()
+        self.concurrency_spin.setObjectName("concurrency_spin")
+        self.concurrency_spin.setAccessibleName("并发任务数")
+        self.concurrency_spin.setRange(1, 8)
+        self.concurrency_spin.setValue(2)
+        self.concurrency_spin.setToolTip("同时转换的任务数（启动时生效，运行后锁定）")
+        concur_row.addWidget(self.concurrency_spin)
+        concur_row.addStretch(1)
+        form.addLayout(concur_row)
+
+        # 可折叠高级选项。
+        self.advanced_group = QGroupBox("高级选项", page)
+        self.advanced_group.setCheckable(True)
+        self.advanced_group.setChecked(False)
+        self.advanced_group.setObjectName("advanced_group")
+        self.advanced_group.setAccessibleName("高级选项")
+        adv_layout = QGridLayout(self.advanced_group)
+        adv_layout.setSpacing(8)
+
+        self.centroid_check = QCheckBox("仅性质心谱")
+        self.centroid_check.setObjectName("centroid_check")
+        self.centroid_check.setAccessibleName("仅性质心谱")
+        self.hrms_check = QCheckBox("高分辨采集提示")
+        self.hrms_check.setObjectName("hrms_check")
+        self.hrms_check.setAccessibleName("高分辨采集提示")
+        self.overwrite_check = QCheckBox("覆盖已存在的输出文件")
+        self.overwrite_check.setObjectName("overwrite_check")
+        self.overwrite_check.setAccessibleName("覆盖已存在输出")
+        adv_layout.addWidget(self.centroid_check, 0, 0)
+        adv_layout.addWidget(self.hrms_check, 0, 1)
+        adv_layout.addWidget(self.overwrite_check, 1, 0, 1, 2)
+
+        self.compression_combo = _FormatCombo(
+            [("zlib 压缩", "zlib"), ("不压缩", "none")], "compression_combo", "二进制压缩"
+        )
+        self.precision_combo = _FormatCombo(
+            [("32 位", 32), ("64 位", 64)], "precision_combo", "数值精度"
+        )
+        adv_layout.addWidget(QLabel("mzML 压缩"), 2, 0)
+        adv_layout.addWidget(self.compression_combo, 2, 1)
+        adv_layout.addWidget(QLabel("mzML 精度"), 3, 0)
+        adv_layout.addWidget(self.precision_combo, 3, 1)
+
+        self.sampling_rate_spin = QSpinBox()
+        self.sampling_rate_spin.setObjectName("sampling_rate_spin")
+        self.sampling_rate_spin.setAccessibleName("采样率 Hz")
+        self.sampling_rate_spin.setRange(0, 1_000_000)
+        self.sampling_rate_spin.setSpecialValueText("默认")
+        self.resample_check = QCheckBox("允许线性重采样（有损）")
+        self.resample_check.setObjectName("resample_check")
+        self.resample_check.setAccessibleName("允许线性重采样")
+        self.num_points_spin = QSpinBox()
+        self.num_points_spin.setObjectName("num_points_spin")
+        self.num_points_spin.setAccessibleName("均匀点数")
+        self.num_points_spin.setRange(0, 10_000_000)
+        self.num_points_spin.setSpecialValueText("默认")
+        adv_layout.addWidget(QLabel("ABF 采样率 (Hz)"), 4, 0)
+        adv_layout.addWidget(self.sampling_rate_spin, 4, 1)
+        adv_layout.addWidget(self.resample_check, 5, 0, 1, 2)
+        adv_layout.addWidget(QLabel("ABF 均匀点数"), 6, 0)
+        adv_layout.addWidget(self.num_points_spin, 6, 1)
+
+        self.abf_warning = QLabel(_ABF_WARNING)
+        self.abf_warning.setObjectName("abf_warning")
+        self.abf_warning.setWordWrap(True)
+        self.abf_warning.setProperty("role", "caption")
+        adv_layout.addWidget(self.abf_warning, 7, 0, 1, 2)
+        form.addWidget(self.advanced_group)
+
+        form.addStretch(1)
+        return page
+
+    def _build_detail_page(self) -> QWidget:
+        page = QWidget(self)
+        page.setObjectName("detail_page")
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(10)
+
+        top = QHBoxLayout()
+        self.detail_back_button = QPushButton("← 返回概览")
+        self.detail_back_button.setObjectName("detail_back_button")
+        self.detail_back_button.setAccessibleName("返回概览")
+        self.detail_format_badge = QLabel("—")
+        self.detail_format_badge.setObjectName("detail_format_badge")
+        self.detail_format_badge.setAccessibleName("格式徽章")
+        top.addWidget(self.detail_back_button)
+        top.addWidget(self.detail_format_badge)
+        top.addStretch(1)
+        layout.addLayout(top)
+
+        self.detail_title = QLabel("选择左侧任务查看详情")
+        self.detail_title.setObjectName("detail_title")
+        self.detail_title.setAccessibleName("任务标题")
+        title_font = self.detail_title.font()
+        title_font.setBold(True)
+        self.detail_title.setFont(title_font)
+        layout.addWidget(self.detail_title)
+
+        self.detail_stage_label = QLabel("阶段：—")
+        self.detail_stage_label.setObjectName("detail_stage_label")
+        self.detail_stage_label.setAccessibleName("阶段步骤")
+        layout.addWidget(self.detail_stage_label)
+
+        self.detail_progress = QProgressBar()
+        self.detail_progress.setObjectName("detail_progress")
+        self.detail_progress.setRange(0, 1)
+        self.detail_progress.setValue(0)
+        self.detail_progress.setAccessibleName("任务进度")
+        layout.addWidget(self.detail_progress)
+
+        self.detail_meta_label = QLabel("")
+        self.detail_meta_label.setObjectName("detail_meta_label")
+        self.detail_meta_label.setWordWrap(True)
+        self.detail_meta_label.setAccessibleName("计数速度与耗时")
+        layout.addWidget(self.detail_meta_label)
+
+        self.detail_input_label = QLabel("")
+        self.detail_input_label.setObjectName("detail_input_label")
+        self.detail_input_label.setWordWrap(True)
+        self.detail_input_label.setProperty("role", "caption")
+        layout.addWidget(self.detail_input_label)
+
+        self.detail_output_label = QLabel("")
+        self.detail_output_label.setObjectName("detail_output_label")
+        self.detail_output_label.setWordWrap(True)
+        self.detail_output_label.setProperty("role", "caption")
+        layout.addWidget(self.detail_output_label)
+
+        buttons = QHBoxLayout()
+        self.detail_open_button = QPushButton("打开结果")
+        self.detail_open_button.setObjectName("detail_open_button")
+        self.detail_open_button.setAccessibleName("打开结果")
+        self.detail_reveal_button = QPushButton("定位结果")
+        self.detail_reveal_button.setObjectName("detail_reveal_button")
+        self.detail_reveal_button.setAccessibleName("定位结果")
+        self.detail_cancel_button = QPushButton("取消")
+        self.detail_cancel_button.setObjectName("detail_cancel_button")
+        self.detail_cancel_button.setAccessibleName("取消任务")
+        self.detail_retry_button = QPushButton("重试")
+        self.detail_retry_button.setObjectName("detail_retry_button")
+        self.detail_retry_button.setAccessibleName("重试任务")
+        buttons.addWidget(self.detail_open_button)
+        buttons.addWidget(self.detail_reveal_button)
+        buttons.addWidget(self.detail_cancel_button)
+        buttons.addWidget(self.detail_retry_button)
+        buttons.addStretch(1)
+        layout.addLayout(buttons)
+        layout.addStretch(1)
+        return page
+
+    def _build_diagnosis_page(self) -> QWidget:
+        page = QWidget(self)
+        page.setObjectName("diagnosis_page")
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(10)
+
+        top = QHBoxLayout()
+        self.diag_back_button = QPushButton("← 返回概览")
+        self.diag_back_button.setObjectName("diag_back_button")
+        self.diag_back_button.setAccessibleName("返回概览")
+        self.diag_badge = QLabel("诊断")
+        self.diag_badge.setObjectName("diag_badge")
+        top.addWidget(self.diag_back_button)
+        top.addWidget(self.diag_badge)
+        top.addStretch(1)
+        layout.addLayout(top)
+
+        self.diag_title = QLabel("任务未完成")
+        self.diag_title.setObjectName("diag_title")
+        self.diag_title.setAccessibleName("诊断标题")
+        diag_font = self.diag_title.font()
+        diag_font.setBold(True)
+        self.diag_title.setFont(diag_font)
+        layout.addWidget(self.diag_title)
+
+        self.diag_message = QLabel("")
+        self.diag_message.setObjectName("diag_message")
+        self.diag_message.setWordWrap(True)
+        self.diag_message.setAccessibleName("错误摘要")
+        layout.addWidget(self.diag_message)
+
+        tech_group = QGroupBox("技术细节（供反馈诊断）", page)
+        tech_layout = QVBoxLayout(tech_group)
+        self.error_summary_label = QLabel("")
         self.error_summary_label.setObjectName("error_summary_label")
-        self.error_summary_label.setProperty("role", "caption")
+        self.error_summary_label.setAccessibleName("错误摘要")
         self.error_detail_view = QPlainTextEdit()
         self.error_detail_view.setObjectName("error_detail_view")
         self.error_detail_view.setAccessibleName("错误详情")
         self.error_detail_view.setReadOnly(True)
-        self.error_detail_view.setPlaceholderText(
-            "异常类别、完整错误文本与结果路径在此显示；失败样本不会隐藏。"
-        )
-        detail_layout.addWidget(self.error_summary_label)
-        detail_layout.addWidget(self.error_detail_view)
-        detail_box.setMaximumHeight(180)
-        right_splitter.addWidget(detail_box)
+        tech_layout.addWidget(self.error_summary_label)
+        tech_layout.addWidget(self.error_detail_view)
+        layout.addWidget(tech_group, 1)
 
-        right_splitter.setSizes([380, 160])
-        layout.addWidget(right_splitter, 1)
-        return panel
+        actions = QHBoxLayout()
+        self.diag_retry_button = QPushButton("重试")
+        self.diag_retry_button.setObjectName("diag_retry_button")
+        self.diag_retry_button.setAccessibleName("重试失败任务")
+        self.diag_log_button = QPushButton("查看日志")
+        self.diag_log_button.setObjectName("diag_log_button")
+        self.diag_log_button.setAccessibleName("查看日志")
+        self.diag_feedback_button = QPushButton("报告此问题")
+        self.diag_feedback_button.setObjectName("diag_feedback_button")
+        self.diag_feedback_button.setAccessibleName("反馈此问题")
+        actions.addWidget(self.diag_retry_button)
+        actions.addWidget(self.diag_log_button)
+        actions.addStretch(1)
+        actions.addWidget(self.diag_feedback_button)
+        layout.addLayout(actions)
+        return page
 
     # ---------------------------------------------------------------- wiring
 
@@ -531,8 +847,10 @@ class MainWindow(QMainWindow):
             self.drop_zone.browseRequested.connect(self._pick_files)
         if hasattr(self.drop_zone, "folderBrowseRequested"):
             self.drop_zone.folderBrowseRequested.connect(self._pick_directory)
-        self.format_combo.currentIndexChanged.connect(self._apply_format_options)
-        self.filter_combo.currentIndexChanged.connect(self._refresh_tasks)
+
+        self.output_dir_edit.textChanged.connect(self._update_format_preview)
+        self.format_picker.formatsChanged.connect(lambda _f: self._update_format_preview())
+        self.advanced_group.toggled.connect(self._toggle_advanced)
 
         self.start_button.clicked.connect(self.start_conversion)
         self.cancel_button.clicked.connect(self._cancel_selected)
@@ -543,9 +861,19 @@ class MainWindow(QMainWindow):
         self.log_button.clicked.connect(self._open_log)
         self.feedback_button.clicked.connect(self.export_feedback)
 
-        if self.task_table.selectionModel() is not None:
-            self.task_table.selectionModel().currentChanged.connect(
-                lambda _cur, _prev: self._show_selected_details()
+        self.detail_back_button.clicked.connect(self._go_overview)
+        self.diag_back_button.clicked.connect(self._go_overview)
+        self.detail_open_button.clicked.connect(self._open_selected_result)
+        self.detail_reveal_button.clicked.connect(self._reveal_selected_result)
+        self.detail_cancel_button.clicked.connect(self._cancel_selected)
+        self.detail_retry_button.clicked.connect(self._retry_selected)
+        self.diag_retry_button.clicked.connect(self._retry_selected)
+        self.diag_log_button.clicked.connect(self._open_log)
+        self.diag_feedback_button.clicked.connect(self.export_feedback)
+
+        if self.task_list.selectionModel() is not None:
+            self.task_list.selectionModel().currentChanged.connect(
+                lambda _cur, _prev: self._on_selection_changed()
             )
 
         self._register_shortcuts()
@@ -554,13 +882,13 @@ class MainWindow(QMainWindow):
         mod = _modifier()
         self._shortcut(f"{mod}+O", self._pick_files)
         self._shortcut(f"Shift+{mod}+O", self._pick_directory)
-        self._shortcut(f"{mod}+F", lambda: self.filter_combo.setFocus())
         self._shortcut(f"{mod}+R", self._retry_selected)
         self._shortcut("Delete", self._remove_selected)
         self._shortcut("Backspace", self._remove_selected)
         self._shortcut("Return", self._open_selected_result)
         self._shortcut(f"Shift+{mod}+R", self._reveal_selected_result)
         self._shortcut(f"{mod}+.", self._cancel_selected)
+        self._shortcut(f"{mod}+B", self._go_overview)
         self._shortcut(f"Shift+{mod}+F", self.export_feedback)
 
     def _shortcut(self, sequence: str, slot: Any) -> None:
@@ -570,17 +898,17 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------- settings
 
-    def _format_id(self) -> str:
-        data = self.format_combo.currentData()
-        return str(data) if data else "mzml"
+    def _selected_formats(self) -> list[str]:
+        picker = self.format_picker
+        if picker is None:
+            return ["mzml"]
+        try:
+            return list(picker.selected_formats())
+        except Exception:
+            return []
 
     def _resolve_output_dir(self, inputs: list[str]) -> str:
-        """Resolve the output directory for a batch.
-
-        An explicit choice wins. When the field is empty the first input's
-        parent directory is used (never the process CWD) and written back into
-        the field so the choice stays visible to the user.
-        """
+        """显式输出目录优先；留空则取首个输入的父目录并回填显示（不落 CWD）。"""
         text = self.output_dir_edit.text().strip()
         if text:
             return text
@@ -598,11 +926,10 @@ class MainWindow(QMainWindow):
             options["hrms"] = True
         return options
 
-    def _writer_options(self) -> dict[str, Any]:
+    def _writer_options_for(self, fmt: str) -> dict[str, Any]:
         options: dict[str, Any] = {}
         if self.overwrite_check.isChecked():
             options["overwrite"] = True
-        fmt = self._format_id()
         if fmt == "mzml":
             compression = self.compression_combo.currentData()
             if compression:
@@ -621,45 +948,80 @@ class MainWindow(QMainWindow):
                     options["num_points"] = points
         return options
 
-    def _apply_format_options(self) -> None:
-        fmt = self._format_id()
-        self.mzml_group.setVisible(fmt == "mzml")
-        self.abf_group.setVisible(fmt == "abf")
+    def _writer_options(self) -> dict[str, Any]:
+        """旧测试接口：返回首个选中格式的 writer 选项。"""
+        formats = self._selected_formats()
+        return self._writer_options_for(formats[0] if formats else "mzml")
+
+    def _toggle_advanced(self, _checked: bool) -> None:
+        # 可勾选 QGroupBox 在取消勾选时原生折叠子控件，这里无需额外动作。
+        return
+
+    def _update_format_preview(self) -> None:
+        formats = self._selected_formats()
+        root = self.output_dir_edit.text().strip() or "（源文件旁目录）"
+        lines: list[str] = []
+        for fmt in formats:
+            dir_name = _FORMAT_DIR.get(fmt, fmt)
+            suffix = _FORMAT_SUFFIX.get(fmt, fmt)
+            lines.append(f"{root}/{dir_name}/<样本>.{suffix}")
+        self.format_preview_label.setText("输出布局（每种格式独立子目录）：\n" + "\n".join(lines))
 
     # ------------------------------------------------------- public test API
 
     def add_paths(self, paths: list[str]) -> None:
-        """Register raw files / directories into the conversion queue.
+        """把样本暂存到待转换清单；启动时才按当时格式批量入队。
 
-        Paths are passed through unchanged; the worker layer resolves them.
-        Chinese characters and spaces are preserved.
+        路径原样保留，中文与空格安全；解码/存在性判断留给 worker 层。
         """
         cleaned = [str(p) for p in paths if p]
         if not cleaned:
             return
-        if self.task_manager is None:
-            self._show_inline("任务后端尚未就绪，无法加入队列。")
-            return
-        try:
-            self.task_manager.add(
-                cleaned,
-                output_dir=self._resolve_output_dir(cleaned),
-                output_format=self._format_id(),
-                writer_options=self._writer_options(),
-                reader_options=self._reader_options(),
-            )
-        except Exception as exc:  # noqa: BLE001 — visible failure, not silent
-            self._show_inline(f"加入队列失败：{exc}")
-        self._refresh_tasks()
+        for path in cleaned:
+            if path not in self._pending_inputs:
+                self._pending_inputs.append(path)
+        self._refresh_pending()
+        self.detail_stack.setCurrentWidget(self.overview_page)
 
     def start_conversion(self) -> None:
-        """Start processing queued tasks through the TaskManager."""
+        """把暂存样本按当前选中格式批量入队，并启动处理。"""
         if self.task_manager is None:
-            self._show_inline("任务后端尚未就绪。")
+            self._show_inline("任务后端尚未就绪，无法启动。")
             return
-        # Pool size applies before the run starts; the manager exposes
-        # ``set_max_workers`` (tasks stage). Older managers without it keep
-        # the value captured at construction.
+        if not self._pending_inputs:
+            self._show_inline("还没有待转换样本，请先添加文件或目录。")
+            return
+
+        formats = self._selected_formats()
+        if not formats:
+            self._show_inline("请至少选择一种输出格式。")
+            return
+        out_dir = self._resolve_output_dir(self._pending_inputs)
+        reader = self._reader_options()
+        writer_by_format = {f: self._writer_options_for(f) for f in formats}
+
+        try:
+            self._enqueue_pending(out_dir, formats, writer_by_format, reader)
+        except Exception as exc:  # noqa: BLE001 — 失败可见，不静默
+            self._show_inline(f"加入队列失败：{exc}")
+            return
+
+        # 冲突任务启动前明确提醒（未开启覆盖且目标已存在），不静默继续。
+        conflicts = self._conflicting_tasks()
+        if conflicts and not self.overwrite_check.isChecked():
+            sample = "\n".join(f"· {self._task_output(c)}" for c in conflicts[:5])
+            more = "" if len(conflicts) <= 5 else f"\n… 另有 {len(conflicts) - 5} 个"
+            confirm = QMessageBox.warning(
+                self,
+                "输出已存在",
+                f"有 {len(conflicts)} 个输出已存在，且未开启覆盖：\n{sample}{more}\n\n"
+                "是否仍要继续？继续后这些任务可能被跳过或报错。",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if confirm != QMessageBox.Yes:
+                return
+
         set_workers = getattr(self.task_manager, "set_max_workers", None)
         if callable(set_workers):
             try:
@@ -670,18 +1032,39 @@ class MainWindow(QMainWindow):
             self.task_manager.start()
         except Exception as exc:  # noqa: BLE001
             self._show_inline(f"启动转换失败：{exc}")
-        # Concurrency is fixed once the pool is running.
+            return
+
+        # 池启动后并发数锁定。
         self.concurrency_spin.setEnabled(False)
+        self._pending_inputs.clear()
+        self._refresh_pending()
         self._refresh_tasks()
 
     def export_feedback(self) -> None:
-        """Open the local feedback dialog. Failure must stay visible."""
+        """打开本地反馈对话框；失败必须可见。"""
         try:
             from .feedback_dialog import FeedbackDialog
 
             FeedbackDialog(self, task_manager=self.task_manager).exec()
-        except Exception as exc:  # noqa: BLE001 — feedback failure visible
+        except Exception as exc:  # noqa: BLE001 — 反馈失败可见
             QMessageBox.critical(self, "反馈", f"反馈窗口无法打开：{exc}")
+
+    def feedback_ui_state(self) -> dict[str, Any]:
+        """汇总当前界面状态，供反馈诊断使用（不含敏感路径）。"""
+        state: dict[str, Any] = {
+            "window_title": self.windowTitle(),
+            "selected_formats": self._selected_formats(),
+            "concurrency": self.concurrency_spin.value(),
+            "filter": self._filter,
+            "pending_inputs": len(self._pending_inputs),
+            "active_page": self._page_name(),
+        }
+        if self.task_manager is not None:
+            try:
+                state["counts"] = self.task_manager.overall_progress()
+            except Exception:
+                state["counts"] = None
+        return state
 
     # ------------------------------------------------------------- picking
 
@@ -705,7 +1088,7 @@ class MainWindow(QMainWindow):
     def _selected_task(self) -> Any:
         if self.task_model is None:
             return None
-        index = self.task_table.currentIndex()
+        index = self.task_list.currentIndex()
         if not index.isValid():
             return None
         try:
@@ -755,11 +1138,9 @@ class MainWindow(QMainWindow):
     # -------------------------------------------------------- results / logs
 
     def _worker_helpers(self) -> tuple[Any, Any]:
-        """Return ``(open_local_path, reveal_in_file_manager)`` from worker.py.
+        """从 worker.py 取 ``open_local_path / reveal_in_file_manager``。
 
-        These are the adapter's platform helpers; when they do not resolve
-        (older parallel-stage build), :meth:`_fallback_open` covers the
-        unsupported path instead.
+        助手解析不到（旧并行阶段构建）时由 :meth:`_fallback_open` 兜底。
         """
         try:
             from . import worker
@@ -797,7 +1178,7 @@ class MainWindow(QMainWindow):
                 open_helper(path)
                 return
             self._fallback_open(path, reveal)
-        except Exception as exc:  # noqa: BLE001 — visible, not silent
+        except Exception as exc:  # noqa: BLE001 — 可见，不静默
             QMessageBox.critical(
                 self,
                 "无法定位结果" if reveal else "无法打开结果",
@@ -805,11 +1186,7 @@ class MainWindow(QMainWindow):
             )
 
     def _fallback_open(self, path: Path, reveal: bool) -> None:
-        """Stdlib fallback when worker.py helpers are unavailable.
-
-        No shell is used; arguments are passed as a list so paths containing
-        Chinese characters or spaces remain safe.
-        """
+        """worker 助手不可用时的 stdlib 兜底；不经 shell，参数以列表传递。"""
         import subprocess
 
         if reveal:
@@ -841,21 +1218,147 @@ class MainWindow(QMainWindow):
             return
         self._open_path(log_file, reveal=False)
 
-    # --------------------------------------------------------- model refresh
+    # -------------------------------------------------------- enqueue helpers
+
+    def _enqueue_pending(
+        self,
+        out_dir: str,
+        formats: list[str],
+        writer_by_format: dict[str, dict[str, Any]],
+        reader: dict[str, Any],
+    ) -> list[Any]:
+        manager = self.task_manager
+        batch = getattr(manager, "add_batch", None)
+        if callable(batch):
+            # 真实批量入口：inputs × formats 展开，by_format 独立子目录；
+            # 覆盖标志与按格式 writer 选项一并交给管理器。
+            batch(
+                list(self._pending_inputs),
+                output_dir=out_dir,
+                output_formats=formats,
+                layout="by_format",
+                overwrite=self.overwrite_check.isChecked(),
+                writer_options_by_format=writer_by_format,
+                reader_options=reader,
+            )
+            return list(manager.tasks())
+        snapshots: list[Any] = []
+        for fmt in formats:
+            snapshots.extend(
+                manager.add(
+                    list(self._pending_inputs),
+                    output_dir=out_dir,
+                    output_format=fmt,
+                    writer_options=writer_by_format.get(fmt, {}),
+                    reader_options=reader,
+                )
+            )
+        return snapshots
+
+    def _task_output(self, task: Any) -> str:
+        return str(
+            getattr(task, "result_path", None)
+            or getattr(task, "output_path", None)
+            or getattr(task, "input_path", None)
+            or "<未知路径>"
+        )
+
+    def _conflicting_tasks(self) -> list[Any]:
+        conflicts: list[Any] = []
+        if self.task_manager is None:
+            return conflicts
+        for task in self.task_manager.tasks():
+            if getattr(task, "conflict", False):
+                conflicts.append(task)
+                continue
+            error_kind = getattr(task, "error_kind", None)
+            if error_kind == "exists":
+                conflicts.append(task)
+                continue
+            path = self._task_output(task)
+            if path and path != "<未知路径>" and Path(path).exists():
+                conflicts.append(task)
+        return conflicts
+
+    # ------------------------------------------------------------- pending
+
+    def _refresh_pending(self) -> None:
+        self.pending_list.clear()
+        for path in self._pending_inputs:
+            item = QListWidgetItem(path)
+            item.setData(Qt.UserRole, path)
+            self.pending_list.addItem(item)
+        has_pending = bool(self._pending_inputs)
+        self.pending_list.setVisible(has_pending)
+        self.pending_hint.setVisible(not has_pending)
+        self._refresh_start_state()
+
+    def _refresh_start_state(self) -> None:
+        """开始按钮：有待转换样本，或队列中仍有排队/运行任务时才启用。"""
+        has_pending = bool(self._pending_inputs)
+        has_active = False
+        if self.task_manager is not None:
+            try:
+                agg = self.task_manager.overall_progress()
+                has_active = (
+                    agg.get("queued", 0) > 0 or agg.get("running", 0) > 0
+                )
+            except Exception:
+                has_active = False
+        self.start_button.setEnabled(has_pending or has_active)
+
+    def _refresh_action_state(self) -> None:
+        """按选中任务状态、队列终态与产物是否存在，启停上下文动作按钮。"""
+        task = self._selected_task()
+        status = _status_value(task) if task is not None else ""
+        can_cancel = task is not None and status in (_RUNNING_STATUSES | {"queued"})
+        can_retry = task is not None and status in {"failed", "cancelled"}
+        result = (
+            getattr(task, "result_path", None) or getattr(task, "output_path", None)
+            if task is not None
+            else None
+        )
+        can_open = task is not None and status == "succeeded" and bool(result)
+
+        self.cancel_button.setEnabled(can_cancel)
+        self.retry_button.setEnabled(can_retry)
+        self.open_result_button.setEnabled(can_open)
+        self.reveal_result_button.setEnabled(can_open)
+        self.detail_cancel_button.setEnabled(can_cancel)
+        self.detail_retry_button.setEnabled(can_retry)
+        self.detail_open_button.setEnabled(can_open)
+        self.detail_reveal_button.setEnabled(can_open)
+
+        has_finished = False
+        if self.task_manager is not None:
+            try:
+                has_finished = any(
+                    _status_value(t) in _FINISHED_STATUSES
+                    for t in self.task_manager.tasks()
+                )
+            except Exception:
+                has_finished = False
+        self.clear_finished_button.setEnabled(has_finished)
+
+    # ---------------------------------------------------------- task refresh
 
     def _on_task_changed(self, _task: Any = None) -> None:
-        # Worker/monitor thread reaches this via the queued Signal connection.
+        # worker/monitor 线程经 queued Signal 回到这里。
+        self._refresh_tasks()
+
+    def _set_filter(self, filter_id: str) -> None:
+        self._filter = filter_id
+        for fid, chip in self._filter_chips.items():
+            chip.setChecked(fid == filter_id)
         self._refresh_tasks()
 
     def _matches_filter(self, task: Any) -> bool:
-        filter_id = self.filter_combo.currentData()
-        status = getattr(task, "status", "")
-        status = getattr(status, "value", status)
-        if filter_id == "all":
+        status = _status_value(task)
+        if self._filter == "all":
             return True
-        if filter_id == "running":
+        if self._filter == "running":
             return status in _RUNNING_STATUSES
-        return status == filter_id
+        return status == self._filter
 
     def _refresh_tasks(self) -> None:
         if self._refresh_blocked:
@@ -883,7 +1386,7 @@ class MainWindow(QMainWindow):
         for row in range(self.task_model.rowCount()):
             candidate = self.task_model.task_at(row)
             if getattr(candidate, "id", None) == task_id:
-                self.task_table.setCurrentIndex(self.task_model.index(row, 0))
+                self.task_list.setCurrentIndex(self.task_model.index(row, 0))
                 return
 
     def _update_summary(self, tasks: list[Any]) -> None:
@@ -907,8 +1410,7 @@ class MainWindow(QMainWindow):
             queued = running = succeeded = failed = skipped = cancelled = 0
             finished = 0
             for task in tasks:
-                status = getattr(task, "status", "")
-                status = getattr(status, "value", status)
+                status = _status_value(task)
                 if status in _RUNNING_STATUSES:
                     running += 1
                 elif status == "succeeded":
@@ -932,8 +1434,17 @@ class MainWindow(QMainWindow):
         if cancelled:
             summary += f" · 取消 {cancelled}"
         self.summary_label.setText(summary)
+        self.task_count_label.setText(str(total))
 
-        if total:
+        active_workers = running if aggregate is not None else running
+        self.status_concurrency_label.setText(
+            f"并发 {self.concurrency_spin.value()} · 运行 {active_workers}"
+        )
+
+        show_progress = total > 0
+        self.progress_label.setVisible(show_progress)
+        self.overall_progress.setVisible(show_progress)
+        if show_progress:
             self.overall_progress.setRange(0, total)
             self.overall_progress.setValue(finished)
             self.overall_progress.setFormat(f"{finished} / {total}")
@@ -942,46 +1453,112 @@ class MainWindow(QMainWindow):
             self.overall_progress.setValue(0)
             self.overall_progress.setFormat("—")
 
+        row_count = self.task_model.rowCount() if self.task_model is not None else 0
+        self.task_empty_label.setVisible(row_count == 0)
+        self._refresh_start_state()
+        self._refresh_action_state()
+
+    # ------------------------------------------------------- detail routing
+
+    def _page_name(self) -> str:
+        if self.detail_stack.currentWidget() is self.detail_page:
+            return "detail"
+        if self.detail_stack.currentWidget() is self.diagnosis_page:
+            return "diagnosis"
+        return "overview"
+
+    def _go_overview(self) -> None:
+        self.detail_stack.setCurrentWidget(self.overview_page)
+
+    def _on_selection_changed(self) -> None:
+        self._show_selected_details()
+        self._refresh_action_state()
+
     def _show_selected_details(self) -> None:
         task = self._selected_task()
         if task is None:
-            self.error_summary_label.setText("选中任务后显示状态、计数与错误信息")
-            self.error_detail_view.setPlainText("")
             return
 
-        status = getattr(task, "status", "")
-        status = getattr(status, "value", status)
+        status = _status_value(task)
+        if status in {"failed", "cancelled", "skipped"}:
+            self._populate_diagnosis(task)
+            self.detail_stack.setCurrentWidget(self.diagnosis_page)
+        else:
+            self._populate_detail(task)
+            self.detail_stack.setCurrentWidget(self.detail_page)
+
+    def _populate_detail(self, task: Any) -> None:
+        status = _status_value(task)
         label = _STATUS_LABELS.get(status, status or "未知")
-        input_path = getattr(task, "input_path", "")
-        result_path = getattr(task, "result_path", None) or getattr(
-            task, "output_path", None
-        )
+        fmt = getattr(task, "output_format", None) or "—"
+        self.detail_format_badge.setText(str(fmt).upper())
+        self.detail_title.setText(Path(str(getattr(task, "input_path", ""))).name or "任务")
+        self.detail_stage_label.setText(f"阶段：{label}")
+
+        current = getattr(task, "progress_current", None)
+        total = getattr(task, "progress_total", None)
+        if total:
+            self.detail_progress.setRange(0, int(total))
+            self.detail_progress.setValue(int(current or 0))
+            self.detail_progress.setFormat(f"{current or 0} / {total}")
+        elif current is not None:
+            self.detail_progress.setRange(0, 1)
+            self.detail_progress.setValue(0)
+            self.detail_progress.setFormat(f"已处理 {current}")
+        else:
+            self.detail_progress.setRange(0, 1)
+            self.detail_progress.setValue(0)
+            self.detail_progress.setFormat("—")
+
+        meta: list[str] = []
         spectra = getattr(task, "spectra_written", None)
         channels = getattr(task, "chromatograms_written", None)
-        elapsed = getattr(task, "elapsed_seconds", None)
-        error = getattr(task, "error", None)
-        phase = getattr(task, "phase_detail", None)
-
-        parts = [f"状态：{label}"]
-        if input_path:
-            parts.append(f"输入：{input_path}")
-        if result_path:
-            parts.append(f"输出：{result_path}")
-        if phase:
-            parts.append(f"阶段：{phase}")
         if spectra is not None:
-            parts.append(f"谱图：{spectra}")
+            meta.append(f"谱图 {spectra}")
         if channels is not None:
-            parts.append(f"通道：{channels}")
+            meta.append(f"通道 {channels}")
+        speed = getattr(task, "speed", None)
+        if speed:
+            meta.append(f"速度 {speed}")
+        elapsed = getattr(task, "elapsed_seconds", None)
         if elapsed is not None:
-            parts.append(f"耗时：{elapsed:.3f} s" if isinstance(elapsed, float) else f"耗时：{elapsed}")
-        self.error_summary_label.setText("　".join(parts[:3]))
+            meta.append(f"耗时 {elapsed:.3f} s" if isinstance(elapsed, float) else f"耗时 {elapsed}")
+        eta = getattr(task, "eta_seconds", None)
+        if eta is not None:
+            meta.append(f"预计剩余 {eta:.1f} s" if isinstance(eta, float) else f"预计剩余 {eta}")
+        heartbeat = getattr(task, "heartbeat_at", None)
+        if heartbeat:
+            meta.append(f"心跳 {heartbeat}")
+        if getattr(task, "stalled", False):
+            meta.append("⚠ 心跳停滞")
+        self.detail_meta_label.setText("　".join(meta) or "—")
 
-        detail_lines: list[str] = []
+        self.detail_input_label.setText(f"输入：{getattr(task, 'input_path', '')}")
+        result = getattr(task, "result_path", None) or getattr(task, "output_path", None)
+        self.detail_output_label.setText(f"输出：{result or '待写出'}")
+
+    def _populate_diagnosis(self, task: Any) -> None:
+        status = _status_value(task)
+        label = _STATUS_LABELS.get(status, status or "未知")
+        error = getattr(task, "error", None)
+        error_kind = getattr(task, "error_kind", None)
+        self.diag_badge.setText(label)
+        self.diag_title.setText(Path(str(getattr(task, "input_path", ""))).name or "任务未完成")
+        self.diag_message.setText(error or f"任务状态：{label}")
+        self.error_summary_label.setText(
+            f"类别：{error_kind or '未分类'}　·　状态：{label}"
+        )
+        detail_lines = [
+            f"输入：{getattr(task, 'input_path', '')}",
+            f"格式：{getattr(task, 'output_format', '') or '—'}",
+        ]
+        result = getattr(task, "result_path", None) or getattr(task, "output_path", None)
+        if result:
+            detail_lines.append(f"输出：{result}")
+        if error_kind:
+            detail_lines.append(f"错误类别：{error_kind}")
         if error:
             detail_lines.append(f"错误：{error}")
-        if not detail_lines and status == "succeeded":
-            detail_lines.append("转换完成，产物已写出。")
         self.error_detail_view.setPlainText("\n".join(detail_lines))
 
     def _show_inline(self, message: str) -> None:
@@ -998,13 +1575,7 @@ class MainWindow(QMainWindow):
     def grab_feedback_pixmap(
         self, redact_paths: bool = True, redact_names: bool = True
     ) -> QPixmap:
-        """Grab the window after temporarily redacting paths and sample names.
-
-        The queue snapshots, output field and error texts are replaced by
-        anonymized stand-ins before :meth:`grab`; originals are restored in
-        ``finally``, and worker-driven refreshes stay blocked for the duration
-        so a snapshot cannot repopulate leaked paths mid-grab.
-        """
+        """截图前临时脱敏路径/样本名，``finally`` 恢复并屏蔽事件刷新。"""
         saved = self._save_display_state()
         was_blocked = self._refresh_blocked
         self._refresh_blocked = True
@@ -1022,6 +1593,10 @@ class MainWindow(QMainWindow):
             "output_dir": self.output_dir_edit.text(),
             "summary": self.error_summary_label.text(),
             "detail": self.error_detail_view.toPlainText(),
+            "pending": list(self._pending_inputs),
+            "pending_items": [
+                self.pending_list.item(i).text() for i in range(self.pending_list.count())
+            ],
             "tasks": list(tasks),
         }
 
@@ -1029,6 +1604,11 @@ class MainWindow(QMainWindow):
         self.output_dir_edit.setText(saved["output_dir"])
         self.error_summary_label.setText(saved["summary"])
         self.error_detail_view.setPlainText(saved["detail"])
+        self._pending_inputs = list(saved["pending"])
+        self.pending_list.clear()
+        for text in saved["pending_items"]:
+            self.pending_list.addItem(QListWidgetItem(text))
+        self.pending_hint.setVisible(not self._pending_inputs)
         if self.task_model is not None:
             self.task_model.set_tasks(saved["tasks"])
             self.task_model.refresh()
@@ -1039,11 +1619,13 @@ class MainWindow(QMainWindow):
         if redact_paths:
             self.output_dir_edit.setText("")
         if redact_paths or redact_names:
-            # Pixel redaction cannot reliably remove every possible free-form
-            # path (especially paths containing spaces).  Replace free-form
-            # details wholesale instead of pretending a regex made them safe.
             self.error_summary_label.setText("路径与详细错误已按反馈选项脱敏")
             self.error_detail_view.setPlainText("详细错误与路径请查看诊断 ZIP 中的脱敏文本。")
+        # 待转换清单整列替换，避免自由文本路径（含空格）漏脱敏。
+        if redact_paths or redact_names:
+            self.pending_list.clear()
+            for index in range(len(self._pending_inputs)):
+                self.pending_list.addItem(QListWidgetItem(f"样本 #{index + 1}"))
         if self.task_model is not None:
             redacted = [
                 self._redacted_task(task, index, redact_paths, redact_names)
@@ -1059,8 +1641,7 @@ class MainWindow(QMainWindow):
         redact_paths: bool,
         redact_names: bool,
     ) -> dict[str, Any]:
-        status = getattr(task, "status", "")
-        status = getattr(status, "value", status)
+        status = _status_value(task)
         record: dict[str, Any] = {
             "id": getattr(task, "id", None),
             "status": status,
@@ -1110,10 +1691,36 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------- lifecycle
 
-    def closeEvent(self, event: Any) -> None:  # noqa: N802 (Qt naming)
+    def closeEvent(self, event: Any) -> None:  # noqa: N802
         if self.task_manager is not None:
             try:
                 self.task_manager.shutdown(timeout=5.0)
             except Exception:
                 pass
         super().closeEvent(event)
+
+
+class _FormatCombo(QWidget):
+    """小回退组合框：提供 ``currentData()`` 与旧测试期望的接口形状。"""
+
+    def __init__(
+        self,
+        items: list[tuple[str, Any]],
+        object_name: str,
+        accessible: str,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        from PySide6.QtWidgets import QComboBox
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self._combo = QComboBox(self)
+        self._combo.setObjectName(object_name)
+        self._combo.setAccessibleName(accessible)
+        for label, data in items:
+            self._combo.addItem(label, data)
+        layout.addWidget(self._combo)
+
+    def currentData(self) -> Any:
+        return self._combo.currentData()

@@ -45,6 +45,7 @@ from uniconvert.ui.widgets import (  # noqa: E402
     DropZone,
     ProgressDelegate,
     StatusBadgeDelegate,
+    TaskListModel,
     TaskTableModel,
     TaskTableView,
 )
@@ -398,4 +399,23 @@ def test_500_row_model_refresh_and_read_baseline(qapp: QApplication) -> None:
     # a reproducible baseline, not a tight benchmark gate.
     assert elapsed < 2.0, f"500-row model refresh + full read took {elapsed:.3f}s"
     # Per-row cost recorded here so regressions are visible in the assertion.
+    assert elapsed / 500 < 0.004, f"per-row cost {elapsed / 500:.4f}s"
+
+
+def test_500_row_list_model_refresh_and_read_baseline(qapp: QApplication) -> None:
+    """v2 list view model: same 500-row refresh + read baseline."""
+    records = [_record(i, "converting") for i in range(500)]
+    model = TaskListModel()
+
+    started = time.perf_counter()
+    model.set_tasks(records)
+    model.refresh()
+    for row in range(model.rowCount()):
+        index = model.index(row, 0)
+        model.data(index, Qt.ItemDataRole.DisplayRole)
+        model.data(index, model.TaskRole)
+    elapsed = time.perf_counter() - started
+
+    assert model.rowCount() == 500
+    assert elapsed < 2.0, f"500-row list model refresh + full read took {elapsed:.3f}s"
     assert elapsed / 500 < 0.004, f"per-row cost {elapsed / 500:.4f}s"
