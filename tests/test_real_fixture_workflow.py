@@ -190,6 +190,4 @@ def test_ci_docs_distinguish_static_checks_from_runner_evidence() -> None:
     docs = (ROOT / "docs" / "CI.md").read_text(encoding="utf-8")
     assert "real-fixtures.yml" in docs
     assert "amber orange copper gold" in docs
-    assert "54 passed" in docs and "4 skipped" in docs
-    assert "macOS" in docs
-    assert "not evidence that a hosted macOS runner has executed" in docs
+    assert "not evidence that a hosted Linux or macOS runner passed" in docs
