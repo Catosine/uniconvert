@@ -19,6 +19,7 @@ from .exceptions import (
     UniConvertError,
     DependencyError,
     FormatError,
+    OperationCancelledError,
     UnsupportedFormatError,
 )
 from .models import Chromatogram, ConversionResult, RunMetadata, Spectrum
@@ -43,6 +44,7 @@ __all__ = [
     "UnsupportedFormatError",
     "FormatError",
     "DependencyError",
+    "OperationCancelledError",
     "convert",
 ]
 

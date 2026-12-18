@@ -1,8 +1,6 @@
 """High-level, streaming format conversion."""
 from __future__ import annotations
 
-import errno
-import fcntl
 import os
 import tempfile
 import time
@@ -11,7 +9,9 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator
 
 import numpy as np
+from filelock import FileLock
 
+from .exceptions import OperationCancelledError
 from .models import Chromatogram, ConversionResult, Spectrum
 
 _FORMATS = {
@@ -85,45 +85,43 @@ def _safe_unlink(path: Path) -> None:
         pass
 
 
-def _acquire_promote_lock(lock_path: Path) -> tuple[Path, int]:
-    """Acquire an exclusive advisory ``flock``; return ``(path, fd)`` handle.
+def _check_cancelled(should_cancel: Callable[[], bool] | None) -> None:
+    """Poll the caller's cancellation predicate and raise if it fired.
 
-    The stable lock sibling is created with ``O_CREAT`` and kept on disk after
-    release. The kernel holds the lock against the open file description and
-    releases it automatically if the holder crashes, so there is no stale-file
-    deletion, owner token, or read-back race between release and a new holder.
-    The non-blocking attempt retries until the ``time.monotonic()`` deadline.
-    ``flock`` is a POSIX Unix primitive; this package targets Linux/macOS.
+    Checked only at Python-level boundaries (spectrum edges, before/after ABF
+    materialization, before promotion). A single native decode block in flight
+    cannot be interrupted; cancellation takes effect at the next boundary.
     """
-    deadline = time.monotonic() + _PROMOTE_LOCK_TIMEOUT_SECONDS
-    retryable = {errno.EAGAIN, errno.EACCES, getattr(errno, "EWOULDBLOCK", errno.EAGAIN)}
-    fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
-    try:
-        while True:
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                return lock_path, fd
-            except OSError as exc:
-                if exc.errno not in retryable:
-                    raise
-                if time.monotonic() >= deadline:
-                    raise TimeoutError(
-                        f"timed out after {_PROMOTE_LOCK_TIMEOUT_SECONDS}s "
-                        f"waiting for the promotion lock {lock_path.name}"
-                    ) from None
-                time.sleep(_PROMOTE_LOCK_RETRY_SECONDS)
-    except BaseException:
-        os.close(fd)
-        raise
+    if should_cancel is not None and should_cancel():
+        raise OperationCancelledError(
+            "Conversion cancelled at the caller's request."
+        )
 
 
-def _release_promote_lock(handle: tuple[Path, int]) -> None:
-    """Unlock and close the handle; the lock file itself is retained."""
-    _lock_path, fd = handle
-    try:
-        fcntl.flock(fd, fcntl.LOCK_UN)
-    finally:
-        os.close(fd)
+def _acquire_promote_lock(lock_path: Path) -> tuple[Path, FileLock]:
+    """Acquire an exclusive advisory lock; return ``(path, lock)`` handle.
+
+    The stable lock sibling is created on first use and kept on disk after
+    release. ``filelock`` serializes both threads (in-process mutex) and
+    processes (native file lock: ``flock`` on POSIX, ``msvcrt`` on Windows),
+    and the OS releases the lock automatically if the holder crashes, so there
+    is no stale-file deletion, owner token, or read-back race between release
+    and a new holder. Acquisition polls until the ``time.monotonic()``
+    deadline; waiting longer raises :class:`TimeoutError`.
+    """
+    lock = FileLock(
+        str(lock_path),
+        timeout=_PROMOTE_LOCK_TIMEOUT_SECONDS,
+        mode=0o644,
+    )
+    lock.acquire(poll_interval=_PROMOTE_LOCK_RETRY_SECONDS)
+    return lock_path, lock
+
+
+def _release_promote_lock(handle: tuple[Path, FileLock]) -> None:
+    """Release the lock; the lock file itself is retained."""
+    _lock_path, lock = handle
+    lock.release()
 
 
 def _metadata_mapping(metadata: Any) -> dict[str, Any]:
@@ -176,6 +174,7 @@ def convert(
     reader_options: dict[str, Any] | None = None,
     writer_options: dict[str, Any] | None = None,
     progress: Callable[[int], None] | None = None,
+    should_cancel: Callable[[], bool] | None = None,
 ) -> ConversionResult:
     """Convert an Agilent acquisition without retaining all spectra in memory.
 
@@ -183,6 +182,12 @@ def convert(
     ``writer_options={'overwrite': True}`` is supplied. ABF receives native
     chromatograms when available, otherwise a derived TIC; it never receives m/z
     spectra because ABF has no lossless mass-spectrum representation.
+
+    ``should_cancel`` is an optional zero-argument predicate polled at spectrum
+    boundaries, before/after ABF materialization, and before the final
+    promotion. When it returns true the pipeline raises
+    :class:`~uniconvert.exceptions.OperationCancelledError`; the staged
+    partial and any committed sidecar are rolled back by the standard cleanup.
     """
     from .exceptions import FormatError
     from .registry import open_raw
@@ -223,7 +228,7 @@ def convert(
     spectra_written = 0
     chromatograms_written = 0
     promote_lock = _promote_lock_path(destination)
-    lock_handle: tuple[Path, int] | None = None
+    lock_handle: tuple[Path, FileLock] | None = None
 
     def _recheck_targets_locked() -> None:
         if destination.exists() and not overwrite:
@@ -245,11 +250,23 @@ def convert(
             if canonical == "abf":
                 # Materialize channels without holding the lock; only the sidecar
                 # + main pair commit needs mutual exclusion.
+                _check_cancelled(should_cancel)
                 chromatograms = list(reader.iter_chromatograms())
                 if not chromatograms:
-                    chromatograms = list(_tic_from_spectra(reader.iter_spectra()))
+                    _check_cancelled(should_cancel)
+
+                    def _tic_spectra():
+                        for spectrum in reader.iter_spectra():
+                            _check_cancelled(should_cancel)
+                            yield spectrum
+
+                    chromatograms = list(_tic_from_spectra(_tic_spectra()))
                 if not chromatograms:
                     raise FormatError("No chromatograms or spectra available for ABF export")
+                # Re-poll after materialization: the channel list and derived TIC
+                # sweep may have taken a while, and cancellation must land
+                # before the pair write commits anything.
+                _check_cancelled(should_cancel)
                 # The sidecar is committed inside the writer, so the lock is
                 # held across the ABF pair write: otherwise a concurrent peer
                 # could commit its sidecar ahead of this run's main file.
@@ -266,11 +283,13 @@ def convert(
                 if sidecar_final is not None and "sidecar" not in abf_options:
                     abf_options["sidecar"] = sidecar_final
                     sidecar_injected = True
+                _check_cancelled(should_cancel)
                 chromatograms_written = writer(chromatograms, temporary, **abf_options)
             else:
                 def counted() -> Iterator[Spectrum]:
                     nonlocal spectra_written
                     for spectrum in reader.iter_spectra():
+                        _check_cancelled(should_cancel)
                         level = int(getattr(spectrum, "ms_level", 1))
                         # The unified MS1/MS2 dialects are level-specific. A
                         # real MS/MS acquisition interleaves both levels, so
@@ -315,6 +334,7 @@ def convert(
                 # committed. Staging stays unlocked so peers stage in parallel.
                 lock_handle = _acquire_promote_lock(promote_lock)
                 _recheck_targets_locked()
+        _check_cancelled(should_cancel)
         if not temporary.exists():
             _rollback_sidecar()
             raise FormatError(

@@ -49,18 +49,16 @@ Format evidence (see ``docs/ABF.md`` for the full list)
 """
 from __future__ import annotations
 
-import errno
-import fcntl
 import json
 import math
 import os
 import struct
 import tempfile
-import time
 from pathlib import Path
 from typing import Any, BinaryIO, Iterable, Sequence
 
 import numpy as np
+from filelock import FileLock
 
 from ..exceptions import FormatError, UnsupportedFormatError
 
@@ -619,44 +617,29 @@ def _pair_lock_path(destination: Path) -> Path:
     return destination.parent / f".{destination.name}.pair.lock"
 
 
-def _acquire_pair_lock(lock_path: Path) -> tuple[Path, int]:
-    """Acquire an exclusive advisory ``flock``; return ``(path, fd)`` handle.
+def _acquire_pair_lock(lock_path: Path) -> tuple[Path, FileLock]:
+    """Acquire an exclusive advisory lock; return ``(path, lock)`` handle.
 
-    The stable lock sibling is created with ``O_CREAT`` and kept on disk after
-    release. The kernel releases the lock if the holder crashes, so no stale
-    deletion, owner token, or release/read-back race is involved. The
-    non-blocking attempt retries until the ``time.monotonic()`` deadline.
-    ``flock`` is a POSIX Unix primitive; this package targets Linux/macOS.
+    The stable lock sibling is kept on disk after release. ``filelock``
+    serializes both threads and processes with a native file lock (``flock``
+    on POSIX, ``msvcrt`` on Windows) plus an in-process mutex; the OS releases
+    the lock if the holder crashes, so no stale deletion, owner token, or
+    release/read-back race is involved. Acquisition polls until the
+    ``time.monotonic()`` deadline; waiting longer raises :class:`TimeoutError`.
     """
-    deadline = time.monotonic() + _PAIR_LOCK_TIMEOUT_SECONDS
-    retryable = {errno.EAGAIN, errno.EACCES, getattr(errno, "EWOULDBLOCK", errno.EAGAIN)}
-    fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
-    try:
-        while True:
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                return lock_path, fd
-            except OSError as exc:
-                if exc.errno not in retryable:
-                    raise
-                if time.monotonic() >= deadline:
-                    raise TimeoutError(
-                        f"timed out after {_PAIR_LOCK_TIMEOUT_SECONDS}s waiting "
-                        f"for the ABF pair lock {lock_path.name}"
-                    ) from None
-                time.sleep(_PAIR_LOCK_RETRY_SECONDS)
-    except BaseException:
-        os.close(fd)
-        raise
+    lock = FileLock(
+        str(lock_path),
+        timeout=_PAIR_LOCK_TIMEOUT_SECONDS,
+        mode=0o644,
+    )
+    lock.acquire(poll_interval=_PAIR_LOCK_RETRY_SECONDS)
+    return lock_path, lock
 
 
-def _release_pair_lock(handle: tuple[Path, int]) -> None:
-    """Unlock and close the handle; the lock file itself is retained."""
-    _lock_path, fd = handle
-    try:
-        fcntl.flock(fd, fcntl.LOCK_UN)
-    finally:
-        os.close(fd)
+def _release_pair_lock(handle: tuple[Path, FileLock]) -> None:
+    """Release the lock; the lock file itself is retained."""
+    _lock_path, lock = handle
+    lock.release()
 
 
 def _staged_sibling(destination: Path, label: str) -> Path:
@@ -711,7 +694,7 @@ def _atomic_write_pair(
     main_committed = False
     side_committed = False
     lock_path = _pair_lock_path(lock_target or destination)
-    lock_handle: tuple[Path, int] | None = None
+    lock_handle: tuple[Path, FileLock] | None = None
     try:
         main_tmp.write_bytes(main_bytes)
         if side_tmp is not None and sidecar_bytes is not None:

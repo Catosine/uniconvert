@@ -10,6 +10,7 @@ __all__ = [
     "UnsupportedFormatError",
     "FormatError",
     "DependencyError",
+    "OperationCancelledError",
 ]
 
 
@@ -38,4 +39,14 @@ class DependencyError(UniConvertError, ImportError):
 
     Inherits :class:`ImportError` so code that already imports the optional
     dependency keeps working with plain ``except ImportError`` handling.
+    """
+
+
+class OperationCancelledError(UniConvertError):
+    """Cooperative cancellation requested through the caller's predicate.
+
+    Raised when the ``should_cancel`` callable supplied to
+    :func:`uniconvert.convert` reports that the conversion must stop. The
+    standard cleanup path removes the staged partial and rolls back any
+    committed sidecar, so no half-written destination survives.
     """

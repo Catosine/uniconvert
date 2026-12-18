@@ -30,7 +30,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from importlib import import_module
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
 import numpy as np
 import pytest
@@ -41,6 +41,7 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.exceptions import OperationCancelledError  # noqa: E402
 from uniconvert.models import Chromatogram, RunMetadata, Spectrum  # noqa: E402
 from uniconvert import registry  # noqa: E402
 from uniconvert.writers import abf as abf_writer  # noqa: E402
@@ -410,7 +411,7 @@ def test_multiprocess_abf_paired_main_matches_sidecar(tmp_path: Path) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Same-directory lock: POSIX flock, stable retained file, kernel release
+# Same-directory lock: filelock advisory lock, stable retained file, OS release
 # --------------------------------------------------------------------------- #
 
 _LOCK_SUITES = [
@@ -477,22 +478,131 @@ def test_active_lock_blocks_a_second_holder(
     release(retry)
 
 
+def _bad_acquire_lock(module: Any, exc: OSError) -> type[Any]:
+    """Subclass the module's ``FileLock`` whose ``acquire`` raises ``exc``.
+
+    The POSIX ``flock`` seam used by the old implementation is gone: the lock
+    backend is :class:`filelock.FileLock`, so the non-retryable acquisition
+    failure is injected at that class's ``acquire`` method. The constructor
+    still runs against the real class, so the stable lock sibling is created
+    exactly as in production.
+    """
+    real_lock_cls = module.FileLock
+
+    class _BadAcquireLock(real_lock_cls):  # type: ignore[misc]
+        def acquire(self, *args: Any, **kwargs: Any) -> Any:
+            raise exc
+
+    return _BadAcquireLock
+
+
 @pytest.mark.parametrize("suite_name", [s[0] for s in _LOCK_SUITES])
-def test_non_retryable_flock_errno_propagates(
+def test_non_retryable_lock_oserror_propagates(
     tmp_path: Path, suite_name: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """A non-retryable ``OSError`` from lock acquisition propagates unchanged.
+
+    The seam is :meth:`filelock.FileLock.acquire` (the legacy POSIX
+    advisory-lock monkeypatch is gone). The error keeps its ``errno``; no
+    target artifact is produced; and after the failed acquisition the lock is
+    free — a fresh real holder can acquire the same retained lock sibling.
+    """
     import errno as _errno
+
+    from filelock import FileLock as RealFileLock
 
     module, acquire, _release, _ = _lock_suite(suite_name)
     lock_path = tmp_path / ".target.lock"
+    boom = OSError(_errno.EBADF, "bad file descriptor")
+    monkeypatch.setattr(module, "FileLock", _bad_acquire_lock(module, boom))
 
-    def _bad_flock(_fd: int, _flag: int) -> None:
-        raise OSError(_errno.EBADF, "bad file descriptor")
-
-    monkeypatch.setattr(module.fcntl, "flock", _bad_flock)
     with pytest.raises(OSError) as exc_info:
         acquire(lock_path)
     assert exc_info.value.errno == _errno.EBADF
+
+    # No staged or promoted target was produced at this seam. The lock
+    # sibling itself is backend-created lazily on a successful acquire, so its
+    # presence here is not asserted; leftover staging siblings are.
+    assert _leftover_stagers(tmp_path) == []
+
+    # The failed acquisition must not leave a held lock behind: a real
+    # holder acquires and releases the same path cleanly.
+    recheck = RealFileLock(str(lock_path), timeout=1.0)
+    recheck.acquire(poll_interval=0.01)
+    try:
+        assert lock_path.exists()
+    finally:
+        recheck.release()
+
+
+def _lock_is_free(lock_path: Path) -> None:
+    """A fresh real holder can acquire (and release) the retained lock file."""
+    from filelock import FileLock as RealFileLock
+
+    recheck = RealFileLock(str(lock_path), timeout=1.0)
+    recheck.acquire(poll_interval=0.01)
+    try:
+        assert lock_path.exists()
+    finally:
+        recheck.release()
+
+
+def test_promote_lock_acquire_failure_cleans_partial_and_releases_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Promote-lock acquisition failure: partial removed, reader released, lock free."""
+    import errno as _errno
+
+    destination = tmp_path / "promote.mzml"
+    readers: list[_FakeReader] = []
+
+    def _factory(path: Any, **kw: Any) -> _FakeReader:
+        reader = _FakeReader(path, **kw)
+        readers.append(reader)
+        return reader
+
+    monkeypatch.setattr(registry, "open_raw", _factory)
+    monkeypatch.setattr(convert_mod, "_load_writer", lambda module, fn: _fake_writer)
+    boom = OSError(_errno.EBADF, "bad file descriptor")
+    monkeypatch.setattr(
+        convert_mod, "FileLock", _bad_acquire_lock(convert_mod, boom)
+    )
+
+    with pytest.raises(OSError) as exc_info:
+        convert_mod.convert(
+            "fake.d", destination, output_format="mzml",
+            writer_options={"overwrite": True},
+        )
+    assert exc_info.value.errno == _errno.EBADF
+
+    assert not destination.exists(), "no promoted destination may survive"
+    assert _leftover_stagers(tmp_path) == [], "staged partial must be removed"
+    assert all(reader.closed for reader in readers), "reader must be released"
+    _lock_is_free(convert_mod._promote_lock_path(destination))
+
+
+def test_pair_lock_acquire_failure_cleans_pair_and_temps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pair-lock acquisition failure: main + sidecar absent, staged temps removed."""
+    import errno as _errno
+
+    out = tmp_path / "pair.abf"
+    sidecar = Path(str(out) + ".json")
+    boom = OSError(_errno.EBADF, "bad file descriptor")
+    monkeypatch.setattr(
+        abf_writer, "FileLock", _bad_acquire_lock(abf_writer, boom)
+    )
+
+    with pytest.raises(OSError) as exc_info:
+        abf_writer.write_abf([_strict_channel()], out)
+    assert exc_info.value.errno == _errno.EBADF
+
+    assert not out.exists(), "no main ABF may survive"
+    assert not sidecar.exists(), "no sidecar may survive"
+    leftovers = [p.name for p in tmp_path.iterdir() if ".tmp." in p.name]
+    assert leftovers == [], "staged main/sidecar temps must be removed"
+    _lock_is_free(abf_writer._pair_lock_path(out))
 
 
 @pytest.mark.parametrize("suite_name", [s[0] for s in _LOCK_SUITES])
@@ -502,8 +612,8 @@ def test_release_never_unlocks_by_deleting_the_lock_file(
     """Interleaving regression: release must not unlink a new holder's file.
 
     The older token/stale design could unlink a lock recreated between the
-    holder's read and release. The flock design never unlinks the lock file at
-    all; simulate the file being replaced after acquisition and confirm the
+    holder's read and release. The filelock design never unlinks the lock file
+    at all; simulate the file being replaced after acquisition and confirm the
     release leaves it on disk.
     """
     _module, acquire, release, _ = _lock_suite(suite_name)
@@ -558,3 +668,132 @@ def test_lock_released_after_exception(tmp_path: Path) -> None:
     retry = acquire(lock_path)
     release(retry)
     assert lock_path.exists()
+
+
+# --------------------------------------------------------------------------- #
+# Cooperative cancellation: mid-stream, pre-materialization, pre-promotion
+# --------------------------------------------------------------------------- #
+
+
+def _test_spectrum(index: int) -> Spectrum:
+    return Spectrum(
+        scan_id=str(index),
+        index=index,
+        retention_time=1.0 + index,
+        mz_array=[100.0, 200.0],
+        intensity_array=[10.0, 20.0],
+    )
+
+
+class _ScriptedReader(RawReader):
+    """Reader double with scripted spectra/chromatograms and lifecycle flag."""
+
+    def __init__(self, source: Any, *, spectra: Any = (), chroms: Any = ()) -> None:
+        self.source = Path(source)
+        self.closed = False
+        self._spectra = list(spectra)
+        self._chroms = list(chroms)
+
+    @property
+    def metadata(self) -> RunMetadata:
+        return RunMetadata(
+            source=self.source,
+            format_name="fake",
+            instrument=None,
+            acquisition_time=None,
+            scan_count=len(self._spectra),
+            extra={},
+        )
+
+    def iter_spectra(self) -> Iterator[Spectrum]:
+        yield from self._spectra
+
+    def iter_chromatograms(self) -> Iterator[Any]:
+        yield from self._chroms
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def _scheduled_predicate(
+    schedule: list[bool], calls: list[int]
+) -> Callable[[], bool]:
+    """Return a ``should_cancel`` predicate following ``schedule``, then True."""
+
+    def predicate() -> bool:
+        index = len(calls)
+        calls.append(index)
+        return schedule[index] if index < len(schedule) else schedule[-1]
+
+    return predicate
+
+
+def test_cancel_mid_stream_rolls_back_partial_and_closes_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cancellation during the mzML spectrum stream: partial removed, reader closed."""
+    reader = _ScriptedReader(
+        "fake.d", spectra=[_test_spectrum(i) for i in range(3)]
+    )
+    monkeypatch.setattr(registry, "open_raw", lambda path, **kw: reader)
+    calls: list[int] = []
+    destination = tmp_path / "mid.mzml"
+
+    with pytest.raises(OperationCancelledError):
+        convert_mod.convert(
+            "fake.d", destination, "mzml",
+            should_cancel=_scheduled_predicate([False, False, True], calls),
+        )
+
+    assert not destination.exists(), "no promoted mzML may survive"
+    assert _leftover_stagers(tmp_path) == [], "staged partial must be removed"
+    assert reader.closed, "reader must be released on cancellation"
+    assert len(calls) >= 3, "predicate must be polled at spectrum boundaries"
+
+
+def test_cancel_before_abf_materialization_rolls_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cancellation before ABF channel materialization: no pair, no partial."""
+    reader = _ScriptedReader("fake.d", chroms=[_strict_channel()])
+    monkeypatch.setattr(registry, "open_raw", lambda path, **kw: reader)
+    calls: list[int] = []
+    destination = tmp_path / "early.abf"
+    sidecar = Path(str(destination) + ".json")
+
+    with pytest.raises(OperationCancelledError):
+        convert_mod.convert(
+            "fake.d", destination, "abf",
+            should_cancel=_scheduled_predicate([True], calls),
+        )
+
+    assert not destination.exists(), "no ABF main file may survive"
+    assert not sidecar.exists(), "no ABF sidecar may survive"
+    assert _leftover_stagers(tmp_path) == [], "no staged partial may survive"
+    assert reader.closed, "reader must be released on cancellation"
+    assert calls == [0], "first pre-materialization boundary must fire"
+
+
+def test_cancel_before_abf_promotion_rolls_back_sidecar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cancellation after materialization, before the ABF pair commits."""
+    reader = _ScriptedReader("fake.d", chroms=[_strict_channel()])
+    monkeypatch.setattr(registry, "open_raw", lambda path, **kw: reader)
+    calls: list[int] = []
+    destination = tmp_path / "late.abf"
+    sidecar = Path(str(destination) + ".json")
+
+    with pytest.raises(OperationCancelledError):
+        convert_mod.convert(
+            "fake.d", destination, "abf",
+            should_cancel=_scheduled_predicate([False, False, True], calls),
+        )
+
+    assert not destination.exists(), "no ABF main file may survive"
+    assert not sidecar.exists(), "committed sidecar must be rolled back"
+    assert _leftover_stagers(tmp_path) == [], "no staged partial may survive"
+    assert reader.closed, "reader must be released on cancellation"
+    # The converter-level promote lock was acquired, then released by the
+    # cleanup ``finally``; a fresh holder must acquire it cleanly.
+    _lock_is_free(convert_mod._promote_lock_path(destination))

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Hardened runtime is enabled at signing time via the codesign
+         runtime option. This app is local-only: no network entitlement and
+         no App Sandbox profile are shipped in v1. -->
+
+    <!-- Required because the frozen bundle carries PySide6, NumPy and
+         optional-backend dylibs that PyInstaller re-signs ad-hoc rather
+         than with the release Team ID. Revisit this flag once every bundled
+         library is signed by the same Developer ID. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+</dict>
+</plist>
