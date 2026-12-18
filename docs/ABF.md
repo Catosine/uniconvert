@@ -177,6 +177,16 @@ targets ABF1 only.
   compared within int16 quantization tolerance. The tests skip cleanly if
   pyabf is absent; the writer itself has no runtime third-party dependency
   beyond NumPy.
+- **Slow, non-integer sample-rate compatibility:** pyabf 2.3.8 exposes its
+  convenience `dataRate` / `sweepX` through an integer-Hz rate. A real GC/MS
+  ABF1 written at about 3.4459 Hz is therefore shown by pyabf as 3 Hz and its
+  `sweepX` uses `1/3 s`; using that rounded axis for scientific comparison can
+  make an otherwise correct trace appear unrelated. For exact timing, read the
+  ABF1 float `fADCSampleInterval` at byte offset 122 (or use the sidecar
+  `target_grid`). pyabf's `sweepY` intensity readback remains valid. The
+  ten-sample GC/MS validation script below asserts both the raw header interval
+  and the quantized intensity error; it does not treat a file-open success as
+  numerical acceptance.
 - Not verified: official pCLAMP/ClampFit or the Windows `abffio.dll`
   parser; no vendor reference ABF1 chromatogram file is in the test
   corpus. Units are advisory labels carried in the header, not
