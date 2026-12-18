@@ -1,218 +1,285 @@
-# 桌面界面（UI）说明
+# Desktop interface (UI) guide
 
-面向使用 UniConvert 桌面界面的非技术用户，以及需要启动、扩展或排查界面的工程人员。
-界面只做任务排队、选项收集、状态展示与本地诊断打包；解码与转换仍由核心包完成，
-界面不重复实现任何读取或写入逻辑。
+This guide is written for non-technical users of the UniConvert desktop
+interface, as well as engineers who need to launch, extend, or troubleshoot it.
+The interface only handles task queuing, option collection, status display, and
+local diagnostic packaging; decoding and conversion remain the responsibility
+of the core package. The interface does not reimplement any reader or writer
+logic.
 
-> 所有转换均在本机完成：界面不启动后台服务、不内嵌浏览器组件，也不会把样本或产物
-> 上传到任何地方。反馈诊断包同样只在本地生成 ZIP，是否发送、发给谁由用户手动决定。
+> All conversion happens locally on the machine: the interface starts no
+> background service, embeds no browser component, and never uploads samples or
+> outputs anywhere. The feedback diagnostic package is likewise generated only
+> as a local ZIP; whether to send it, and to whom, is decided manually by the
+> user.
 
-## 1. 安装与启动
+## 1. Install and launch
 
-### 前提
+### Prerequisites
 
-- Python 3.10 或更新版本。
-- 界面组件是可选依赖：核心包可以脱离 PySide6 安装；需要桌面界面时再装 `ui` 扩展。
+- Python 3.10 or newer.
+- The interface components are optional dependencies: the core package can be
+  installed without PySide6; install the `ui` extra when the desktop interface
+  is needed.
 
 ```bash
-# 在源码检出目录中
+# inside a source checkout
 python -m pip install '.[ui]'
 ```
 
-未安装界面依赖时启动，程序会给出明确的安装提示，而不是抛出晦涩的模块缺失栈：
+If launched without the interface dependencies installed, the program shows an
+explicit install hint instead of an obscure missing-module stack:
 
 ```text
-UniConvert 界面依赖 PySide6 Essentials，当前环境未安装。
-安装界面组件：pip install 'uniconvert[ui]'
-或直接安装：pip install 'PySide6-Essentials>=6.8,<7'
+UniConvert's interface requires PySide6 Essentials, which is not installed in the current environment.
+Install the interface components: pip install 'uniconvert[ui]'
+Or install directly: pip install 'PySide6-Essentials>=6.8,<7'
 ```
 
-### 启动方式
+### Launch
 
-安装后提供两个等价入口：
+After installation, two equivalent entry points are provided:
 
 ```bash
-uniconvert-ui                       # 控制台脚本
-python -m uniconvert.ui.app          # 模块入口
+uniconvert-ui                       # console script
+python -m uniconvert.ui.app          # module entry point
 ```
 
-Linux 下也可以使用仓库脚本自动建立虚拟环境并启动：
+On Linux you can also use the repository script to set up a virtual
+environment and launch:
 
 ```bash
-./packaging/linux/run.sh            # 桌面界面
-./packaging/linux/run.sh --cli formats   # 显式退回命令行
+./packaging/linux/run.sh            # desktop interface
+./packaging/linux/run.sh --cli formats   # fall back explicitly to the command line
 ```
 
-没有桌面会话时做无头检查：
+Headless check without a desktop session:
 
 ```bash
 QT_QPA_PLATFORM=offscreen python -m uniconvert.ui.app --smoke-seconds 0
 ```
 
-## 2. 常规操作流程
+## 2. Typical workflow
 
-1. **加入样本**：把采集文件或整个 `.D` 目录拖入左侧拖放区，或点击"添加文件"/"选择目录"。
-2. **选择输出位置**：在"输出目录"中选择文件夹；留空时产物进入启动程序时的工作目录（并非自动放到样本旁）。
-3. **选择输出格式**：mzML 谱图、MS1/MS2 峰表、MGF、MSP、CSV，或 ABF1 色谱通道。
-4. **调整选项**：读取选项、格式专属选项与覆盖开关（见第 4 节）。
-5. **开始转换**：点击"开始"，任务进入队列并按并发数调度。
-6. **查看进度**：队列表格显示状态、阶段、进度、速度、耗时与 ETA；顶部汇总排队/运行/成功/失败/跳过数量。
-7. **打开结果**：选中成功任务后"打开结果"用系统默认程序打开，"定位结果"在文件管理器中选中该文件。
-8. **失败处理**：选中失败或已取消的任务可"重试"（保留原选项重新入队）；"清空已完成"移除成功/取消/跳过条目，失败条目保留供复查。
-9. **反馈与诊断**：遇到问题点击右上角"反馈"，生成本地诊断 ZIP（见第 6 节）。
+1. **Add samples**: drag an acquisition file or the whole `.D` directory into
+   the drop area on the left, or click "Add files" / "Choose directory".
+2. **Choose output location**: pick a folder under "Output directory"; if left
+   empty, outputs go to the working directory where the program was launched
+   (not automatically next to the sample).
+3. **Choose output format**: mzML spectra, MS1/MS2 peak tables, MGF, MSP, CSV,
+   or ABF1 chromatographic channels.
+4. **Adjust options**: read options, format-specific options, and the overwrite
+   toggle (see section 4).
+5. **Start conversion**: click "Start"; tasks enter the queue and are scheduled
+   according to the concurrency setting.
+6. **View progress**: the queue table shows status, stage, progress, speed,
+   elapsed time, and ETA; the top summary counts queued/running/succeeded/
+   failed/skipped.
+7. **Open results**: select a succeeded task; "Open result" opens it with the
+   system default application, "Reveal result" selects the file in the file
+   manager.
+8. **Handle failures**: a failed or cancelled task can be retried ("Retry"
+   re-queues it with the original options); "Clear completed" removes
+   succeeded/cancelled/skipped entries; failed entries are kept for review.
+9. **Feedback and diagnostics**: when a problem occurs, click "Feedback" in the
+   top-right to generate a local diagnostic ZIP (see section 6).
 
-### 任务状态
+### Task status
 
-| 状态 | 含义 |
+| Status | Meaning |
 | --- | --- |
-| 排队 | 已入队，等待调度 |
-| 读取中 | 打开采集、读取元数据 |
-| 转换中 | 流式读取并写出 |
-| 写出中 | 产物已落盘，进入校验/定位收尾 |
-| 成功 | 产物已提交到目标路径 |
-| 失败 | 转换未完成，错误类别与消息显示在详情区 |
-| 已取消 | 用户请求取消，或关闭时协作退出 |
-| 跳过 | 保留状态，当前流程中不产生 |
+| Queued | Enqueued, waiting to be scheduled |
+| Reading | Acquisition opened, metadata read |
+| Converting | Streaming read and write |
+| Writing | Outputs persisted; finalizing validation/location |
+| Succeeded | Output committed to the target path |
+| Failed | Conversion did not complete; error category and message shown in the detail area |
+| Cancelled | User requested cancellation, or cooperative exit on close |
+| Skipped | Reserved status; not produced in the current flow |
 
-进度分母只在读取器给出可信扫描数时才使用；MS1/MS2 子集与 ABF 通道无法与扫描数对齐时，
-进度显示为待定状态，**不会编造百分比**。ETA 同样只在总数可信时给出。连续一段时间没有
-心跳会标记"无响应"，但程序不会自动杀死慢任务。
+The progress denominator is used only when the reader reports a trustworthy
+scan count; when MS1/MS2 subsets and ABF channels cannot be aligned to scan
+counts, progress shows a pending state and **no percentage is fabricated**. An
+ETA is likewise given only when the total count is trustworthy. A prolonged
+absence of heartbeats marks the task as "unresponsive", but the program does
+not automatically kill slow tasks.
 
-## 3. 输入与格式
+## 3. Inputs and formats
 
-界面格式清单与核心写入器注册表一致：
+The interface format list matches the core writer registry:
 
-| 格式标识 | 界面标签 | 说明 |
+| Format id | Interface label | Description |
 | --- | --- | --- |
-| `mzml` | mzML 谱图 | 标准质谱谱图交换格式 |
-| `ms1` | MS1 峰表 | 仅一级谱图 |
-| `ms2` | MS2 峰表 | 仅二级及以上谱图 |
-| `mgf` | MGF 峰列表 | 峰列表文本 |
-| `msp` | MSP 谱库 | 谱库文本 |
-| `csv` | CSV 峰表 | 表格文本 |
-| `abf` | ABF1 色谱通道 | 有损色谱通道导出，不保存质谱谱图 |
+| `mzml` | mzML spectra | Standard mass-spectrum exchange format |
+| `ms1` | MS1 peak table | MS1 spectra only |
+| `ms2` | MS2 peak table | MS2 and above spectra only |
+| `mgf` | MGF peak list | Peak-list text |
+| `msp` | MSP library | Spectrum-library text |
+| `csv` | CSV peak table | Tabular text |
+| `abf` | ABF1 chromatographic channels | Lossy chromatographic channel export; does not store mass spectra |
 
-输入侧支持的容器布局、解码字段与科学边界见
-[FORMAT_SUPPORT.md](FORMAT_SUPPORT.md)；ABF1 的量化、网格与重采样限制见 [ABF.md](ABF.md)。
+Supported container layouts, decoded fields, and scientific boundaries on the
+input side are in [FORMAT_SUPPORT.md](FORMAT_SUPPORT.md); ABF1 quantization,
+grid, and resampling limits are in [ABF.md](ABF.md).
 
-## 4. 选项
+## 4. Options
 
-### 读取选项
+### Read options
 
-- **仅性质心谱**：向读取器传递 `centroid` 请求；后端不支持时按其自身规则处理，不擅自替换通道。
-- **高分辨采集提示**：向读取器传递 `hrms` 提示；部分后端会忽略该提示。
+- **Centroid spectra only**: passes a `centroid` request to the reader; if a
+  backend does not support it, that backend applies its own rules rather than
+  silently replacing channels.
+- **High-resolution acquisition hint**: passes an `hrms` hint to the reader;
+  some backends ignore it.
 
-### mzML 选项
+### mzML options
 
-- **二进制压缩**：zlib 压缩或不压缩。
-- **数值精度**：32 位或 64 位浮点。
+- **Binary compression**: zlib compression or none.
+- **Numeric precision**: 32-bit or 64-bit float.
 
-### ABF 选项
+### ABF options
 
-- **采样率 (Hz)**：0 为默认；大于 0 时按指定采样率请求。
-- **允许线性重采样（有损）**：仅在显式勾选后执行线性插值。
-- **均匀点数**：0 为默认；大于 0 时指定目标点数。
+- **Sample rate (Hz)**: 0 is the default; a value greater than 0 requests the
+  given rate.
+- **Allow linear resampling (lossy)**: linear interpolation is performed only
+  when explicitly checked.
+- **Uniform point count**: 0 is the default; a value greater than 0 specifies
+  the target point count.
 
-ABF1 是有损色谱通道导出；量化、重采样与网格兼容性以 [ABF.md](ABF.md) 为准。
+ABF1 is a lossy chromatographic channel export; quantization, resampling, and
+grid compatibility follow [ABF.md](ABF.md).
 
-### 通用选项
+### General options
 
-- **覆盖已存在的输出文件**：未勾选时目标已存在会报"输出已存在"，不会静默覆盖。
+- **Overwrite existing output files**: when unchecked, an existing target
+  reports "output already exists" and is not silently overwritten.
 
-## 5. 本地日志
+## 5. Local logs
 
-- 日志文件位于本地状态目录下的 `uniconvert-ui.log`，按 1 MiB 滚动、保留 5 份。
-- 状态目录解析顺序：环境变量 `UNICONVERT_UI_STATE_DIR` → `UNICONVERT_STATE_DIR` →
-  平台约定目录（Windows `%APPDATA%/uniconvert`，macOS `~/Library/Application Support/uniconvert`，
-  Linux `$XDG_CONFIG_HOME/uniconvert` 或 `~/.config/uniconvert`）。
-- 日志只记录元数据、计数、阶段标签、错误类别与错误消息；谱图/色谱数组数值与原始字节
-  不会进入日志。
-- 界面"日志"按钮通过系统默认程序打开当前日志文件。
+- The log file is `uniconvert-ui.log` under the local state directory; it
+  rotates at 1 MiB and keeps 5 backups.
+- State directory resolution order: environment variable
+  `UNICONVERT_UI_STATE_DIR` → `UNICONVERT_STATE_DIR` → platform convention
+  directory (Windows `%APPDATA%/uniconvert`, macOS
+  `~/Library/Application Support/uniconvert`, Linux
+  `$XDG_CONFIG_HOME/uniconvert` or `~/.config/uniconvert`).
+- Logs record only metadata, counts, stage labels, error categories, and error
+  messages; spectrum/chromatogram array values and raw bytes never enter the
+  log.
+- The interface "Logs" button opens the current log file with the system
+  default application.
 
-## 6. 反馈诊断包
+## 6. Feedback diagnostic package
 
-反馈始终在本地打包，不自动上传。点击"反馈"打开诊断窗口，可填写问题类别、描述与复现步骤，
-预览清单与条目大小后，选择本地路径导出 ZIP。
+Feedback is always packaged locally and is not uploaded automatically. Click
+"Feedback" to open the diagnostics window, where you can fill in the issue
+category, description, and reproduction steps, preview the manifest and entry
+sizes, then choose a local path to export the ZIP.
 
-### ZIP 条目
+### ZIP entries
 
-| 条目 | 内容 |
+| Entry | Content |
 | --- | --- |
-| `feedback.txt` | 类别、反馈描述、复现步骤（经脱敏） |
-| `metadata.json` | 应用版本、Python/平台摘要、短提交哈希（不含仓库路径）、任务状态汇总、脱敏标记、警告 |
-| `tasks.json` | 队列任务的匿名化快照（状态、计数、阶段、错误类别等） |
-| `ui_state.json` | 少量界面状态摘要（如窗口标题），经脱敏 |
-| `recent.log` | 运行日志尾部（可选，上限 256 KiB，经脱敏） |
-| `screenshot.png` | 主窗口截图（可选）；抓取失败时降级为纯文本并记入清单 |
-| `MANIFEST.json` | 每个条目的名称、大小、包含状态与备注 |
+| `feedback.txt` | Category, feedback description, reproduction steps (redacted) |
+| `metadata.json` | App version, Python/platform summary, short commit hash (no repository path), task status summary, redaction flags, warnings |
+| `tasks.json` | Anonymized snapshot of queued tasks (status, counts, stage, error category, etc.) |
+| `ui_state.json` | A small UI state summary (e.g., window title), redacted |
+| `recent.log` | Tail of the runtime log (optional, capped at 256 KiB, redacted) |
+| `screenshot.png` | Main-window screenshot (optional); if capture fails, falls back to plain text and records this in the manifest |
+| `MANIFEST.json` | Name, size, inclusion status, and notes for each entry |
 
-包里**不包含**原始采集样本、转换产物、侧边栏文件或源码树。描述为必填，最长 8000 字；
-写入采用临时暂存 + 原子替换，失败不留半成品，也不会覆盖已存在的诊断包。
+The package **does not** contain raw acquisition samples, converted outputs,
+sidecar files, or the source tree. The description is required, up to 8000
+characters; writing uses a temporary staging area plus atomic replacement, so a
+failure leaves no half-written package and never overwrites an existing
+diagnostic package.
 
-### 脱敏与当前限制
+### Redaction and current limits
 
-默认开启的脱敏：本地绝对路径替换为占位符；样本/目录 basename 替换为匿名编号；
-选项值与消息中的 token / 凭证 / 口令类键值打码。
+Redaction enabled by default: local absolute paths are replaced with
+placeholders; sample/directory basenames are replaced with anonymous IDs;
+token/credential/password-like values in option values and messages are masked.
 
-需要如实说明的限制：
+Limits that must be stated honestly:
 
-- **截图未做像素级脱敏**：路径与名称勾选只作用于文本条目；截图位图里若显示了完整路径，
-  不会被打码。发送前请人工核对截图内容，敏感环境可取消勾选"包含窗口截图"。
-- 以下文本写法在当前版本仍可能残留片段，导出前请人工核对：
-  `Authorization: Bearer <令牌>` 形式的凭证尾部；带引号的 JSON 片段（如 `"api_key": "..."`）；
-  含空格或中文的路径在空格后的片段；正文中直接写出的采集目录名（如 `copper.D`）。
-- 字典值内部的凭证字符串按自由文本处理，存在与上一条相同的尾部残留风险。
+- **Screenshots are not pixel-level redacted**: path/name checklists apply to
+  text entries only; if a full path appears in the screenshot bitmap it is not
+  masked. Review the screenshot content manually before sending; in sensitive
+  environments you can uncheck "Include window screenshot".
+- The following text forms can still leave fragments in the current version;
+  review manually before export: credential tails in the form
+  `Authorization: Bearer <token>`; quoted JSON fragments (e.g.,
+  `"api_key": "..."`); paths containing spaces or Chinese, fragments after the
+  space; acquisition directory names written directly in the body (e.g.,
+  `copper.D`).
+- Credential strings inside dictionary values are treated as free text and carry
+  the same tail-residue risk as the previous item.
 
-## 7. 界面架构与线程模型
+## 7. UI architecture and threading model
 
-界面代码位于 `src/uniconvert/ui/`，分层与归属：
+UI code lives in `src/uniconvert/ui/`, layered as follows:
 
-| 模块 | 职责 | 是否依赖 Qt |
+| Module | Responsibility | Qt-dependent? |
 | --- | --- | --- |
-| `app.py` | 应用入口、参数解析、QApplication 与主题装配；界面依赖缺失时给出安装提示 | 运行时依赖 |
-| `main_window.py` | 主窗口、设置控件、原生对话框、信号桥接、与任务管理器接线 | 是 |
-| `widgets.py` | 拖放区、任务表格模型与绘制代理（无逐行控件） | 是 |
-| `tasks.py` | 与 Qt 无关的任务队列、状态机、线程池、心跳监视、速率/ETA、持久化日志 | 否 |
-| `worker.py` | 与核心之间的转换适配：元数据预检、进度/阶段回调、协作取消、错误归类、本地打开/定位帮助 | 否 |
-| `feedback.py` | 与 Qt 无关的诊断快照收集、脱敏、清单与原子打包 | 否 |
-| `feedback_dialog.py` | 反馈对话框：类别、描述、选项、清单预览、保存选择 | 是 |
-| `theme.py` | 颜色、字体、圆角与全局 QSS 令牌 | 绑定延迟到 `apply_theme` |
+| `app.py` | App entry, argument parsing, QApplication and theme assembly; shows install hint when UI dependencies are missing | Runtime dependency |
+| `main_window.py` | Main window, settings controls, native dialogs, signal bridging, wiring to the task manager | Yes |
+| `widgets.py` | Drop area, task table model and delegate (no per-row widgets) | Yes |
+| `tasks.py` | Qt-independent task queue, state machine, thread pool, heartbeat monitor, rate/ETA, persistent logging | No |
+| `worker.py` | Conversion adapter to the core: metadata pre-check, progress/stage callbacks, cooperative cancellation, error categorization, local open/reveal helpers | No |
+| `feedback.py` | Qt-independent diagnostic snapshot collection, redaction, manifest, and atomic packaging | No |
+| `feedback_dialog.py` | Feedback dialog: category, description, options, manifest preview, save selection | Yes |
+| `theme.py` | Colors, fonts, corner radius, and global QSS tokens | Binding deferred to `apply_theme` |
 
-线程与事件：
+Threads and events:
 
-- 转换在 `ThreadPoolExecutor` 工作线程中执行；心跳监视为独立守护线程。
-- 工作/监视线程只产出不可变任务快照，通过 Qt Signal 投递给主线程刷新界面；
-  回调中的异常被隔离，不会终止工作线程。
-- 取消为协作式：排队任务立即置为已取消；运行任务置取消事件，核心在谱图边界、
-  ABF 物化前后与产物提交前轮询。原生解码块在飞时不能被强杀，只能在下一个 Python 边界释放。
-- 关闭窗口时任务管理器有界等待运行任务，随后释放线程池；卡住的原生读取可能延迟退出。
+- Conversion runs in `ThreadPoolExecutor` worker threads; the heartbeat monitor
+  is a separate daemon thread.
+- Worker/monitor threads only produce immutable task snapshots, delivered to
+  the main thread through Qt Signal to refresh the UI; exceptions in callbacks
+  are isolated and do not terminate the worker thread.
+- Cancellation is cooperative: queued tasks are marked cancelled immediately;
+  running tasks are set with a cancellation event that the core polls at
+  spectrum boundaries, before/after ABF materialization, and before output
+  commit. In-flight native decode blocks cannot be force-killed; they are
+  released only at the next Python boundary.
+- On window close, the task manager waits a bounded time for running tasks,
+  then releases the thread pool; a stuck native read may delay exit.
 
-整体架构与核心链路见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+The overall architecture and core pipeline are in
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
-## 8. 开发与测试
+## 8. Development and testing
 
 ```bash
 python -m pip install -e ".[dev,ui]"
 PYTHONPATH=src QT_QPA_PLATFORM=offscreen python -m pytest tests/test_ui_tasks.py tests/test_ui_widgets.py tests/test_ui_main_window.py tests/test_ui_feedback.py -q
 ```
 
-离屏启动并保存一张主窗口截图：
+Offscreen launch and save a main-window screenshot:
 
 ```bash
 QT_QPA_PLATFORM=offscreen python -m uniconvert.ui.app --smoke-seconds 0 --screenshot /tmp/ui.png
 ```
 
-相关测试分层：
+Related test layers:
 
-- `test_ui_tasks.py`：队列状态机、进度/ETA、心跳、取消、重试、持久化日志（用桩替换核心）。
-- `test_ui_widgets.py`：拖放区、表格模型与代理的展示行为。
-- `test_ui_main_window.py`：主窗口装配、控件接线、结果打开/定位与入口离屏冒烟。
-- `test_ui_feedback.py`：快照收集、脱敏、清单、原子打包与对话框离屏行为。
+- `test_ui_tasks.py`: queue state machine, progress/ETA, heartbeat,
+  cancellation, retry, persistent logging (core stubbed out).
+- `test_ui_widgets.py`: presentation behavior of the drop area, table model, and
+  delegate.
+- `test_ui_main_window.py`: main window assembly, control wiring, result
+  open/reveal, and entry-point offscreen smoke test.
+- `test_ui_feedback.py`: snapshot collection, redaction, manifest, atomic
+  packaging, and dialog offscreen behavior.
 
-## 9. 边界与不做的事
+## 9. Boundaries and non-goals
 
-- 界面不做谱图去卷积、峰检测、定性/定量等分析层处理。
-- 界面不连接任何在线服务；样本、产物、日志与诊断包都留在本机。
-- 界面不内置厂商 DLL、SDK 或可执行程序；可选后端按核心规则惰性导入。
-- 打包产物（`.app` / `.dmg` / `.exe` / `.AppImage`）的状态见 [PLATFORMS.md](PLATFORMS.md)；
-  发布与打包边界见 [RELEASE.md](RELEASE.md)。
+- The interface does no spectral deconvolution, peak detection, or
+  qualitative/quantitative analytical-layer processing.
+- The interface connects to no online service; samples, outputs, logs, and
+  diagnostic packages stay on the local machine.
+- The interface bundles no vendor DLL, SDK, or executable; optional backends are
+  lazily imported per the core rules.
+- The status of packaged artifacts (`.app` / `.dmg` / `.exe` / `.AppImage`) is
+  in [PLATFORMS.md](PLATFORMS.md); release and packaging boundaries are in
+  [RELEASE.md](RELEASE.md).

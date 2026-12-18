@@ -101,8 +101,7 @@ The interface queues acquisitions, collects format and output options, shows
 progress and results, and exports a local diagnostic feedback ZIP. Conversion
 runs on the machine; no sample or output is uploaded. The operation flow,
 settings, log and feedback contents, and redaction limits are documented in
-[docs/UI.md](docs/UI.md). A one-page status overview for stakeholders is in
-[docs/CEO_GUIDE.md](docs/CEO_GUIDE.md).
+[docs/UI.md](docs/UI.md).
 
 ### Python
 
@@ -168,7 +167,6 @@ rules, and the real-sample environment variables.
 - [Format support and scientific boundaries](docs/FORMAT_SUPPORT.md)
 - [Architecture and backend selection](docs/ARCHITECTURE.md)
 - [Desktop interface: features, logs, feedback and setup](docs/UI.md)
-- [One-page stakeholder guide](docs/CEO_GUIDE.md)
 - [ABF1 export, quantization, and compatibility](docs/ABF.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Quickstart notebook](notebooks/quickstart.ipynb)

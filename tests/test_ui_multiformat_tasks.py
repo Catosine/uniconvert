@@ -7,7 +7,7 @@ raw acquisition, optional backend or Qt binding is touched. Every manager uses
 a ``tmp_path`` state directory: no repository log, report or fixture file is
 written.
 
-Coverage (contract: ``artifacts/ui-v2/multiformat-contract.md``):
+The tests cover the following public behaviors:
 
 * ``inputs × output_formats`` Cartesian expansion, format normalization and
   input deduplication;

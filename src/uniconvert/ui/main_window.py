@@ -1,26 +1,33 @@
-"""UniConvert 主从批次工作室（方向 B：主从会话 + 三段状态基座）。
+"""Real Qt main window for the UniConvert batch conversion studio.
 
-界面结构（见 ``artifacts/ui-v2/information-architecture.md``）：
+Layout:
 
-* 顶部：品牌、本地标记、总体进度、常驻反馈入口。
-* 左侧 320px 任务面板：状态筛选 chips、任务列表、总体进度、开始/取消/
-  重试等队列动作。
-* 右侧 ``QStackedWidget``：批次概览 / 任务详情 / 错误诊断，详情与诊断页
-  均可返回概览。
+* Top bar: brand, local-run marker, aggregate progress, and the always-visible
+  feedback entry.
+* Left queue panel: status filter chips, task list, aggregate progress and the
+  queue actions (start / cancel / retry / clear / open / reveal / log).
+* Right ``QStackedWidget``: batch overview, task detail, and error diagnosis;
+  the detail and diagnosis pages can return to the overview.
 
-职责边界：本模块只做界面编排与线程封送；转换、解码、兼容性判断属于
-``core`` 包与 worker 适配器，窗口不复制。worker/monitor 线程的快照回调
-经 Qt Signal 回到主线程；结果打开/定位走 ``worker.py`` 平台助手，中文与
-空格路径作为参数列表传递，不经 shell。
+Responsibilities: this module only arranges the UI and marshals worker
+callbacks onto the main thread. Conversion, decoding and compatibility checks
+live in the ``core`` package and the worker adapter; the window does not
+reimplement them. Snapshot callbacks from worker/monitor threads reach the UI
+through a Qt Signal. Result open/reveal go through the ``worker.py`` platform
+helpers; paths containing Chinese characters or spaces are passed as an
+argument list, never through a shell.
 
-公开测试接口：
+Public test API:
 
-* :meth:`add_paths` — 先把样本暂存到 ``_pending_inputs``，不立即入队。
-* :meth:`start_conversion` — 读取当前选中格式，把暂存样本批量入队并启动。
-* :meth:`export_feedback` — 打开本地反馈对话框，失败可见。
-* :meth:`feedback_ui_state` — 汇总当前界面状态供反馈诊断使用。
-* ``task_manager`` / ``task_model`` / ``task_list``（``task_table`` 别名）。
-* ``overall_progress`` / ``summary_label`` / ``feedback_button``。
+* :meth:`add_paths` — stage samples into ``_pending_inputs`` without
+  enqueueing immediately.
+* :meth:`start_conversion` — read the selected formats, enqueue the staged
+  samples as a batch and start processing.
+* :meth:`export_feedback` — open the local feedback dialog; failures stay
+  visible.
+* :meth:`feedback_ui_state` — aggregate the current UI state for diagnostics.
+* ``task_manager`` / ``task_model`` / ``task_list`` (``task_table`` alias).
+* ``overall_progress`` / ``summary_label`` / ``feedback_button``.
 """
 from __future__ import annotations
 
@@ -59,7 +66,7 @@ from PySide6.QtWidgets import (
 
 __all__ = ["MainWindow"]
 
-# --- 状态词表（与 ``tasks.py`` TaskStatus 对齐） ----------------------------
+# --- Status vocabulary (aligned with ``tasks.py`` TaskStatus) --------------
 
 _STATUS_LABELS: dict[str, str] = {
     "queued": "排队",
@@ -75,7 +82,7 @@ _STATUS_LABELS: dict[str, str] = {
 _RUNNING_STATUSES = {"reading", "converting", "writing"}
 _FINISHED_STATUSES = {"succeeded", "failed", "cancelled", "skipped"}
 
-# 格式注册表（id → 界面标签），与 ``cli.py`` FORMATS 对齐。
+# Format registry (id → UI label), aligned with ``cli.py`` FORMATS.
 _FORMATS: list[tuple[str, str]] = [
     ("mzml", "mzML 谱图"),
     ("ms1", "MS1 峰表"),
@@ -86,7 +93,7 @@ _FORMATS: list[tuple[str, str]] = [
     ("abf", "ABF1 色谱通道"),
 ]
 
-# 格式子目录名（canonical display-case，与 ``tasks._FORMAT_DIR`` 一致）。
+# Canonical display-case subdirectory names (matches ``tasks._FORMAT_DIR``).
 _FORMAT_DIR: dict[str, str] = {
     "mzml": "mzML",
     "ms1": "MS1",
@@ -97,7 +104,7 @@ _FORMAT_DIR: dict[str, str] = {
     "abf": "ABF",
 }
 
-# 文件后缀（全小写，与 ``tasks._FORMAT_SUFFIX`` 一致）。
+# File suffixes (all lowercase; matches ``tasks._FORMAT_SUFFIX``).
 _FORMAT_SUFFIX: dict[str, str] = {
     "mzml": "mzml",
     "ms1": "ms1",
@@ -124,7 +131,7 @@ _ABF_WARNING = (
 
 
 def _modifier() -> str:
-    """快捷键平台修饰键（macOS 为 Meta，其余为 Ctrl）。"""
+    """Platform modifier label for shortcuts (Meta on macOS, Ctrl elsewhere)."""
     return "Meta" if sys.platform == "darwin" else "Ctrl"
 
 
@@ -134,13 +141,16 @@ def _status_value(task: Any) -> str:
 
 
 class _EventBridge(QObject):
-    """线程封送点：worker/monitor 线程发出，UI 槽在主线程执行。"""
+    """Thread marshalling point: worker/monitor threads emit, UI slots run on the main thread."""
 
     task_changed = Signal(object)
 
 
 class _PlainDropZone(QFrame):
-    """``widgets.DropZone`` 缺席时的回退拖放区，契约信号 ``pathsDropped(list)``。"""
+    """Fallback drop zone used only when ``widgets.DropZone`` is absent.
+
+    Exposes the contract signal ``pathsDropped(list)``.
+    """
 
     pathsDropped = Signal(list)
 
@@ -176,7 +186,7 @@ class _PlainDropZone(QFrame):
 
 
 class _FallbackFormatPicker(QWidget):
-    """``widgets.FormatPicker`` 缺席时的多选回退件，接口与契约一致。"""
+    """Multi-select fallback when ``widgets.FormatPicker`` is absent; same contract interface."""
 
     formatsChanged = Signal(list)
 
@@ -209,12 +219,13 @@ class _FallbackFormatPicker(QWidget):
 
 
 class MainWindow(QMainWindow):
-    """主从批次工作室顶层窗口。"""
+    """Top-level batch conversion studio window."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
-        # 并行阶段的后端类延迟解析，阶段尚未落地时模块仍可编译/冒烟。
+        # Backend classes are resolved lazily so the module still compiles
+        # and smokes if a parallel stage has not landed yet.
         self._TaskManager: Any = None
         self._DropZone: Any = None
         self._TaskListModel: Any = None
@@ -225,7 +236,8 @@ class MainWindow(QMainWindow):
         self.task_manager: Any = None
         self.task_model: Any = None
 
-        # 暂存样本；启动时才按当时选中的格式批量入队，避免拖入后改格式不生效。
+        # Staged samples are only enqueued at start time under the formats
+        # selected then, so changing formats after a drop still takes effect.
         self._pending_inputs: list[str] = []
         self._selected_task_id: str | None = None
         self._refresh_blocked = False
@@ -370,7 +382,7 @@ class MainWindow(QMainWindow):
 
         return bar
 
-    # --- 左侧任务面板 -------------------------------------------------
+    # --- Left queue panel ------------------------------------------------
 
     def _build_task_panel(self) -> QWidget:
         panel = QWidget(self)
@@ -379,7 +391,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        # 面板标题 + 计数。
+        # Panel header title and count.
         header = QHBoxLayout()
         header.setSpacing(6)
         self.task_title_label = QLabel("任务")
@@ -397,7 +409,7 @@ class MainWindow(QMainWindow):
         header.addStretch(1)
         layout.addLayout(header)
 
-        # 状态筛选 chips：单行紧凑排列，宽队列下不折行。
+        # Status filter chips: one compact row, no wrap in a wide queue.
         chips_row = QHBoxLayout()
         chips_row.setSpacing(6)
         self._filter_chips: dict[str, QPushButton] = {}
@@ -429,10 +441,10 @@ class MainWindow(QMainWindow):
             self.task_list.setModel(self.task_model)
         else:
             self.task_model = None
-        # 旧公开别名：表格视图阶段遗留的引用点。
+        # Legacy public alias kept for references left by the table-view stage.
         self.task_table = self.task_list
 
-        # 空列表占位（与列表同格叠放，有任务时隐藏）。
+        # Empty-list placeholder stacked over the list cell; hidden when tasks exist.
         list_container = QWidget(panel)
         list_container.setObjectName("task_list_container")
         list_grid = QGridLayout(list_container)
@@ -447,8 +459,8 @@ class MainWindow(QMainWindow):
         list_grid.addWidget(self.task_empty_label, 0, 0)
         layout.addWidget(list_container, 1)
 
-        # 面板级总体进度 + 启动动作。
-        # 进度只保留顶部一处；面板级进度条保留对象但不显示。
+        # A single aggregate progress bar lives in the top bar; the panel bar
+        # object is retained but kept hidden.
         self.panel_progress = QProgressBar()
         self.panel_progress.setObjectName("panel_progress")
         self.panel_progress.setRange(0, 1)
@@ -492,7 +504,7 @@ class MainWindow(QMainWindow):
 
         return panel
 
-    # --- 右侧堆叠视图 -------------------------------------------------
+    # --- Right stacked inspector views ----------------------------------
 
     def _build_stack_panel(self) -> QWidget:
         scroll = QScrollArea(self)
@@ -525,7 +537,7 @@ class MainWindow(QMainWindow):
         form.setContentsMargins(0, 0, 0, 0)
         form.setSpacing(12)
 
-        # 概览标题 + 一句说明。
+        # Overview title and one-line subtitle.
         self.overview_title = QLabel("创建转换批次")
         self.overview_title.setObjectName("overview_title")
         self.overview_title.setAccessibleName("创建转换批次标题")
@@ -541,7 +553,8 @@ class MainWindow(QMainWindow):
         self.overview_subtitle.setProperty("role", "caption")
         form.addWidget(self.overview_subtitle)
 
-        # 拖放区（其内部已含选取入口，不再重复放置文件/目录按钮）。
+        # Drop zone already carries its own browse entries; no duplicate
+        # file/directory buttons are placed here.
         if self._DropZone is not None:
             self.drop_zone = self._DropZone(self)
         else:
@@ -550,7 +563,8 @@ class MainWindow(QMainWindow):
         self.drop_zone.setAccessibleName("拖放样本区")
         form.addWidget(self.drop_zone)
 
-        # 旧公开别名：直接复用拖放区自带的文件/目录按钮，不再重复放置。
+        # Legacy public aliases reused from the drop zone's own file/folder
+        # buttons; no duplicate buttons are added.
         if hasattr(self.drop_zone, "add_button"):
             self.add_files_button = self.drop_zone.add_button()
             self.add_files_button.setObjectName("add_files_button")
@@ -570,7 +584,8 @@ class MainWindow(QMainWindow):
             self.add_dir_button.clicked.connect(self._pick_directory)
             self.add_dir_button.hide()
 
-        # 待转换输入：无 pending 时折叠为单行提示，有 pending 才展开列表。
+        # Staged inputs: collapse to a single-line hint when empty, expand the
+        # list only once samples are staged.
         self.pending_group = QGroupBox("待转换输入", page)
         pending_layout = QVBoxLayout(self.pending_group)
         pending_layout.setSpacing(6)
@@ -585,7 +600,7 @@ class MainWindow(QMainWindow):
         pending_layout.addWidget(self.pending_list)
         form.addWidget(self.pending_group)
 
-        # 输出根目录。
+        # Output root directory.
         out_group = QGroupBox("输出根目录", page)
         out_layout = QGridLayout(out_group)
         out_layout.setSpacing(8)
@@ -601,7 +616,7 @@ class MainWindow(QMainWindow):
         out_layout.addWidget(self.browse_output_button, 0, 2)
         form.addWidget(out_group)
 
-        # 格式多选 + 目录预览。
+        # Multi-select format picker and directory layout preview.
         format_group = QGroupBox("输出格式（可多选）", page)
         format_layout = QVBoxLayout(format_group)
         if self._FormatPicker is not None:
@@ -620,7 +635,7 @@ class MainWindow(QMainWindow):
         format_layout.addWidget(self.format_preview_label)
         form.addWidget(format_group)
 
-        # 并发。
+        # Concurrency.
         concur_row = QHBoxLayout()
         concur_row.addWidget(QLabel("并发任务数"))
         self.concurrency_spin = QSpinBox()
@@ -633,7 +648,7 @@ class MainWindow(QMainWindow):
         concur_row.addStretch(1)
         form.addLayout(concur_row)
 
-        # 可折叠高级选项。
+        # Collapsible advanced options.
         self.advanced_group = QGroupBox("高级选项", page)
         self.advanced_group.setCheckable(True)
         self.advanced_group.setChecked(False)
@@ -908,7 +923,8 @@ class MainWindow(QMainWindow):
             return []
 
     def _resolve_output_dir(self, inputs: list[str]) -> str:
-        """显式输出目录优先；留空则取首个输入的父目录并回填显示（不落 CWD）。"""
+        """Explicit output directory wins; when empty, resolve to the parent of
+        the first input and fill it back into the field (never the CWD)."""
         text = self.output_dir_edit.text().strip()
         if text:
             return text
@@ -949,12 +965,13 @@ class MainWindow(QMainWindow):
         return options
 
     def _writer_options(self) -> dict[str, Any]:
-        """旧测试接口：返回首个选中格式的 writer 选项。"""
+        """Legacy test API: return the writer options for the first selected format."""
         formats = self._selected_formats()
         return self._writer_options_for(formats[0] if formats else "mzml")
 
     def _toggle_advanced(self, _checked: bool) -> None:
-        # 可勾选 QGroupBox 在取消勾选时原生折叠子控件，这里无需额外动作。
+        # A checkable QGroupBox collapses its children natively when unchecked;
+        # no extra action is needed here.
         return
 
     def _update_format_preview(self) -> None:
@@ -970,9 +987,11 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------- public test API
 
     def add_paths(self, paths: list[str]) -> None:
-        """把样本暂存到待转换清单；启动时才按当时格式批量入队。
+        """Stage samples into the pending list; they are enqueued in a batch at
+        start time using the formats selected then.
 
-        路径原样保留，中文与空格安全；解码/存在性判断留给 worker 层。
+        Paths are kept as-is (safe for Chinese characters and spaces); decoding
+        and existence checks stay in the worker layer.
         """
         cleaned = [str(p) for p in paths if p]
         if not cleaned:
@@ -984,7 +1003,7 @@ class MainWindow(QMainWindow):
         self.detail_stack.setCurrentWidget(self.overview_page)
 
     def start_conversion(self) -> None:
-        """把暂存样本按当前选中格式批量入队，并启动处理。"""
+        """Enqueue the staged samples as a batch under the currently selected formats, then start processing."""
         if self.task_manager is None:
             self._show_inline("任务后端尚未就绪，无法启动。")
             return
@@ -1002,11 +1021,12 @@ class MainWindow(QMainWindow):
 
         try:
             self._enqueue_pending(out_dir, formats, writer_by_format, reader)
-        except Exception as exc:  # noqa: BLE001 — 失败可见，不静默
+        except Exception as exc:  # noqa: BLE001 — failure stays visible, never swallowed
             self._show_inline(f"加入队列失败：{exc}")
             return
 
-        # 冲突任务启动前明确提醒（未开启覆盖且目标已存在），不静默继续。
+        # Warn explicitly before starting when tasks conflict (overwrite off and
+        # target already exists); do not continue silently.
         conflicts = self._conflicting_tasks()
         if conflicts and not self.overwrite_check.isChecked():
             sample = "\n".join(f"· {self._task_output(c)}" for c in conflicts[:5])
@@ -1034,23 +1054,23 @@ class MainWindow(QMainWindow):
             self._show_inline(f"启动转换失败：{exc}")
             return
 
-        # 池启动后并发数锁定。
+        # Lock the concurrency spin once the pool has started.
         self.concurrency_spin.setEnabled(False)
         self._pending_inputs.clear()
         self._refresh_pending()
         self._refresh_tasks()
 
     def export_feedback(self) -> None:
-        """打开本地反馈对话框；失败必须可见。"""
+        """Open the local feedback dialog; failures must stay visible."""
         try:
             from .feedback_dialog import FeedbackDialog
 
             FeedbackDialog(self, task_manager=self.task_manager).exec()
-        except Exception as exc:  # noqa: BLE001 — 反馈失败可见
+        except Exception as exc:  # noqa: BLE001 — feedback failure stays visible
             QMessageBox.critical(self, "反馈", f"反馈窗口无法打开：{exc}")
 
     def feedback_ui_state(self) -> dict[str, Any]:
-        """汇总当前界面状态，供反馈诊断使用（不含敏感路径）。"""
+        """Aggregate the current UI state for feedback diagnostics (no sensitive paths)."""
         state: dict[str, Any] = {
             "window_title": self.windowTitle(),
             "selected_formats": self._selected_formats(),
@@ -1138,9 +1158,10 @@ class MainWindow(QMainWindow):
     # -------------------------------------------------------- results / logs
 
     def _worker_helpers(self) -> tuple[Any, Any]:
-        """从 worker.py 取 ``open_local_path / reveal_in_file_manager``。
+        """Look up ``open_local_path / reveal_in_file_manager`` from worker.py.
 
-        助手解析不到（旧并行阶段构建）时由 :meth:`_fallback_open` 兜底。
+        When the helpers cannot be resolved (an older parallel-stage build),
+        :meth:`_fallback_open` covers it.
         """
         try:
             from . import worker
@@ -1178,7 +1199,7 @@ class MainWindow(QMainWindow):
                 open_helper(path)
                 return
             self._fallback_open(path, reveal)
-        except Exception as exc:  # noqa: BLE001 — 可见，不静默
+        except Exception as exc:  # noqa: BLE001 — visible, not silent
             QMessageBox.critical(
                 self,
                 "无法定位结果" if reveal else "无法打开结果",
@@ -1186,7 +1207,7 @@ class MainWindow(QMainWindow):
             )
 
     def _fallback_open(self, path: Path, reveal: bool) -> None:
-        """worker 助手不可用时的 stdlib 兜底；不经 shell，参数以列表传递。"""
+        """stdlib fallback when the worker helpers are unavailable; no shell, arguments passed as a list."""
         import subprocess
 
         if reveal:
@@ -1230,8 +1251,9 @@ class MainWindow(QMainWindow):
         manager = self.task_manager
         batch = getattr(manager, "add_batch", None)
         if callable(batch):
-            # 真实批量入口：inputs × formats 展开，by_format 独立子目录；
-            # 覆盖标志与按格式 writer 选项一并交给管理器。
+            # Real batch entrypoint: expand inputs × formats into an independent
+            # subdirectory per format; the overwrite flag and per-format writer
+            # options are handed to the manager together.
             batch(
                 list(self._pending_inputs),
                 output_dir=out_dir,
@@ -1294,7 +1316,7 @@ class MainWindow(QMainWindow):
         self._refresh_start_state()
 
     def _refresh_start_state(self) -> None:
-        """开始按钮：有待转换样本，或队列中仍有排队/运行任务时才启用。"""
+        """Enable the start button only when there are staged samples, or queued/running tasks remain."""
         has_pending = bool(self._pending_inputs)
         has_active = False
         if self.task_manager is not None:
@@ -1308,7 +1330,7 @@ class MainWindow(QMainWindow):
         self.start_button.setEnabled(has_pending or has_active)
 
     def _refresh_action_state(self) -> None:
-        """按选中任务状态、队列终态与产物是否存在，启停上下文动作按钮。"""
+        """Enable/disable context action buttons from the selected task status, terminal queue states, and whether a result artifact exists."""
         task = self._selected_task()
         status = _status_value(task) if task is not None else ""
         can_cancel = task is not None and status in (_RUNNING_STATUSES | {"queued"})
@@ -1343,7 +1365,7 @@ class MainWindow(QMainWindow):
     # ---------------------------------------------------------- task refresh
 
     def _on_task_changed(self, _task: Any = None) -> None:
-        # worker/monitor 线程经 queued Signal 回到这里。
+        # worker/monitor threads return here through the queued Signal.
         self._refresh_tasks()
 
     def _set_filter(self, filter_id: str) -> None:
@@ -1575,7 +1597,7 @@ class MainWindow(QMainWindow):
     def grab_feedback_pixmap(
         self, redact_paths: bool = True, redact_names: bool = True
     ) -> QPixmap:
-        """截图前临时脱敏路径/样本名，``finally`` 恢复并屏蔽事件刷新。"""
+        """Temporarily redact paths/sample names before grabbing; ``finally`` restores the display and blocks event refresh."""
         saved = self._save_display_state()
         was_blocked = self._refresh_blocked
         self._refresh_blocked = True
@@ -1621,7 +1643,8 @@ class MainWindow(QMainWindow):
         if redact_paths or redact_names:
             self.error_summary_label.setText("路径与详细错误已按反馈选项脱敏")
             self.error_detail_view.setPlainText("详细错误与路径请查看诊断 ZIP 中的脱敏文本。")
-        # 待转换清单整列替换，避免自由文本路径（含空格）漏脱敏。
+        # Replace the whole pending list column so free-text paths (with spaces)
+        # cannot slip through unredacted.
         if redact_paths or redact_names:
             self.pending_list.clear()
             for index in range(len(self._pending_inputs)):
@@ -1701,7 +1724,7 @@ class MainWindow(QMainWindow):
 
 
 class _FormatCombo(QWidget):
-    """小回退组合框：提供 ``currentData()`` 与旧测试期望的接口形状。"""
+    """Small fallback combo box: exposes ``currentData()`` and the interface shape legacy tests expect."""
 
     def __init__(
         self,

@@ -58,8 +58,8 @@ QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m uniconvert.ui.app --smoke-sec
 - Feedback packages are always local: never commit a feedback ZIP, screenshot,
   log, fixture, or converted output. Redaction boundaries are documented in
   [docs/UI.md](docs/UI.md).
-- Screenshots used for acceptance stay outside the repository; do not add them
-  to tracked files.
+- Screenshots (including any UI verification screenshots) stay outside the
+  repository; do not add them to tracked files.
 
 ## Real acquisitions
 

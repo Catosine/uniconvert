@@ -1,11 +1,13 @@
-"""CLI 端到端行为测试。
+"""CLI end-to-end behavior tests.
 
-依据 INTERFACE_CONTRACT.md v0.1，从 CLI 外部观察行为：退出码、stdout/stderr 分流、
-文件系统结果。测试不修改 src/uniconvert/cli.py；reader/writer 接缝在测试内
-通过 CLI 自带的 ``_API`` 注入字典打桩。
+Per INTERFACE_CONTRACT.md v0.1, behavior is observed from outside the CLI:
+exit code, stdout/stderr split, and filesystem results. These tests do not
+modify src/uniconvert/cli.py; reader/writer seams are stubbed in-test via the
+CLI's own ``_API`` injection dict.
 
-本文件只依赖标准库 + numpy + pytest。fake 数据类在文件内定义，避免在
-integrator 数据类落地前产生连带收集错误。
+This file depends only on the standard library + numpy + pytest. The fake
+data classes are defined inline to avoid cascading collection errors before
+the integrator data classes land.
 """
 
 from __future__ import annotations
@@ -27,21 +29,21 @@ if str(SRC) not in sys.path:
 
 
 # --------------------------------------------------------------------------- #
-# 入口加载
+# Entry loading
 # --------------------------------------------------------------------------- #
 
 
 def _load_cli():
-    """加载 CLI 模块并取出 main 入口；缺失时给出具体失败信息。"""
+    """Load the CLI module and retrieve the main entry; report a concrete failure if missing."""
     try:
         cli = importlib.import_module("uniconvert.cli")
-    except ImportError as exc:  # pragma: no cover - 取决于实现是否落地
+    except ImportError as exc:  # pragma: no cover - depends on whether the implementation lands
         pytest.fail(
-            f"CLI 入口模块缺失：{exc}；预期 src/uniconvert/cli.py 提供 main(argv) 入口。"
+            f"CLI entry module missing: {exc}; expected src/uniconvert/cli.py to provide a main(argv) entry."
         )
     main = getattr(cli, "main", None)
     if not callable(main):
-        pytest.fail("uniconvert.cli 未暴露可调用的 main(argv) 入口。")
+        pytest.fail("uniconvert.cli does not expose a callable main(argv) entry.")
     return cli, main
 
 
@@ -49,11 +51,11 @@ def _load_exceptions():
     try:
         return importlib.import_module("uniconvert.exceptions")
     except ImportError as exc:  # pragma: no cover
-        pytest.fail(f"异常模块缺失：{exc}；预期 uniconvert.exceptions 提供契约异常类型。")
+        pytest.fail(f"Exceptions module missing: {exc}; expected uniconvert.exceptions to provide contract exception types.")
 
 
 def _invoke(main, argv: list[str], capsys) -> tuple[int, str, str]:
-    """调用 main，兼容返回 int 与 SystemExit 两种风格，捕获 stdout/stderr。"""
+    """Invoke main, supporting both int return and SystemExit styles, and capture stdout/stderr."""
     try:
         rc = main(list(argv))
     except SystemExit as exc:
@@ -71,10 +73,12 @@ def _inject_api(
     open_raw: Any = None,
     convert: Any = None,
 ) -> None:
-    """通过 CLI 的 ``_API`` 注入字典替换接缝。
+    """Replace seams by injecting entries into the CLI's ``_API`` dict.
 
-    ``_resolve_api`` 仅在条目为 None 时才回填真实实现，因此预置条目即可在不触碰
-    源码的情况下替换 open_raw / convert；异常模块始终接真实实现以保证退出码映射。
+    ``_resolve_api`` only backfills real implementations when an entry is None,
+    so presetting entries replaces open_raw / convert without touching source.
+    The exceptions module is always bound to the real implementation to keep
+    exit-code mapping intact.
     """
     exceptions = _load_exceptions()
     monkeypatch.setitem(cli._API, "exceptions", exceptions)
@@ -85,7 +89,7 @@ def _inject_api(
 
 
 # --------------------------------------------------------------------------- #
-# 最小 fake acquisition（对齐契约数据模型，独立于 integrator 实现）
+# Minimal fake acquisition (aligned with the contract data model, independent of the integrator implementation)
 # --------------------------------------------------------------------------- #
 
 
@@ -134,14 +138,14 @@ class FakeChromatogram:
 
 
 class _NS:
-    """轻量命名空间，对齐 RunMetadata / ConversionResult 字段。"""
+    """Lightweight namespace aligned with RunMetadata / ConversionResult fields."""
 
     def __init__(self, **kw: Any) -> None:
         self.__dict__.update(kw)
 
 
 class FakeReader:
-    """上下文管理器 + 可迭代协议，对齐契约 reader 接口。"""
+    """Context manager + iterable protocol, aligned with the contract reader interface."""
 
     def __init__(
         self,
@@ -254,15 +258,15 @@ def test_help_flag_exit0(capsys) -> None:
     _cli, main = _load_cli()
     rc, out, err = _invoke(main, ["--help"], capsys)
     assert rc == 0, f"stderr={err!r}"
-    assert err == "", "帮助信息不应进入 stderr"
-    assert out.strip(), "stdout 应有用法输出"
+    assert err == "", "help text should not go to stderr"
+    assert out.strip(), "stdout should contain usage output"
     assert "usage" in out.lower() or "agilent" in out.lower()
 
 
 def test_no_command_exits_usage(capsys) -> None:
     _cli, main = _load_cli()
     rc, out, err = _invoke(main, [], capsys)
-    assert rc == 2, "缺少子命令应按用法错误退出"
+    assert rc == 2, "missing subcommand should exit with a usage error"
     assert err.strip()
 
 
@@ -279,11 +283,11 @@ def test_formats_lists_supported_formats(capsys) -> None:
     assert rc == 0, f"stderr={err!r}"
     assert err == ""
     low = out.lower()
-    assert "mzml" in low, "formats 输出应包含 mzML"
+    assert "mzml" in low, "formats output should contain mzML"
     assert any(fmt in low for fmt in ("mgf", "msp", "csv", "ms1", "ms2")), (
-        "formats 输出应至少包含一个文本 writer 格式"
+        "formats output should list at least one text writer format"
     )
-    assert "abf" in low, "formats 输出应标注 ABF 色谱图导出"
+    assert "abf" in low, "formats output should list ABF chromatogram export"
 
 
 # --------------------------------------------------------------------------- #
@@ -301,40 +305,40 @@ def test_info_prints_metadata(
 
     assert rc == 0, f"stderr={err!r}"
     assert err == ""
-    assert "Instr-X" in out, "应展示仪器名"
-    assert "fake" in out.lower(), "应展示 format_name"
-    assert "2" in out, "应展示 scan_count"
-    assert "TIC" in out, "应展示色谱图通道"
-    assert fake_acquisition.closed, "reader 应被正常关闭（上下文管理器）"
+    assert "Instr-X" in out, "should display instrument name"
+    assert "fake" in out.lower(), "should display format_name"
+    assert "2" in out, "should display scan_count"
+    assert "TIC" in out, "should display chromatogram channel"
+    assert fake_acquisition.closed, "reader should be closed properly (context manager)"
 
 
 def test_info_missing_input(capsys, tmp_path: Path) -> None:
     _cli, main = _load_cli()
     ghost = tmp_path / "ghost.d"
     rc, out, err = _invoke(main, ["info", str(ghost)], capsys)
-    assert rc != 0, "输入不存在时应非零退出"
-    assert err.strip(), "错误应进入 stderr"
-    assert out.strip() == "", "失败路径 stdout 不应有结果输出"
+    assert rc != 0, "should exit non-zero when input does not exist"
+    assert err.strip(), "error should go to stderr"
+    assert out.strip() == "", "failed path should produce no stdout output"
 
 
 def test_info_empty_directory_format_error(capsys, tmp_path: Path) -> None:
-    """空目录在 registry 检测阶段即判为 FormatError，无需 vendor reader。"""
+    """An empty directory is detected as FormatError at the registry stage, without a vendor reader."""
     _cli, main = _load_cli()
     empty = tmp_path / "empty.d"
     empty.mkdir()
     rc, out, err = _invoke(main, ["info", str(empty)], capsys)
-    assert rc == 6, f"空采集目录应映射 FormatError 退出码 6，实际 {rc}"
+    assert rc == 6, f"empty acquisition dir should map to FormatError exit code 6, got {rc}"
     assert err.strip()
     assert out.strip() == ""
 
 
 def test_info_unknown_file_extension_code4(capsys, tmp_path: Path) -> None:
-    """非空但后缀不被识别的文件 → UnsupportedFormatError（退出码 4）。"""
+    """A non-empty file with an unrecognized extension -> UnsupportedFormatError (exit code 4)."""
     _cli, main = _load_cli()
     unknown = tmp_path / "data.xyz"
     unknown.write_bytes(b"not-a-vendor-file")
     rc, out, err = _invoke(main, ["info", str(unknown)], capsys)
-    assert rc == 4, f"未知容器应映射 UnsupportedFormatError 退出码 4，实际 {rc}"
+    assert rc == 4, f"unknown container should map to UnsupportedFormatError exit code 4, got {rc}"
     assert err.strip()
     assert out.strip() == ""
 
@@ -352,9 +356,9 @@ def test_info_reader_unsupported_format_maps_to_code4(
 
     rc, out, err = _invoke(main, ["info", str(input_dir)], capsys)
 
-    assert rc == 4, f"UnsupportedFormatError 应映射退出码 4，实际 {rc}"
-    assert err.strip(), "错误应进入 stderr"
-    assert out.strip() == "", "失败路径 stdout 不应有结果"
+    assert rc == 4, f"UnsupportedFormatError should map to exit code 4, got {rc}"
+    assert err.strip(), "error should go to stderr"
+    assert out.strip() == "", "failed path should produce no stdout output"
 
 
 def test_info_reader_dependency_error_maps_to_code5(
@@ -370,13 +374,13 @@ def test_info_reader_dependency_error_maps_to_code5(
 
     rc, out, err = _invoke(main, ["info", str(input_dir)], capsys)
 
-    assert rc == 5, f"DependencyError 应映射退出码 5，实际 {rc}"
-    assert err.strip(), "stderr 应指明依赖问题"
+    assert rc == 5, f"DependencyError should map to exit code 5, got {rc}"
+    assert err.strip(), "stderr should indicate the dependency problem"
     assert out.strip() == ""
 
 
 # --------------------------------------------------------------------------- #
-# convert：参数校验 / 缺输入 / 输出保护
+# convert: argument validation / missing input / output protection
 # --------------------------------------------------------------------------- #
 
 
@@ -396,15 +400,15 @@ def test_convert_unknown_format_rejected(
         main, ["convert", str(input_dir), str(out), "--format", "bogus-fmt"], capsys
     )
 
-    assert rc == 2, "未知 --format 取值应由 argparse 按用法错误拒绝（退出码 2）"
-    assert err.strip(), "错误应进入 stderr"
-    assert not out.exists(), "格式非法时不应创建输出文件"
+    assert rc == 2, "unknown --format value should be rejected by argparse as a usage error (exit code 2)"
+    assert err.strip(), "error should go to stderr"
+    assert not out.exists(), "invalid format should not create the output file"
 
 
 def test_convert_malformed_reader_option(
     monkeypatch, capsys, input_dir: Path, tmp_path: Path
 ) -> None:
-    """``--reader-option`` 缺 `=` 应由 argparse 拒绝（退出码 2）。"""
+    """A ``--reader-option`` missing `=` should be rejected by argparse (exit code 2)."""
     cli, main = _load_cli()
     _inject_api(monkeypatch, cli, convert=_fake_convert())
     out = tmp_path / "out.mzml"
@@ -415,7 +419,7 @@ def test_convert_malformed_reader_option(
         capsys,
     )
 
-    assert rc == 2, f"malformed KEY=VALUE 应为用法错误退出码 2，实际 {rc}"
+    assert rc == 2, f"malformed KEY=VALUE should exit with usage code 2, got {rc}"
     assert err.strip()
     assert not out.exists()
 
@@ -428,23 +432,23 @@ def test_convert_missing_input(monkeypatch, capsys, tmp_path: Path) -> None:
 
     rc, out_txt, err = _invoke(main, ["convert", str(ghost), str(out)], capsys)
 
-    assert rc != 0, "输入不存在时应非零退出"
-    assert err.strip(), "错误应进入 stderr"
-    assert out_txt.strip() == "", "失败路径 stdout 应保持干净"
-    assert not out.exists(), "输入不存在时不应创建输出文件"
+    assert rc != 0, "should exit non-zero when input does not exist"
+    assert err.strip(), "error should go to stderr"
+    assert out_txt.strip() == "", "failed path should keep stdout clean"
+    assert not out.exists(), "missing input should not create the output file"
 
 
 def test_convert_uninferable_format_rejected(
     monkeypatch, capsys, input_dir: Path, tmp_path: Path
 ) -> None:
-    """后缀无法推断格式且未给 --format：应拒绝，且不创建输出。"""
+    """Format cannot be inferred from the extension and no --format given: reject without creating output."""
     cli, main = _load_cli()
     _inject_api(monkeypatch, cli, convert=_fake_convert())
     out = tmp_path / "out.xyz"
 
     rc, out_txt, err = _invoke(main, ["convert", str(input_dir), str(out)], capsys)
 
-    assert rc == 4, f"无法推断格式应映射退出码 4，实际 {rc}"
+    assert rc == 4, f"uninferable format should map to exit code 4, got {rc}"
     assert err.strip()
     assert out_txt.strip() == ""
     assert not out.exists()
@@ -465,9 +469,9 @@ def test_output_exists_refused_without_overwrite(
 
     rc, out_txt, err = _invoke(main, ["convert", str(input_dir), str(out)], capsys)
 
-    assert rc == 3, f"输出已存在应映射退出码 3，实际 {rc}"
-    assert "overwrite" in err.lower(), "stderr 应提示 overwrite 选项"
-    assert out.read_bytes() == b"original-marker", "拒绝覆盖时原文件内容不得被改动"
+    assert rc == 3, f"existing output should map to exit code 3, got {rc}"
+    assert "overwrite" in err.lower(), "stderr should mention the overwrite option"
+    assert out.read_bytes() == b"original-marker", "original file content must not be changed when overwrite is refused"
     assert out_txt.strip() == ""
 
 
@@ -489,12 +493,12 @@ def test_output_overwrite_flag_replaces(
     )
 
     assert rc == 0, f"stderr={err!r}"
-    assert out.read_bytes() == b"converted", "--overwrite 应替换已存在的输出"
-    assert "out.mzml" in out_txt or str(out) in out_txt, "stdout 应报告写入结果"
+    assert out.read_bytes() == b"converted", "--overwrite should replace the existing output"
+    assert "out.mzml" in out_txt or str(out) in out_txt, "stdout should report the written result"
 
 
 # --------------------------------------------------------------------------- #
-# convert 路径异常映射（reader 在 convert 内部打开，异常由 convert 抛出）
+# convert path exception mapping (the reader is opened inside convert; exceptions are raised by convert)
 # --------------------------------------------------------------------------- #
 
 
@@ -514,7 +518,7 @@ def test_convert_unsupported_format_maps_to_code4(
         main, ["convert", str(input_dir), str(out), "--format", "mzml"], capsys
     )
 
-    assert rc == 4, f"UnsupportedFormatError 应映射退出码 4，实际 {rc}"
+    assert rc == 4, f"UnsupportedFormatError should map to exit code 4, got {rc}"
     assert err.strip()
     assert out_txt.strip() == ""
     assert not out.exists()
@@ -536,7 +540,7 @@ def test_convert_dependency_error_maps_to_code5(
         main, ["convert", str(input_dir), str(out), "--format", "mzml"], capsys
     )
 
-    assert rc == 5, f"DependencyError 应映射退出码 5，实际 {rc}"
+    assert rc == 5, f"DependencyError should map to exit code 5, got {rc}"
     assert err.strip()
     assert out_txt.strip() == ""
     assert not out.exists()
@@ -558,7 +562,7 @@ def test_convert_format_error_maps_to_code6(
         main, ["convert", str(input_dir), str(out), "--format", "mzml"], capsys
     )
 
-    assert rc == 6, f"FormatError 应映射退出码 6，实际 {rc}"
+    assert rc == 6, f"FormatError should map to exit code 6, got {rc}"
     assert err.strip()
     assert out_txt.strip() == ""
     assert not out.exists()
@@ -567,7 +571,7 @@ def test_convert_format_error_maps_to_code6(
 def test_domain_error_not_leaked_as_traceback(
     monkeypatch, capsys, input_dir: Path, tmp_path: Path
 ) -> None:
-    """域内异常应被 CLI 捕获并转为退出码；未处理穿透表现为测试 error 而非干净退出。"""
+    """Domain exceptions should be caught by the CLI and turned into exit codes; an unhandled leak surfaces as a test error rather than a clean exit."""
     cli, main = _load_cli()
     exc_mod = _load_exceptions()
 
@@ -581,24 +585,24 @@ def test_domain_error_not_leaked_as_traceback(
         rc = main(["convert", str(input_dir), str(out), "--format", "mzml"])
     except SystemExit as exc:
         rc = exc.code
-    except Exception as exc:  # 未捕获穿透：记录具体类型与消息
-        pytest.fail(f"CLI 未捕获域内异常 {type(exc).__name__}: {exc}")
+    except Exception as exc:  # uncaught leak: record the concrete type and message
+        pytest.fail(f"CLI did not catch domain exception {type(exc).__name__}: {exc}")
 
     if rc is None:
         rc = 0
     captured = capsys.readouterr()
-    assert int(rc) != 0, "UniConvertError 子类应映射为非零退出码"
+    assert int(rc) != 0, "UniConvertError subclass should map to a non-zero exit code"
     assert captured.err.strip()
     assert not out.exists()
 
 
 # --------------------------------------------------------------------------- #
-# 子进程入口冒烟
+# Subprocess entry smoke test
 # --------------------------------------------------------------------------- #
 
 
 def test_module_entry_help_subprocess() -> None:
-    """验证包入口可通过 ``python -m uniconvert`` 启动（__main__.py 接线）。"""
+    """Verify the package entry launches via ``python -m uniconvert`` (__main__.py wiring)."""
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC) + os.pathsep + env.get("PYTHONPATH", "")
     proc = subprocess.run(
@@ -609,6 +613,6 @@ def test_module_entry_help_subprocess() -> None:
         text=True,
     )
     assert proc.returncode == 0, (
-        f"模块入口启动失败：rc={proc.returncode}\nstdout={proc.stdout}\nstderr={proc.stderr}"
+        f"module entry launch failed: rc={proc.returncode}\nstdout={proc.stdout}\nstderr={proc.stderr}"
     )
     assert proc.stdout.strip() or proc.stderr.strip()
