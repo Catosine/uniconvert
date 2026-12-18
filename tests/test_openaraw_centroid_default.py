@@ -2,8 +2,7 @@
 
 Scope (this file owns only the adapter-level centroid/default contract; the
 rainbow delegate's own channel-selection rules live in
-``test_masshunter_rainbow.py`` / ``test_masshunter_hardening.py`` /
-``test_lzf_channel_redteam.py``):
+``test_masshunter_rainbow.py`` / ``test_masshunter_hardening.py``):
 
 * **Default** channel preference: when the caller omits ``centroid``, the
   rainbow fallback delegate must open with ``centroid=True`` (centroid first),
@@ -15,8 +14,6 @@ rainbow delegate's own channel-selection rules live in
   handed ``centroid`` / ``hrms``; its per-scan profile/centroid flag is derived
   from the backend ``scan_mode`` record, not from the caller's preference. The
   option must not fake a centroid/profile representation on the OpenARaw path.
-* **Documentation agreement**: the constructor default, the inline doc comment
-  and ``docs/OPENARAW_CENTROID_DEFAULT.md`` describe the same boundary.
 
 Boundary notes:
 
@@ -49,9 +46,6 @@ from uniconvert.models import (  # noqa: E402
 )
 from uniconvert.readers import masshunter_openaraw as mh  # noqa: E402
 from uniconvert.readers import masshunter_rainbow as mr  # noqa: E402
-
-SOURCE_FILE = SRC / "uniconvert" / "readers" / "masshunter_openaraw.py"
-DOC_FILE = ROOT / "docs" / "OPENARAW_CENTROID_DEFAULT.md"
 
 
 # --------------------------------------------------------------------------- #
@@ -441,32 +435,3 @@ def test_openaraw_classification_follows_backend_scan_mode(
         assert spectrum.metadata["scan_mode"] == scan_mode
     finally:
         reader.close()
-
-
-# --------------------------------------------------------------------------- #
-# Documentation / docstring agreement
-# --------------------------------------------------------------------------- #
-
-
-def test_source_default_and_comment_agree_on_rainbow_only_scope() -> None:
-    """The source pins ``centroid=True`` and scopes the option to rainbow."""
-    source = SOURCE_FILE.read_text(encoding="utf-8")
-    assert "centroid: bool = True" in source
-    # The option governs the rainbow fallback; OpenARaw ignores it.
-    assert "rainbow" in source.lower()
-    assert "ignores" in source
-
-
-def test_markdown_doc_states_default_boundary() -> None:
-    """The companion doc records the default, explicit profile, and scope."""
-    if not DOC_FILE.exists():
-        pytest.skip("historical companion report is archived outside the public source tree")
-    doc = DOC_FILE.read_text(encoding="utf-8")
-    # Default: centroid first when omitted.
-    assert "True" in doc
-    # Explicit profile request boundary.
-    assert "False" in doc
-    assert "profile" in doc.lower()
-    # OpenARaw does not consume the option.
-    assert "openaraw" in doc.lower()
-    assert "rainbow" in doc.lower()

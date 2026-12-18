@@ -378,3 +378,21 @@ def test_file_exists_error_maps_to_output_exists(
     fake_api["error"] = FileExistsError("output exists")
     code = cli.main(["convert", str(bundle), str(output)])
     assert code == cli.EXIT_OUTPUT_EXISTS
+
+
+def test_abf_resampling_options_are_explicitly_forwarded() -> None:
+    args = cli.build_parser().parse_args([
+        "convert", "input.D", "out.abf", "--resample",
+        "--sampling-rate", "20", "--num-points", "200",
+    ])
+    assert cli._writer_options(args) == {
+        "sampling_rate": 20.0,
+        "resample": True,
+        "num_points": 200,
+    }
+
+
+def test_abf_resampling_is_off_by_default() -> None:
+    args = cli.build_parser().parse_args(["convert", "input.D", "out.abf"])
+    assert "resample" not in cli._writer_options(args)
+    assert "num_points" not in cli._writer_options(args)

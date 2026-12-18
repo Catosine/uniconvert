@@ -2,13 +2,11 @@
 
 These tests validate the declarative packaging inputs (`pyproject.toml`,
 `MANIFEST.in`) and their consistency with the shipped source. They do not
-build artifacts; the wheel/sdist build and isolated install smoke are run
-from the commands recorded in ``docs/RELEASE.md`` (and in CI's routine
-``test`` job).
+build artifacts; the wheel/sdist build and isolated install smoke run
+separately.
 
-Ownership: this file belongs to the packaging/release worker. It must not
-import optional backends, so the suite stays runnable with only the core
-NumPy dependency installed.
+The suite must not import optional backends, so it stays runnable with only
+the core NumPy dependency installed.
 """
 from __future__ import annotations
 
@@ -214,18 +212,21 @@ def test_fixture_provenance_readme_exists() -> None:
     assert "no separate" in text.lower() or "not" in text.lower()
 
 
-def test_release_doc_records_data_license_caveat_and_opt_in() -> None:
+def test_release_doc_separates_source_code_license_from_fixture_data() -> None:
+    """The provenance note must keep source-code LGPL and data rights apart."""
     release = (ROOT / "docs" / "RELEASE.md").read_text(encoding="utf-8")
-    # B34: unresolved fixture-data authorization must be recorded, and the
-    # environment-variable opt-in path must be documented.
-    assert "B34" in release
-    assert "no separate license grant" in release.lower() or "no separate" in release.lower()
-    assert "AGILENT_RAW_SAMPLE_ROOT" in release
-    # LGPL attribution is attached to upstream source code, never to the data.
+    # Upstream source code carries the LGPL attribution.
     assert "source code" in release.lower()
+    assert "LGPL" in release
+    # No separate data redistribution grant is asserted, and the source
+    # license must not be presented as data permission.
+    assert "data" in release.lower()
+    assert "no separate" in release.lower() or "not" in release.lower()
+    # External corpora stay opt-in through the documented runtime override.
+    assert "AGILENT_RAW_SAMPLE_ROOT" in release
 
 
-def test_no_false_fixture_data_license_claim_in_owned_docs() -> None:
+def test_no_affirmative_fixture_data_license_claim_in_owned_docs() -> None:
     negation = re.compile(r"\b(not|never|must not|no|without|unresolved)\b", re.I)
     claim = re.compile(r"fixture[^.\n]*(data|payload|binaries?)[^.\n]*LGPL", re.I)
     authorized = re.compile(r"fixture data[^.\n]*(authorized|granted|licensed)", re.I)

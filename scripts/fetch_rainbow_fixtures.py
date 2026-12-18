@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Opt-in downloader for the pinned rainbow validation fixtures.
+"""Download pinned public fixtures for optional real-data tests.
 
 The four ``<color>.D`` bundles below come from the public ``evanyeyeye/rainbow``
-test corpus at a fixed commit. Their measurement-data redistribution rights are
-unresolved (see ``docs/FIXTURE_DATA_RIGHTS.md``), so they are **never committed**
-to this repository: they live only in the gitignored local ``tests/fixtures``
-directory and are fetched on demand.
+test corpus at a fixed commit. Measurement data are not committed to this
+repository; they are fetched on demand into the gitignored ``tests/fixtures``
+directory.
 
-Usage (contract with the notebook / test agents)::
+Usage::
 
     python scripts/fetch_rainbow_fixtures.py --fixtures amber orange copper gold
 
@@ -39,9 +38,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_FIXTURE_ROOT = REPO_ROOT / "tests" / "fixtures"
 
 # fixture id -> (bundle directory, [(relative path, sha256), ...])
-# Paths are relative to the bundle directory; hashes were computed from the
-# pinned upstream commit ``COMMIT`` and cross-checked byte-for-byte against
-# local copies on 2026-12-17.
+# Paths are relative to the bundle directory; hashes pin the upstream commit.
 FIXTURES: dict[str, dict[str, object]] = {
     "amber": {
         "bundle": "amber.D",

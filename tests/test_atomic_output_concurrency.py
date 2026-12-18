@@ -166,7 +166,7 @@ def test_concurrent_abf_same_target_single_winner(tmp_path: Path) -> None:
             status = "ok"
         except FileExistsError:
             status = "exists"
-        except Exception as exc:  # red-team style: record, do not mask
+        except Exception as exc:  # Record unexpected errors instead of masking them.
             status = f"error:{exc!r}"
         with lock:
             outcomes.append(status)

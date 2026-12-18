@@ -25,11 +25,12 @@ python scripts/fetch_rainbow_fixtures.py --fixtures amber orange copper gold
 
 - Upstream repository: https://github.com/evanyeyeye/rainbow
 - Pinned upstream commit: `64d45b034f74b3f004f6419ca54057178a37a2f2`
-  (rainbow-api 1.10.0; see `tests/golden_manifest.json` `provenance.commit`)
+  (rainbow-api 1.10.0; the pinned per-file SHA-256 manifest is embedded in
+  `scripts/fetch_rainbow_fixtures.py`)
 - Upstream source-code license: LGPL-3.0-or-later. **No separate data license
   or redistribution grant was found in the upstream corpus.** The data license
-  must not be inferred from the source-code license; see
-  `docs/FIXTURE_DATA_RIGHTS.md` for the full review. These bundles are for
+  must not be inferred from the source-code license; see the fixture provenance
+  note in `NOTICE.md`. These bundles are for
   local development and controlled CI only until rights are resolved or the
   samples are replaced.
 

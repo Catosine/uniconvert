@@ -387,6 +387,68 @@ def test_truncated_segment_raises_format_error():
         path.unlink(missing_ok=True)
 
 
+def test_pairs_travel_together_when_sorted_with_tie_preserved():
+    # Out of m/z order with a duplicated m/z (tie): a stable sort keeps file
+    # order inside the tie, and each intensity must stay attached to its m/z.
+    pairs = [
+        (20000, encode_intensity(1287, 0)),    # 1000.0 / 1287
+        (15020, encode_intensity(3083, 0)),    #  751.0 / 3083
+        (15020, encode_intensity(1111, 0)),    #  751.0 / 1111 (tie)
+        (10100, encode_intensity(1080, 1)),    #  505.0 / 8640
+    ]
+    segments = [{
+        "time_ms": 1000, "scan_type": 1, "tic": sum(p[1] for p in pairs),
+        "pairs": pairs,
+    }]
+    path = write_tmp_file(build_ms(segments))
+    try:
+        reader = ChemStationMSReader(path)
+        spec = next(iter(reader))
+        reader.close()
+    finally:
+        path.unlink(missing_ok=True)
+
+    assert np.all(np.diff(spec.mz_array) >= 0)
+    groups: dict[float, list[float]] = {}
+    for m, v in zip(spec.mz_array, spec.intensity_array):
+        groups.setdefault(round(float(m), 4), []).append(float(v))
+    assert groups[751.0] == [3083.0, 1111.0]
+    assert groups[505.0] == [8640.0]
+    assert groups[1000.0] == [1287.0]
+    expected = sorted((m / 20.0, expected_intensity(e)) for m, e in pairs)
+    observed = sorted(zip(spec.mz_array.tolist(), spec.intensity_array.tolist()))
+    assert [m for m, _ in observed] == pytest.approx([m for m, _ in expected])
+    assert [v for _, v in observed] == pytest.approx([v for _, v in expected])
+
+
+def test_oversize_pair_count_overruns_body():
+    buf = bytearray(build_ms([{
+        "time_ms": 1000, "pairs": [(20000, 1287)], "tic": 1287,
+    }]))
+    struct.pack_into(">H", buf, 754 + 12, 60000)  # garbage pair count
+    path = write_tmp_file(bytes(buf))
+    try:
+        with pytest.raises(FormatError):
+            ChemStationMSReader(path)
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def test_declared_count_exceeding_body_does_not_fabricate_scans():
+    data = build_ms([{
+        "time_ms": 1000, "pairs": [(20000, 1287)], "tic": 1287,
+    }], declared_count=9999)
+    path = write_tmp_file(data)
+    try:
+        reader = ChemStationMSReader(path)
+        scans = list(reader.iter_spectra())
+        reader.close()
+    finally:
+        path.unlink(missing_ok=True)
+    # Body holds one scan; an inflated declared count must not invent the rest.
+    assert len(scans) == 1
+
+
 def test_directory_auto_prefers_data_then_msd1():
     segments = sample_segments()[:1]
     data_bytes = build_ms(segments)

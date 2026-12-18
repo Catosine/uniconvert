@@ -66,11 +66,3 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
             + ", ".join(missing)
             + "; run scripts/fetch_rainbow_fixtures.py to enable"
         )
-
-    # Corpus-wide audits have no single bundle parameter or alias to inspect.
-    # They remain active whenever at least one opt-in bundle is installed.
-    source = inspect.getsource(item.obj)
-    if "_committed_fixtures(" in source and not any(
-        (fixture_root / name).is_dir() for name in _STANDARD_BUNDLES
-    ):
-        pytest.skip("no opt-in real fixtures installed for corpus audit")

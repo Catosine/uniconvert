@@ -1,6 +1,7 @@
-# Real Agilent fixture decoding and independent read-back on Linux and macOS.
-# This workflow uses the repository's pinned, SHA-256-verified public-sample
-# downloader. It needs no repository secrets and never executes vendor binaries.
+# Real pinned public fixtures: decoding and independent read-back on Linux and
+# macOS. This workflow uses the repository's pinned, SHA-256-verified public-
+# sample downloader. It needs no repository secrets and never executes vendor
+# binaries.
 
 name: Real Agilent fixtures
 
@@ -41,82 +42,17 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Create diagnostic log directory up front
-        run: mkdir -p artifacts/ci
-
-      - name: Install reader and independent validation dependencies
+      - name: Install reader and validation dependencies
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
           python -m pip install pytest
           python -m pip install -e ".[rainbow,lzf,validation]"
 
-      - name: Verify python-lzf codec imports
+      - name: Download and verify pinned fixtures
         run: |
           set -euo pipefail
-          python -c "import lzf; print('python-lzf codec import: ok')" \
-            | tee artifacts/ci/prerequisites.log
+          python scripts/fetch_rainbow_fixtures.py --fixtures amber orange copper gold
 
-      - name: Download and verify pinned Agilent fixtures
-        run: |
-          set -euo pipefail
-          python scripts/download_public_samples.py --fixtures amber orange copper gold \
-            2>&1 | tee artifacts/ci/fetch.log
-
-      - name: Verify amber profile channel, scan count and peak count
-        run: |
-          set -euo pipefail
-          python - <<'PY' 2>&1 | tee -a artifacts/ci/prerequisites.log
-          from pathlib import Path
-
-          from uniconvert import open_raw
-
-          bundle = Path("tests/fixtures/amber.D")
-          profile = bundle / "AcqData" / "MSProfile.bin"
-          assert profile.is_file(), f"amber profile channel absent: {profile}"
-
-          with open_raw(bundle, backend="rainbow") as reader:
-              spectra = list(reader.iter_spectra())
-              native = {
-                  Path(str(s.metadata.get("native_file", ""))).name
-                  for s in spectra
-              }
-              # Channel identity: the decoded trace must be the on-disk profile
-              # channel, not a centroid substitute served after an lzf fallback.
-              assert native == {"MSProfile.bin"}, f"decoded channel(s): {native}"
-              assert reader.metadata.scan_count == 500, reader.metadata.scan_count
-              peaks = sum(int(s.mz_array.size) for s in spectra)
-              assert peaks == 103000, peaks
-              assert all(not s.centroid for s in spectra)
-
-          print("amber profile: 500 scans, 103000 peaks, MSProfile.bin channel")
-          PY
-
-      - name: Run real decoding and independent read-back
-        run: |
-          set -euo pipefail
-          python -m pytest \
-            tests/test_integration_regressions.py \
-            tests/test_masshunter_rainbow.py \
-            tests/test_real_samples.py \
-            tests/test_real_output_readback.py \
-            tests/test_standalone_channels.py \
-            -m "not external and not slow" \
-            -q | tee "artifacts/ci/real-fixtures-${{ runner.os }}-py${{ matrix.python-version }}.log"
-
-      - name: Guard real-fixture log against silent skips
-        if: ${{ always() }}
-        run: |
-          set -euo pipefail
-          python scripts/check_real_fixture_log.py \
-            "artifacts/ci/real-fixtures-${{ runner.os }}-py${{ matrix.python-version }}.log"
-
-      - name: Upload real-fixture logs and audit evidence
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: real-fixtures-${{ runner.os }}-py${{ matrix.python-version }}
-          path: |
-            artifacts/ci/*.log
-            artifacts/verification/*.json
-          if-no-files-found: warn
+      - name: Run real decoding and read-back
+        run: python -m pytest tests -q

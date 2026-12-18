@@ -1,9 +1,7 @@
 """Convert-pipeline metadata passthrough regressions.
 
-The red-team audit found the orange MS1 export missing ``InstrumentType`` even
-though the reader's run metadata carried ``instrument='LCMS_2-30'``: the convert
-pipeline forwarded ``reader.metadata`` only to the mzML writer and dropped it
-for the text exporters. These regressions lock the fixed behaviour:
+The pipeline must forward reader run metadata to the text exporters, not only
+to the mzML writer. These regressions lock the fixed behaviour:
 
 * reader run metadata is projected onto the mapping text writers consume and
   handed to the MS1/MS2/MGF/MSP/CSV writers;

@@ -48,12 +48,7 @@ from uniconvert.exceptions import UnsupportedFormatError  # noqa: E402
 from uniconvert.readers import auxiliary as aux  # noqa: E402
 
 REPO_FIXTURES = ROOT / "tests" / "fixtures"
-SAMPLE_ROOT = Path(
-    os.environ.get(
-        "AGILENT_RAW_SAMPLE_ROOT",
-        "/tmp/agilent-rainbow-verify/tests/inputs",
-    )
-)
+_SAMPLE_ROOT = os.environ.get("AGILENT_RAW_SAMPLE_ROOT")
 
 
 def _rainbow_available() -> bool:
@@ -65,11 +60,9 @@ def _rainbow_available() -> bool:
 
 
 def _locate_bundle(name: str) -> Path | None:
-    candidates = [
-        REPO_FIXTURES / name,
-        SAMPLE_ROOT / name,
-        ROOT.parent / "artifacts" / "samples" / name,
-    ]
+    candidates = [REPO_FIXTURES / name]
+    if _SAMPLE_ROOT:
+        candidates.append(Path(_SAMPLE_ROOT) / name)
     for candidate in candidates:
         if candidate.exists():
             return candidate

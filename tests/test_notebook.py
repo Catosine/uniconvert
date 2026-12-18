@@ -136,7 +136,7 @@ def test_committed_notebook_saves_synthetic_outputs() -> None:
         f"committed notebook carries error outputs: {error_outputs}"
     )
     assert stream_outputs >= 5, "expected captured stdout streams from a run"
-    # B34: tracked notebook embeds no PNG blob; figures regenerate on execution.
+    # Tracked notebook embeds no PNG blob; figures regenerate on execution.
     assert image_blobs == 0, (
         f"committed notebook embeds {image_blobs} PNG output(s)"
     )

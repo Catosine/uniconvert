@@ -42,12 +42,7 @@ from uniconvert.exceptions import UniConvertError, FormatError  # noqa: E402
 from uniconvert.readers import auxiliary as aux  # noqa: E402
 
 REPO_FIXTURES = ROOT / "tests" / "fixtures"
-SAMPLE_ROOT = Path(
-    os.environ.get(
-        "AGILENT_RAW_SAMPLE_ROOT",
-        "/tmp/agilent-rainbow-verify/tests/inputs",
-    )
-)
+_SAMPLE_ROOT = os.environ.get("AGILENT_RAW_SAMPLE_ROOT")
 
 
 # ---------------------------------------------------------------------------
@@ -305,7 +300,9 @@ def test_repo_orange_fixture_elds_empty_ylabel_decodes() -> None:
 @pytest.mark.real
 @pytest.mark.external
 def test_public_yellow_fid_empty_ylabel_decodes() -> None:
-    path = SAMPLE_ROOT / "yellow.D"
+    if not _SAMPLE_ROOT:
+        pytest.skip("external yellow.D bundle not configured: set AGILENT_RAW_SAMPLE_ROOT")
+    path = Path(_SAMPLE_ROOT) / "yellow.D"
     if not path.is_dir():
         pytest.skip(f"sample bundle absent: {path}")
     if not _rainbow_available():

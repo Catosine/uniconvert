@@ -8,7 +8,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from pyteomics import mgf, ms1, ms2, mzml
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -17,14 +16,19 @@ if str(SRC) not in sys.path:
 
 import uniconvert  # noqa: E402
 
+pyteomics = pytest.importorskip("pyteomics")
+from pyteomics import mgf, ms1, ms2, mzml  # noqa: E402
+
 
 def _sample() -> tuple[Path, Path]:
     override = os.environ.get("AGILENT_RAW_SAMPLE_PXD030293")
     if override:
         raw = Path(override)
     else:
-        root = Path(os.environ.get("AGILENT_RAW_SAMPLE_ROOT", ROOT / "artifacts" / "samples"))
-        raw = root / "PXD030293" / "180814-Sample19.d"
+        env_root = os.environ.get("AGILENT_RAW_SAMPLE_ROOT")
+        if not env_root:
+            pytest.skip("opt-in PXD030293 raw .d and PRIDE MGF are not both present")
+        raw = Path(env_root) / "PXD030293" / "180814-Sample19.d"
     reference = raw.with_suffix(".mgf")
     if not raw.is_dir() or not reference.is_file():
         pytest.skip("opt-in PXD030293 raw .d and PRIDE MGF are not both present")

@@ -1,8 +1,8 @@
-"""CLI 端到端反向测试。
+"""CLI 端到端行为测试。
 
 依据 INTERFACE_CONTRACT.md v0.1，从 CLI 外部观察行为：退出码、stdout/stderr 分流、
-文件系统结果。测试不修改 src/uniconvert/cli.py；vendor reader/writer 接缝在测试内
-通过 CLI 自带的 ``_API`` 注入字典打桩，详见 docs/CLI_TESTING.md。
+文件系统结果。测试不修改 src/uniconvert/cli.py；reader/writer 接缝在测试内
+通过 CLI 自带的 ``_API`` 注入字典打桩。
 
 本文件只依赖标准库 + numpy + pytest。fake 数据类在文件内定义，避免在
 integrator 数据类落地前产生连带收集错误。

@@ -1,12 +1,11 @@
 """Error-contract regressions for the :func:`uniconvert.convert` pipeline.
 
-This suite locks the taxonomy and cleanup behaviour fixed after core red-team
-gaps G4 and G7 (see ``docs/RED_TEAM_CORE.md``):
+This suite locks the taxonomy and cleanup behaviour:
 
-* **G4** — an ABF derived TIC over a spectrum missing its retention time must
-  raise :class:`~uniconvert.exceptions.FormatError` (the contract family),
-  not a bare :class:`ValueError`; the reader is released and no partial stage
-  or destination file remains.
+* **Derived-TIC missing retention time** — an ABF derived TIC over a spectrum
+  missing its retention time must raise :class:`~uniconvert.exceptions.
+  FormatError` (the contract family), not a bare :class:`ValueError`; the reader
+  is released and no partial stage or destination file remains.
 * **G7** — when a writer returns without producing the staged file, the
   pipeline must classify the failure as :class:`~uniconvert.exceptions.
   FormatError` carrying the writer and staged/destination path context,
@@ -42,6 +41,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 import pytest
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -500,6 +500,135 @@ def test_explicit_sidecar_option_is_passed_through(
     assert explicit.exists()
     assert not Path(str(destination) + ".json").exists()
     assert not _hidden_leftovers(tmp_path)
+
+
+# --------------------------------------------------------------------------- #
+# Public pipeline parameters: progress callback, option forwarding
+# --------------------------------------------------------------------------- #
+
+
+def test_progress_callback_invoked_per_spectrum_in_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    progress: list[int] = []
+    reader = _FakeReader("fake.d", spectra=[_spec(0), _spec(1), _spec(2)])
+    _install_reader(monkeypatch, lambda p, **kw: reader)
+    _install_writer(monkeypatch, _recording_writer({}))
+
+    convert_mod.convert(
+        "fake.d", tmp_path / "ok.mzml", output_format="mzml",
+        progress=progress.append,
+    )
+    assert progress == [1, 2, 3]
+
+
+def test_reader_options_forwarded_to_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    constructed: list[_FakeReader] = []
+
+    def factory(path: Any, **kw: Any) -> _FakeReader:
+        reader = _FakeReader(path, **kw)
+        constructed.append(reader)
+        return reader
+
+    _install_reader(monkeypatch, factory)
+    _install_writer(monkeypatch, _recording_writer({}))
+
+    convert_mod.convert(
+        "fake.d", tmp_path / "ok.mzml", output_format="mzml",
+        reader_options={"use_mmap": False, "centroid": True},
+    )
+    assert len(constructed) == 1
+    assert constructed[0].options == {"use_mmap": False, "centroid": True}
+
+
+def test_writer_options_passed_through_overwrite_popped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: dict[str, Any] = {}
+    _install_reader(monkeypatch, lambda p, **kw: _FakeReader(p))
+    _install_writer(monkeypatch, _recording_writer(seen))
+
+    convert_mod.convert(
+        "fake.d", tmp_path / "ok.mgf", output_format="mgf",
+        writer_options={"overwrite": True, "precision": 32},
+    )
+    assert "overwrite" not in seen["options"]
+    assert seen["options"]["precision"] == 32
+    assert seen["options"]["metadata"] == {}
+
+
+# --------------------------------------------------------------------------- #
+# ABF channel selection: native chromatograms preferred, derived TIC fallback
+# --------------------------------------------------------------------------- #
+
+
+def test_abf_prefers_native_chromatograms_over_derived_tic(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    native = [Chromatogram(
+        id="DAD1", times=[0.0, 1.0, 2.0], intensities=[1.0, 2.0, 3.0], kind="UV"
+    )]
+    reader = _FakeReader("fake.d", chroms=native)
+    _install_reader(monkeypatch, lambda p, **kw: reader)
+    seen: dict[str, Any] = {}
+    _install_writer(monkeypatch, _recording_writer(seen))
+
+    result = convert_mod.convert("fake.d", tmp_path / "out.abf", output_format="abf")
+
+    assert len(seen["items"]) == 1
+    assert seen["items"][0].id == "DAD1"
+    assert reader.spectra_consumed is False, "native channels must not force spectrum scan"
+    assert result.chromatograms_written == 1
+    assert result.spectra_written == 0
+
+
+def test_abf_derives_tic_from_spectra_when_no_native_channel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reader = _FakeReader("fake.d", spectra=[_spec(0), _spec(1)], chroms=[])
+    _install_reader(monkeypatch, lambda p, **kw: reader)
+    seen: dict[str, Any] = {}
+    _install_writer(monkeypatch, _recording_writer(seen))
+
+    result = convert_mod.convert("fake.d", tmp_path / "out.abf", output_format="abf")
+
+    assert len(seen["items"]) == 1
+    derived = seen["items"][0]
+    assert derived.kind == "TIC"
+    assert derived.metadata.get("derived_from") == "sum of each mass spectrum"
+    np.testing.assert_allclose(derived.times, [1.0, 2.0])
+    np.testing.assert_allclose(derived.intensities, [30.0, 30.0])
+    assert result.chromatograms_written == 1
+    assert result.spectra_written == 0
+
+
+def test_abf_rejects_acquisition_with_neither_spectra_nor_channels(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reader = _FakeReader("fake.d", spectra=[], chroms=[])
+    _install_reader(monkeypatch, lambda p, **kw: reader)
+    _install_writer(monkeypatch, _recording_writer({}))
+
+    with pytest.raises(FormatError, match="No chromatograms or spectra"):
+        convert_mod.convert("fake.d", tmp_path / "out.abf", output_format="abf")
+    assert not _partials(tmp_path)
+
+
+def test_abf_writer_receives_no_spectrum_payloads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reader = _FakeReader(
+        "fake.d", chroms=[_chrom([0.0, 1.0], [1.0, 2.0])]
+    )
+    _install_reader(monkeypatch, lambda p, **kw: reader)
+    seen: dict[str, Any] = {}
+    _install_writer(monkeypatch, _recording_writer(seen))
+
+    convert_mod.convert("fake.d", tmp_path / "out.abf", output_format="abf")
+    for item in seen["items"]:
+        assert not hasattr(item, "mz_array"), "ABF must never receive m/z spectra"
 
 
 @pytest.mark.real

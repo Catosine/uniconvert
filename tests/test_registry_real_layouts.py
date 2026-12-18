@@ -12,9 +12,9 @@ in :func:`uniconvert.open_raw`:
 * An explicit ``reader=`` key forces the selected reader; an unregistered key
   raises before any reader is loaded.
 
-Real bundles are resolved from the committed fixtures,
-``AGILENT_RAW_SAMPLE_ROOT``, or the out-of-repository ``artifacts/samples``
-copy. A missing bundle skips; no spectrum or chromatogram is synthesized to
+Real bundles are resolved from the committed fixtures
+``tests/fixtures/`` or the ``AGILENT_RAW_SAMPLE_ROOT`` environment root.
+A missing bundle skips; no spectrum or chromatogram is synthesized to
 stand in for it.
 """
 from __future__ import annotations
@@ -36,7 +36,6 @@ from uniconvert.registry import READER_ENTRY_POINTS, detect_reader  # noqa: E402
 from uniconvert.exceptions import UnsupportedFormatError  # noqa: E402
 
 COMMITTED_FIXTURE_DIR = ROOT / "tests" / "fixtures"
-FALLBACK_SAMPLE_DIR = ROOT.parent / "artifacts" / "samples"
 
 
 def _locate(bundle: str) -> Path | None:
@@ -45,7 +44,6 @@ def _locate(bundle: str) -> Path | None:
     env_root = os.environ.get("AGILENT_RAW_SAMPLE_ROOT")
     if env_root:
         candidates.append(Path(env_root) / bundle)
-    candidates.append(FALLBACK_SAMPLE_DIR / bundle)
     for candidate in candidates:
         if candidate.exists():
             return candidate
@@ -180,8 +178,7 @@ def test_yellow_mixed_bundle_keeps_scan_and_sim_channels() -> None:
     """yellow.D carries data.ms (Scan) + dataSim.ms (SIM) beside AcqData.
 
     Detection must route to the ChemStation reader; neither the Scan nor the
-    SIM channel may be dropped. Reference counts are pinned in
-    ``tests/golden_manifest.json`` (all 2616; Scan 1307; SIM 1309).
+    SIM channel may be dropped (all 2616; Scan 1307; SIM 1309).
     """
     path = _require("yellow.D")
     assert detect_reader(path) == "chemstation_ms"
