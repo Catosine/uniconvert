@@ -1,8 +1,11 @@
 # UniConvert interface contract v0.1
 
-UniConvert supports Python 3.10+ and targets Linux and macOS. The distribution,
-import package, and CLI are named `uniconvert`. NumPy is the only core runtime
-dependency; optional backends are loaded lazily.
+UniConvert supports Python 3.10+. Linux and macOS are the validated target
+platforms; the conversion and desktop code also provide a Windows path, but
+Windows remains unverified on a real machine. The distribution, import package,
+and CLI are named `uniconvert`; the optional desktop entry point is
+`uniconvert-ui`. NumPy and filelock are core runtime dependencies; optional
+backends and PySide6-Essentials are loaded lazily.
 
 ## Data model
 

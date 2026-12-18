@@ -31,6 +31,36 @@ Synthetic spectra must not be presented as real acquisitions. Real-sample
 tests skip with an explicit reason when their inputs or optional backends are
 absent.
 
+## Desktop UI development
+
+The interface lives in `src/uniconvert/ui/`. The task queue (`tasks.py`),
+conversion adapter (`worker.py`) and feedback backend (`feedback.py`) import no
+Qt binding; the Qt frontend (`main_window.py`, `widgets.py`,
+`feedback_dialog.py`, `theme.py`) depends on the `ui` extra.
+
+```bash
+python -m pip install -e ".[dev,ui]"
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m pytest \
+  tests/test_ui_tasks.py tests/test_ui_widgets.py \
+  tests/test_ui_main_window.py tests/test_ui_feedback.py -q
+```
+
+Headless launch check:
+
+```bash
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src python -m uniconvert.ui.app --smoke-seconds 0
+```
+
+- Keep core decoding/writing logic out of the UI layer; the adapter calls only
+  the public core API (`open_raw` / `convert`).
+- Task events are immutable snapshots delivered to the Qt thread via Signal; do
+  not mutate widgets from worker or monitor threads.
+- Feedback packages are always local: never commit a feedback ZIP, screenshot,
+  log, fixture, or converted output. Redaction boundaries are documented in
+  [docs/UI.md](docs/UI.md).
+- Screenshots used for acceptance stay outside the repository; do not add them
+  to tracked files.
+
 ## Real acquisitions
 
 Real measurement data are not bundled. Fetch the small, checksum-pinned

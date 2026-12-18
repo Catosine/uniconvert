@@ -9,10 +9,11 @@ use the name `uniconvert`.
 - Distribution: `uniconvert`
 - Import package: `src/uniconvert`
 - Console script: `uniconvert = uniconvert.cli:main`
-- Module entry point: `python -m uniconvert`
+- GUI console script: `uniconvert-ui = uniconvert.ui.app:main` (provided by the `ui` extra)
+- Module entry point: `python -m uniconvert`; GUI entry: `python -m uniconvert.ui.app`
 - Version: `0.1.0` (Alpha)
 - Python: 3.10 or newer
-- Core runtime dependency: `numpy>=1.26,<3`
+- Core runtime dependency: `numpy>=1.26,<3`, `filelock>=3.16,<5`
 - Supported platform targets: Linux and macOS
 
 The public exception base class is `uniconvert.UniConvertError`. Optional reader
@@ -28,8 +29,9 @@ does not require vendor libraries or reference parsers.
 | `lzf` | LZF decoding support for profile data |
 | `validation` | Independent mzML, text, and ABF readback tools |
 | `notebook` | Quickstart notebook execution and rendering, including `validation` |
+| `ui` | PySide6-Essentials Qt Widgets binding for the desktop interface; imported lazily, absent from a core-only install |
 | `dev` | Pytest test runner |
-| `all` | Runtime, validation, and notebook extras; contributor-only `dev` is separate |
+| `all` | Runtime, validation, notebook, and UI extras; contributor-only `dev` is separate |
 
 Third-party provenance and licenses are recorded in `NOTICE.md`. The wheel and
 sdist include both `LICENSE` and `NOTICE.md`.
@@ -56,6 +58,46 @@ must not be inferred from the source license. The fixture binaries stay out of
 every wheel and sdist. Redistribution authorization for the fixture measurement
 data remains unresolved and requires redistribution review before any public
 release ships those samples.
+
+## Desktop freeze (PyInstaller)
+
+- Frozen bundles are produced by the PyInstaller helpers under `packaging/`
+  (spec plus per-platform build scripts). PyInstaller is **not a cross-compiler**:
+  a macOS `.app`/`.dmg` must be built on macOS, a Windows bundle on Windows, and a
+  Linux bundle on Linux.
+- No frozen artifact has been built or runtime-verified in the authoring
+  environment; the current platform matrix is recorded in
+  [PLATFORMS.md](PLATFORMS.md). Do not describe a bundle as verified on a
+  platform it was not built and launched on.
+- A bundle built with the `ui` extra collects the core reader/writer path,
+  NumPy, filelock, and PySide6 Essentials. Optional backends (OpenARaw, Rainbow,
+  LZF) are collected only when present in the build environment; a missing
+  backend must remain a clean `DependencyError` at runtime. Fixture binaries,
+  converted outputs, local logs, reference parsers, and vendor SDKs/binaries
+  are never added to the bundle.
+
+### LGPL boundary before redistribution
+
+The distribution's own source is MIT. Two optional components carry
+copyleft-license terms (full expressions in [NOTICE.md](../NOTICE.md)):
+
+- **PySide6-Essentials / shiboken6** (Qt for Python binding, `ui` extra):
+  `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only` per wheel metadata.
+- **rainbow-api** (`rainbow` / `masshunter` extras): LGPL-3.0-or-later.
+
+Before any public redistribution that ships these components (including a
+frozen bundle):
+
+- Retain copyright and license notices; `LICENSE` and `NOTICE.md` stay next to
+  the executable, and the bundled `NOTICE.md` entries must not be removed.
+- Do not copy, modify, or relabel LGPL sources inside the MIT source tree;
+  UniConvert calls their public Python API only.
+- Satisfy the LGPL relinking/update provisions for the LGPL components shipped
+  to users (re-linkable object files or a written offer, per the applicable
+  LGPL version), and preserve the corresponding license text or offer.
+- These obligations are distinct from the MIT terms of UniConvert's own code;
+  review them with counsel before release. Current third-party provenance is
+  recorded in [NOTICE.md](../NOTICE.md).
 
 ## Build and smoke tests
 

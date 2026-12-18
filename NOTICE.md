@@ -18,6 +18,19 @@ redistributed test fixtures retain their own licenses.
 - Used as an external dependency through its public Python API; not vendored into the MIT source tree.
 - File-format behavior documented at https://rainbow-api.readthedocs.io/en/latest/agilent/ms.html informed independent interoperability tests and implementation.
 
+## PySide6-Essentials / shiboken6 (optional `ui` extra, desktop interface)
+
+- Project: https://pyside.org ; repository: https://code.qt.io/cgit/pyside/pyside-setup.git/
+- Used version audited locally: PySide6-Essentials 6.12.1, shiboken6 6.12.1.
+- License: `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`, as declared in the
+  installed wheel's distribution metadata (`License-Expression`). The dist-info
+  carries METADATA/RECORD only; no standalone Qt license text file is bundled in
+  this source checkout.
+- UniConvert imports the binding through its public Python API and does not
+  vendor or modify Qt/PySide sources. On any public redistribution that ships
+  these components (including a frozen bundle), retain the notices and meet the
+  applicable LGPL relinking/update provisions; see `docs/RELEASE.md`.
+
 ## Real `.D` test fixtures
 
 Unmodified local validation fixtures under `tests/fixtures/` come from the
@@ -31,6 +44,7 @@ executable, or vendor binary blob is included.
 ## Runtime and validation libraries
 
 - NumPy: BSD-3-Clause, https://github.com/numpy/numpy
+- filelock 4.3.3: MIT (per wheel `License-Expression`), cross-platform advisory lock for the atomic output path. Source: https://github.com/tox-dev/filelock
 - python-lzf 0.2.6 (`lzf` extra): BSD, https://github.com/teepark/python-lzf;
   installed distribution metadata declares `License: BSD` and the OSI BSD classifier.
 - pymzml: MIT (current upstream; validation only), https://github.com/pymzml/pymzML

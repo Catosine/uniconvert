@@ -53,6 +53,13 @@ backends when needed:
 python -m pip install ".[masshunter]"
 ```
 
+The desktop interface is an optional extra; a core-only install does not pull
+in Qt:
+
+```bash
+python -m pip install ".[ui]"
+```
+
 For development and independent readback tools:
 
 ```bash
@@ -81,6 +88,21 @@ uniconvert convert path/to/sample.D sample.mgf
 The output format is inferred from the filename extension. It can also be set
 explicitly with `--format`; run `uniconvert convert --help` for writer-specific
 options.
+
+### Desktop interface
+
+With the `ui` extra installed, launch the local desktop window:
+
+```bash
+uniconvert-ui            # or: python -m uniconvert.ui.app
+```
+
+The interface queues acquisitions, collects format and output options, shows
+progress and results, and exports a local diagnostic feedback ZIP. Conversion
+runs on the machine; no sample or output is uploaded. The operation flow,
+settings, log and feedback contents, and redaction limits are documented in
+[docs/UI.md](docs/UI.md). A one-page status overview for stakeholders is in
+[docs/CEO_GUIDE.md](docs/CEO_GUIDE.md).
 
 ### Python
 
@@ -145,6 +167,8 @@ rules, and the real-sample environment variables.
 
 - [Format support and scientific boundaries](docs/FORMAT_SUPPORT.md)
 - [Architecture and backend selection](docs/ARCHITECTURE.md)
+- [Desktop interface: features, logs, feedback and setup](docs/UI.md)
+- [One-page stakeholder guide](docs/CEO_GUIDE.md)
 - [ABF1 export, quantization, and compatibility](docs/ABF.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Quickstart notebook](notebooks/quickstart.ipynb)

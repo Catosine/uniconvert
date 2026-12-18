@@ -175,7 +175,11 @@ targets ABF1 only.
   scientific comparison can make an otherwise correct trace appear
   unrelated. For exact timing, read the ABF1 float `fADCSampleInterval` at
   byte offset 122 (or use the sidecar `target_grid`). pyabf's `sweepY`
-  intensity readback remains valid.
+  intensity readback remains valid. At rates below 1 Hz, that integer-Hz
+  convenience rate can become zero and pyabf may fail while constructing its
+  time axis; this is a readback limitation, not a silently altered sampling
+  interval. Use the sidecar / header interval for exact timing, or choose a
+  higher explicit resampling rate or mzML/CSV when pyabf axis access is required.
 - Not verified: official pCLAMP/ClampFit or the Windows `abffio.dll`
   parser; no vendor reference ABF1 chromatogram file is in the test
   corpus. Units are advisory labels carried in the header, not
