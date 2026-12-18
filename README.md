@@ -117,13 +117,14 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 
 ## 当前状态
 
-最近完整复验的产品/测试代码 HEAD：`39ca4f19d419b7aa625e0c6900d7c14fc19ced13`。从该纯提交建立 detached worktree，注入本地 opt-in fixtures 与 PRIDE Q-TOF 样本后：
+最近完整复验的产品/测试代码 HEAD：`a2b8495e7744ccc4f8bf7a9f27b241b4b0bebdd3`。该提交只修复真实 fixture 的 opt-in 测试门控，产品源码与 `39ca4f1` 相同。从该纯提交建立 detached worktree，注入本地 opt-in fixtures 与 PRIDE Q-TOF 样本后：
 
-- **完整套件：1498 passed / 0 failed / 0 errors / 5 skipped / 0 xfailed / 0 xpassed，421.44 秒**；JUnit 为 1503 tests（含 5 skip）、累计 421.353 秒，与 pytest 墙钟分开记录。5 个 skip 为 1 个非默认大型性能组合和 4 个 green 非默认大样本用例，不计为通过。耗时不是性能基准。
-- 真实 PRIDE Q-TOF 集成测试包含在上述全套中；同提交 wheel 隔离环境另完成双后端、PRIDE 和 rainbow→mzML 独立验收：4,616 谱、58,753 峰逐值一致，500 个 CE 来源单位 V、0 个 unknown、0 个标准 eV。
+- **完整套件：1498 passed / 0 failed / 0 errors / 5 skipped / 0 xfailed / 0 xpassed，143.98 秒**；JUnit 为 1503 tests（含 5 skip）、累计 143.945 秒，与 pytest 墙钟分开记录。5 个 skip 为 1 个非默认大型性能组合和 4 个 green 非默认大样本用例，不计为通过。耗时不是性能基准。
+- **无 fixture 干净克隆门控：1343 passed / 0 failed / 149 skipped，57.90 秒**；JUnit 为 1492 tests、累计 57.860 秒。修复前同一 `266c6d2` 干净克隆为 1348 passed / 45 failed / 99 skipped；45 个失败来自真实 fixture 缺失时未 skip 及一个错误要求测量二进制入库的安全测试。现在仅缺失对应输入的 `real` 用例 skip，合成测试继续执行；注入相同样本后，受影响文件与写回 benchmarks 定向复验为 **228 passed / 0 skipped / 7.20 秒**，防止靠扩大 skip 制造绿色。
+- 真实 PRIDE Q-TOF 集成测试包含在上述全套中；产品基线 `39ca4f1` 的 wheel 隔离环境另完成双后端、PRIDE 和 rainbow→mzML 独立验收：4,616 谱、58,753 峰逐值一致，500 个 CE 来源单位 V、0 个 unknown、0 个标准 eV。本测试基础设施提交没有重新构建或冒充新分发。
 - 原始 MSScan 补充恢复 500 个 precursor charge 和 500 个 DDScanID parent link；当前精确 220-byte 布局的 rainbow 规范化路径与 OpenARaw 的 m/z 最大绝对差为 `2.2737367544323206e-13`、强度/RT 差为 0，500 个 charge、parent link 和 isolation target 全部匹配。该结果只适用于通过完整 schema、几何、原始记录和后端对齐校验的当前布局。
-- 同提交 wheel（100,357 字节，SHA-256 `af9790f5019bf04c9fadcde9839f3b76a3f4e4856f245131858b365f76856fdd`）与 sdist（803,502 字节，SHA-256 `89cb8b936a8bbc27b766f0075024105033d74131c0ef8ec66b87086e673eca8c`）均在全新 Linux 虚拟环境完成隔离安装、真实双后端解码、charge/parent 和 mzML 独立回读；两种包默认路径生成的 mzML SHA-256 相同。
-- 最终全套中的 Notebook 用例均通过；独立五轮压力诊断曾出现 **3 passed / 2 failed**，失败均为 pyteomics 回读 cell 的 180 秒超时。随后未修改 Notebook 的基线复验 **5/5 通过**，单轮 10.061–11.350 秒；间歇性内核问题根因尚未定位，不能称可靠性已完全闭合，也不把这些耗时当作性能基准。
+- 产品基线 `39ca4f1` 的 wheel（100,357 字节，SHA-256 `af9790f5019bf04c9fadcde9839f3b76a3f4e4856f245131858b365f76856fdd`）与 sdist（803,502 字节，SHA-256 `89cb8b936a8bbc27b766f0075024105033d74131c0ef8ec66b87086e673eca8c`）均在全新 Linux 虚拟环境完成隔离安装、真实双后端解码、charge/parent 和 mzML 独立回读；两种包默认路径生成的 mzML SHA-256 相同。
+- 最终全套中的 Notebook 用例均通过；独立五轮压力诊断曾出现 **3 passed / 2 failed**，失败均为 pyteomics 回读 cell 的 180 秒超时。随后未修改 Notebook 的基线复验 **5/5 通过**，单轮 10.061–11.350 秒；`266c6d2` 干净 clone 的另五轮 fresh-kernel 也为 **5/5 通过**，单轮 10.129–13.604 秒，运行后树和 Notebook blob 均未改变。间歇性内核问题根因仍未定位，不能称可靠性已完全闭合，也不把这些耗时当作性能基准。
 - 本轮原始日志、JUnit、结构化 JSON 与复跑脚本随 CEO 小时报交付；早期 1494/1483/942/928 等计数仅是历史快照，不代表当前 HEAD。
 
 详细证据见 `docs/CEO_ACCEPTANCE.md`。
