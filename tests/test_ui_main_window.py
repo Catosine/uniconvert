@@ -44,7 +44,7 @@ from PySide6.QtGui import (  # noqa: E402
     QPixmap,
     QShortcut,
 )
-from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
+from PySide6.QtWidgets import QApplication, QPushButton, QWidget  # noqa: E402
 
 from uniconvert.ui import worker as worker_adapter  # noqa: E402
 from uniconvert.ui.main_window import MainWindow  # noqa: E402
@@ -737,7 +737,10 @@ def test_real_feedback_dialog_builds_preview(window: MainWindow) -> None:
 
     dialog = FeedbackDialog(window, task_manager=window.task_manager)
     assert dialog._manifest_tree.columnCount() == 3
+    assert dialog._manifest_tree.minimumHeight() >= 210
     assert dialog._category.count() == 4
+    # The standard Cancel button is localized explicitly rather than relying on Qt.
+    assert any(button.text() == "取消" for button in dialog.findChildren(QPushButton))
 
 
 def test_grab_feedback_pixmap_redacts_then_restores(

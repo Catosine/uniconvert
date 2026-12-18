@@ -253,6 +253,13 @@ def test_terminal_states_suppress_pending_metrics(qapp: QApplication) -> None:
         assert model.data(model.index(row, 4), Qt.ItemDataRole.DisplayRole) == "—"
         assert model.data(model.index(row, 6), Qt.ItemDataRole.DisplayRole) == "—"
 
+    terminal_without_total = TaskTableModel(
+        [_record(2, "succeeded", progress_total=None)]
+    )
+    assert terminal_without_total.data(
+        terminal_without_total.index(0, 3), Qt.ItemDataRole.DisplayRole
+    ) == "—"
+
     # Active states still show their pending placeholders when metrics are absent.
     active = TaskTableModel(
         [_record(1, "reading", speed=None, eta_seconds=None, progress_total=None)]

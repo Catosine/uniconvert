@@ -342,11 +342,12 @@ def _record_eta_text(task: Any, status: str) -> str:
     return _ETA_PENDING if number is None else _format_duration(number)
 
 
-def _record_progress_text(task: Any) -> str:
+def _record_progress_text(task: Any, status: str | None = None) -> str:
     current = _as_int(_field(task, "current"))
     total = _as_int(_field(task, "total"))
     if total is None or total <= 0:
-        return _PROGRESS_PENDING
+        resolved_status = _record_status(task) if status is None else status
+        return _UNKNOWN_DASH if resolved_status in _TERMINAL_STATUSES else _PROGRESS_PENDING
     return f"{current or 0}/{total}"
 
 
@@ -510,11 +511,7 @@ class TaskTableModel(QAbstractTableModel):
         return fraction, False
 
     def _progress_text(self, task: Any) -> str:
-        current = _as_int(_field(task, "current"))
-        total = _as_int(_field(task, "total"))
-        if total is None or total <= 0:
-            return _PROGRESS_PENDING
-        return f"{current or 0}/{total}"
+        return _record_progress_text(task)
 
     def _full_path(self, column: int, task: Any) -> str:
         if column == _COL_SAMPLE:
@@ -1117,7 +1114,7 @@ class TaskListDelegate(QStyledItemDelegate):
 
         if fmt_label:
             chip_w = fm.horizontalAdvance(fmt_label) + 18
-            chip_rect = QRect(content.right() - chip_w, 10, chip_w, badge_h)
+            chip_rect = QRect(content.right() - chip_w, content.top() + 10, chip_w, badge_h)
             painter.setBrush(QColor(theme.SURFACE_INSET))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.drawRoundedRect(chip_rect, theme.RADIUS_CONTROL, theme.RADIUS_CONTROL)

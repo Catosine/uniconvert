@@ -87,7 +87,7 @@ class FeedbackDialog(QDialog):
         self._chosen_path: Path | None = None
 
         self.setWindowTitle("反馈与诊断包")
-        self.setMinimumSize(660, 680)
+        self.setMinimumSize(660, 720)
         self._build_ui()
 
         # Best-effort grab; failure leaves the screenshot unavailable and does
@@ -182,7 +182,7 @@ class FeedbackDialog(QDialog):
         self._manifest_tree.setColumnWidth(1, 100)
         self._manifest_tree.setColumnWidth(2, 90)
         self._manifest_tree.setRootIsDecorated(False)
-        self._manifest_tree.setMinimumHeight(150)
+        self._manifest_tree.setMinimumHeight(210)
         layout.addWidget(self._manifest_tree)
 
         # --- Save path ---------------------------------------------------------
@@ -203,6 +203,7 @@ class FeedbackDialog(QDialog):
 
         buttons = QDialogButtonBox()
         cancel = buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
+        cancel.setText("取消")
         cancel.clicked.connect(self.reject)
         self._export_button = buttons.addButton(
             "导出诊断包", QDialogButtonBox.ButtonRole.AcceptRole
