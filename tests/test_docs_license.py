@@ -470,9 +470,32 @@ def test_top_level_readme_declares_alpha_snapshot_not_stable() -> None:
     )
 
 
-def test_status_docs_point_to_stable_acceptance_log() -> None:
-    """Status documents must use the atomically written stable acceptance log."""
-    for path in (README, LINUX_DOC, TROUBLESHOOTING):
+def test_readme_is_a_user_guide_not_an_internal_acceptance_log() -> None:
+    text = _read(README)
+    for heading in (
+        "## Installation",
+        "## Quick start",
+        "## Documentation",
+        "## License and notices",
+    ):
+        assert heading in text
+    for internal_marker in (
+        "CEO_ACCEPTANCE.md",
+        "acceptance_full_suite_",
+        "docs/OKR.md",
+        "docs/MOONSHOT.md",
+        "Organizer",
+        "Agent ID",
+    ):
+        assert internal_marker not in text
+    assert not re.search(r"\b\d+ passed\b", text), (
+        "README must not freeze transient suite counts into the project homepage"
+    )
+
+
+def test_platform_status_docs_point_to_stable_acceptance_log() -> None:
+    """Detailed platform documents own the historical acceptance-log anchor."""
+    for path in (LINUX_DOC, TROUBLESHOOTING):
         text = _read(path)
         assert "acceptance_full_suite_20261217.log" in text, (
             f"{path.name}: must point to the stable acceptance log for current counts"

@@ -61,12 +61,17 @@ def test_ceo_acceptance_qualifies_silver_and_scopes_real_qtof_msms() -> None:
     assert "silver 的 MS2 由 pyteomics.ms2 独立读回" not in text
 
 
-def test_readme_states_real_qtof_scope_and_remaining_gaps() -> None:
+def test_readme_links_to_detailed_msms_scope_without_acceptance_narrative() -> None:
+    """The homepage is a concise user guide; the detailed matrix owns evidence.
+
+    Keeping the sample-specific scope in FORMAT_SUPPORT preserves the scientific
+    boundary without turning README into an internal acceptance report.
+    """
     text = _read(REPO_ROOT / "README.md")
-    assert "PRIDE PXD030293 Sample19" in text
-    assert "500 MS2" in text
-    assert "precursor charge" in text
-    assert "macOS" in text
+    assert "docs/FORMAT_SUPPORT.md" in text
+    assert "MS2 output is available only" in text
+    assert "PRIDE PXD030293 Sample19" not in text
+    assert "CEO_ACCEPTANCE.md" not in text
 
 
 @pytest.mark.parametrize(
