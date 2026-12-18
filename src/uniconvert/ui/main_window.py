@@ -140,6 +140,19 @@ def _status_value(task: Any) -> str:
     return getattr(status, "value", status)
 
 
+def _format_heartbeat_clock(value: Any) -> str:
+    """Render an epoch heartbeat as a local clock time; ``—`` when missing/invalid."""
+    try:
+        ts = float(value)
+    except (TypeError, ValueError):
+        return "—"
+    if ts <= 0:
+        return "—"
+    from datetime import datetime
+
+    return datetime.fromtimestamp(ts).strftime("%H:%M:%S")
+
+
 class _EventBridge(QObject):
     """Thread marshalling point: worker/monitor threads emit, UI slots run on the main thread."""
 
@@ -260,6 +273,7 @@ class MainWindow(QMainWindow):
         self._refresh_pending()
         self._refresh_tasks()
         self._update_format_preview()
+        self._apply_compact_layout()
 
     # ------------------------------------------------------------------ setup
 
@@ -322,10 +336,13 @@ class MainWindow(QMainWindow):
         self.status_concurrency_label.setObjectName("status_concurrency_label")
         self.status_concurrency_label.setAccessibleName("实际并发")
         self.status_bar.addPermanentWidget(self.status_concurrency_label)
-        self.status_local_label = QLabel("本地运行 · 数据不出本机")
-        self.status_local_label.setObjectName("status_local_label")
-        self.status_local_label.setAccessibleName("本地运行标记")
-        self.status_bar.addPermanentWidget(self.status_local_label)
+        # The local-run marker appears once, here in the status bar; the top
+        # bar does not repeat it.
+        self.local_marker_label = QLabel("本地运行 · 数据不出本机")
+        self.local_marker_label.setObjectName("local_marker_label")
+        self.local_marker_label.setAccessibleName("本地运行标记")
+        self.local_marker_label.setProperty("role", "caption")
+        self.status_bar.addPermanentWidget(self.local_marker_label)
         self.setStatusBar(self.status_bar)
 
     def _build_top_bar(self) -> QWidget:
@@ -349,12 +366,6 @@ class MainWindow(QMainWindow):
         font.setBold(True)
         self.brand_label.setFont(font)
         layout.addWidget(self.brand_label)
-
-        self.local_marker_label = QLabel("本地运行 · 数据不出本机")
-        self.local_marker_label.setObjectName("local_marker_label")
-        self.local_marker_label.setAccessibleName("本地运行标记")
-        self.local_marker_label.setProperty("role", "caption")
-        layout.addWidget(self.local_marker_label)
         layout.addStretch(1)
 
         self.progress_label = QLabel("批次进度")
@@ -371,6 +382,13 @@ class MainWindow(QMainWindow):
         self.overall_progress.setFixedWidth(180)
         self.overall_progress.setAccessibleName("总体进度")
         layout.addWidget(self.overall_progress)
+
+        # Secondary log entry lives in the top bar; the empty overview no
+        # longer carries a stack of disabled queue-action buttons.
+        self.log_button = QPushButton("日志")
+        self.log_button.setObjectName("log_button")
+        self.log_button.setAccessibleName("查看日志")
+        layout.addWidget(self.log_button)
 
         self.feedback_button = QPushButton("反馈")
         self.feedback_button.setObjectName("feedback_button")
@@ -391,7 +409,91 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        # Panel header title and count.
+        # The left panel swaps between two pages: an intake page while the queue
+        # is empty, and a queue page once tasks exist. Public widgets (list,
+        # filter chips, legacy action buttons) are retained on the queue page;
+        # only their visibility changes with state.
+        self.left_stack = QStackedWidget(panel)
+        layout.addWidget(self.left_stack, 1)
+
+        # ---- Intake page (empty / pending) ----------------------------------
+        self.intake_page = QWidget(self.left_stack)
+        intake_page = self.intake_page
+        intake_layout = QVBoxLayout(intake_page)
+        intake_layout.setContentsMargins(0, 0, 0, 0)
+        intake_layout.setSpacing(10)
+
+        self.intro_title = QLabel("添加采集样本")
+        self.intro_title.setObjectName("intro_title")
+        self.intro_title.setAccessibleName("添加样本标题")
+        self.intro_title.setProperty("role", "section")
+        intake_layout.addWidget(self.intro_title)
+
+        self.intro_steps = QLabel("1  添加样本    →    2  选择格式    →    3  开始转换")
+        self.intro_steps.setObjectName("intro_steps")
+        self.intro_steps.setAccessibleName("转换步骤引导")
+        self.intro_steps.setProperty("role", "step")
+        intake_layout.addWidget(self.intro_steps)
+
+        if self._DropZone is not None:
+            self.drop_zone = self._DropZone(intake_page)
+        else:
+            self.drop_zone = _PlainDropZone(intake_page)
+        self.drop_zone.setObjectName("drop_zone")
+        self.drop_zone.setAccessibleName("拖放样本区")
+        intake_layout.addWidget(self.drop_zone, 1)
+
+        # Legacy browse-button aliases reused from the drop zone's own
+        # file/folder buttons; no duplicate buttons are added.
+        if hasattr(self.drop_zone, "add_button"):
+            self.add_files_button = self.drop_zone.add_button()
+            self.add_files_button.setObjectName("add_files_button")
+            self.add_files_button.setAccessibleName("添加文件")
+            self.add_dir_button = self.drop_zone.folder_button()
+            self.add_dir_button.setObjectName("add_dir_button")
+            self.add_dir_button.setAccessibleName("选择目录")
+        else:
+            self.add_files_button = QPushButton(intake_page)
+            self.add_files_button.setObjectName("add_files_button")
+            self.add_files_button.setAccessibleName("添加文件")
+            self.add_files_button.clicked.connect(self._pick_files)
+            self.add_dir_button = QPushButton(intake_page)
+            self.add_dir_button.setObjectName("add_dir_button")
+            self.add_dir_button.setAccessibleName("选择目录")
+            self.add_dir_button.clicked.connect(self._pick_directory)
+
+        # Staged inputs sit below the hero in normal flow, never overlaid on
+        # the drop zone. In the empty state this is a single-line caption
+        # (no group box border); the list expands only once samples are staged.
+        self.pending_group = QWidget(intake_page)
+        self.pending_group.setObjectName("pending_group")
+        pending_layout = QVBoxLayout(self.pending_group)
+        pending_layout.setContentsMargins(0, 0, 0, 0)
+        pending_layout.setSpacing(6)
+        self.pending_hint = QLabel("尚未添加样本：拖入文件或目录到上方拖放区。")
+        self.pending_hint.setObjectName("pending_hint")
+        self.pending_hint.setProperty("role", "caption")
+        self.pending_hint.setMinimumHeight(20)
+        self.pending_list = QListWidget()
+        self.pending_list.setObjectName("pending_list")
+        self.pending_list.setAccessibleName("待转换输入清单")
+        self.pending_list.setMaximumHeight(120)
+        pending_layout.addWidget(self.pending_hint)
+        pending_layout.addWidget(self.pending_list)
+        intake_layout.addWidget(self.pending_group)
+
+        # Compatibility alias for the older intake card name.
+        self.intro_card = self.intake_page
+
+        self.left_stack.addWidget(intake_page)
+
+        # ---- Queue page (tasks present) ------------------------------------
+        self.queue_page = QWidget(self.left_stack)
+        queue_page = self.queue_page
+        queue_layout = QVBoxLayout(queue_page)
+        queue_layout.setContentsMargins(0, 0, 0, 0)
+        queue_layout.setSpacing(8)
+
         header = QHBoxLayout()
         header.setSpacing(6)
         self.task_title_label = QLabel("任务")
@@ -407,7 +509,45 @@ class MainWindow(QMainWindow):
         header.addWidget(self.task_title_label)
         header.addWidget(self.task_count_label)
         header.addStretch(1)
-        layout.addLayout(header)
+        # Batch "clear finished" action lives in the queue header and appears
+        # only once a terminal task exists; failures are retained.
+        self.clear_finished_button = QPushButton("清空已完成")
+        self.clear_finished_button.setObjectName("clear_finished_button")
+        self.clear_finished_button.setAccessibleName("清空已完成任务")
+        self.clear_finished_button.setToolTip(
+            "仅移除成功 / 取消 / 跳过任务；失败项保留供复查"
+        )
+        self.clear_finished_button.hide()
+        header.addWidget(self.clear_finished_button)
+        queue_layout.addLayout(header)
+
+        # Batch-level toolbar: visible only when at least one batch exists. It
+        # acts on the selected subtask's batch (falling back to the first
+        # batch), so cancel / retry-failed / remove work at batch scope.
+        batch_row = QHBoxLayout()
+        batch_row.setSpacing(8)
+        self.batch_summary_label = QLabel("")
+        self.batch_summary_label.setObjectName("batch_summary_label")
+        self.batch_summary_label.setAccessibleName("批次汇总")
+        self.batch_summary_label.setProperty("role", "caption")
+        self.batch_cancel_button = QPushButton("取消批次")
+        self.batch_cancel_button.setObjectName("batch_cancel_button")
+        self.batch_cancel_button.setAccessibleName("取消整批任务")
+        self.batch_retry_button = QPushButton("重试失败")
+        self.batch_retry_button.setObjectName("batch_retry_button")
+        self.batch_retry_button.setAccessibleName("重试批次内失败任务")
+        self.batch_remove_button = QPushButton("移除批次")
+        self.batch_remove_button.setObjectName("batch_remove_button")
+        self.batch_remove_button.setAccessibleName("移除整批任务")
+        batch_row.addWidget(self.batch_summary_label, 1)
+        batch_row.addWidget(self.batch_cancel_button)
+        batch_row.addWidget(self.batch_retry_button)
+        batch_row.addWidget(self.batch_remove_button)
+        self.batch_toolbar = QWidget(queue_page)
+        self.batch_toolbar.setObjectName("batch_toolbar")
+        self.batch_toolbar.setLayout(batch_row)
+        self.batch_toolbar.hide()
+        queue_layout.addWidget(self.batch_toolbar)
 
         # Status filter chips: one compact row, no wrap in a wide queue.
         chips_row = QHBoxLayout()
@@ -423,14 +563,14 @@ class MainWindow(QMainWindow):
             self._filter_chips[filter_id] = chip
             chips_row.addWidget(chip)
         chips_row.addStretch(1)
-        layout.addLayout(chips_row)
+        queue_layout.addLayout(chips_row)
 
         if self._TaskListView is not None:
-            self.task_list = self._TaskListView(parent=panel)
+            self.task_list = self._TaskListView(parent=queue_page)
         else:
             from PySide6.QtWidgets import QListView
 
-            self.task_list = QListView(panel)
+            self.task_list = QListView(queue_page)
         self.task_list.setObjectName("task_list")
         self.task_list.setAccessibleName("转换任务列表")
         self.task_list.setSelectionMode(
@@ -443,24 +583,17 @@ class MainWindow(QMainWindow):
             self.task_model = None
         # Legacy public alias kept for references left by the table-view stage.
         self.task_table = self.task_list
+        queue_layout.addWidget(self.task_list, 1)
 
-        # Empty-list placeholder stacked over the list cell; hidden when tasks exist.
-        list_container = QWidget(panel)
-        list_container.setObjectName("task_list_container")
-        list_grid = QGridLayout(list_container)
-        list_grid.setContentsMargins(0, 0, 0, 0)
-        list_grid.addWidget(self.task_list, 0, 0)
+        self.left_stack.addWidget(queue_page)
+
+        # Hidden legacy aliases retained for existing dispatch paths and
+        # accessible names; they are not shown as a disabled button wall.
         self.task_empty_label = QLabel("还没有转换任务")
         self.task_empty_label.setObjectName("task_empty_label")
         self.task_empty_label.setAccessibleName("空任务占位提示")
-        self.task_empty_label.setAlignment(Qt.AlignCenter)
-        self.task_empty_label.setWordWrap(True)
-        self.task_empty_label.setProperty("role", "caption")
-        list_grid.addWidget(self.task_empty_label, 0, 0)
-        layout.addWidget(list_container, 1)
+        self.task_empty_label.hide()
 
-        # A single aggregate progress bar lives in the top bar; the panel bar
-        # object is retained but kept hidden.
         self.panel_progress = QProgressBar()
         self.panel_progress.setObjectName("panel_progress")
         self.panel_progress.setRange(0, 1)
@@ -468,55 +601,54 @@ class MainWindow(QMainWindow):
         self.panel_progress.setAccessibleName("队列进度")
         self.panel_progress.hide()
 
-        actions = QGridLayout()
-        actions.setSpacing(8)
-        self.start_button = QPushButton("开始")
-        self.start_button.setObjectName("start_button")
-        self.start_button.setProperty("primary", "true")
-        self.start_button.setAccessibleName("开始转换")
+        self.legacy_actions = QWidget(panel)
+        self.legacy_actions.setObjectName("legacy_actions")
+        self.legacy_actions.hide()
+        legacy_layout = QHBoxLayout(self.legacy_actions)
+        legacy_layout.setContentsMargins(0, 0, 0, 0)
+        legacy_layout.setSpacing(8)
         self.cancel_button = QPushButton("取消")
         self.cancel_button.setObjectName("cancel_button")
         self.cancel_button.setAccessibleName("取消选中任务")
         self.retry_button = QPushButton("重试")
         self.retry_button.setObjectName("retry_button")
         self.retry_button.setAccessibleName("重试选中任务")
-        self.clear_finished_button = QPushButton("清空已完成")
-        self.clear_finished_button.setObjectName("clear_finished_button")
-        self.clear_finished_button.setAccessibleName("清空已完成任务")
         self.open_result_button = QPushButton("打开结果")
         self.open_result_button.setObjectName("open_result_button")
         self.open_result_button.setAccessibleName("打开选中结果")
         self.reveal_result_button = QPushButton("定位结果")
         self.reveal_result_button.setObjectName("reveal_result_button")
         self.reveal_result_button.setAccessibleName("在文件夹中定位结果")
-        self.log_button = QPushButton("日志")
-        self.log_button.setObjectName("log_button")
-        self.log_button.setAccessibleName("查看日志")
-
-        actions.addWidget(self.start_button, 0, 0, 1, 2)
-        actions.addWidget(self.cancel_button, 1, 0)
-        actions.addWidget(self.retry_button, 1, 1)
-        actions.addWidget(self.open_result_button, 2, 0)
-        actions.addWidget(self.reveal_result_button, 2, 1)
-        actions.addWidget(self.log_button, 3, 0)
-        actions.addWidget(self.clear_finished_button, 3, 1)
-        layout.addLayout(actions)
+        for legacy_button in (
+            self.cancel_button,
+            self.retry_button,
+            self.open_result_button,
+            self.reveal_result_button,
+        ):
+            legacy_layout.addWidget(legacy_button)
 
         return panel
 
     # --- Right stacked inspector views ----------------------------------
 
     def _build_stack_panel(self) -> QWidget:
-        scroll = QScrollArea(self)
+        outer = QWidget(self)
+        outer.setObjectName("inspector_panel")
+        outer_layout = QVBoxLayout(outer)
+        outer_layout.setContentsMargins(0, 0, 0, 0)
+        outer_layout.setSpacing(8)
+
+        scroll = QScrollArea(outer)
         scroll.setObjectName("inspector_scroll")
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
+        self.inspector_scroll = scroll
 
         holder = QWidget(scroll)
         holder.setObjectName("stack_panel")
-        layout = QVBoxLayout(holder)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(8)
+        stack_layout = QVBoxLayout(holder)
+        stack_layout.setContentsMargins(0, 0, 0, 0)
+        stack_layout.setSpacing(8)
 
         self.detail_stack = QStackedWidget(holder)
         self.detail_stack.setObjectName("detail_stack")
@@ -526,79 +658,36 @@ class MainWindow(QMainWindow):
         self.detail_stack.addWidget(self.overview_page)
         self.detail_stack.addWidget(self.detail_page)
         self.detail_stack.addWidget(self.diagnosis_page)
-        layout.addWidget(self.detail_stack, 1)
+        stack_layout.addWidget(self.detail_stack, 1)
         scroll.setWidget(holder)
-        return scroll
+        outer_layout.addWidget(scroll, 1)
+
+        # Primary CTA is pinned below the scroll area, so it stays fully
+        # visible in both window sizes even when the settings content scrolls.
+        cta_row = QHBoxLayout()
+        cta_row.setContentsMargins(0, 0, 0, 0)
+        self.start_button = QPushButton("开始")
+        self.start_button.setObjectName("start_button")
+        self.start_button.setProperty("primary", "true")
+        self.start_button.setAccessibleName("开始转换")
+        self.start_button.setMinimumHeight(40)
+        cta_row.addWidget(self.start_button)
+        outer_layout.addLayout(cta_row)
+        return outer
 
     def _build_overview_page(self) -> QWidget:
+        """Right-hand inspector: output directory, formats, concurrency, and
+        the collapsible advanced options.
+
+        The primary start CTA is pinned outside the scroll area by
+        :meth:`_build_stack_panel`. Sample intake (drop zone and pending list)
+        lives in the left main panel.
+        """
         page = QWidget(self)
         page.setObjectName("overview_page")
         form = QVBoxLayout(page)
         form.setContentsMargins(0, 0, 0, 0)
         form.setSpacing(12)
-
-        # Overview title and one-line subtitle.
-        self.overview_title = QLabel("创建转换批次")
-        self.overview_title.setObjectName("overview_title")
-        self.overview_title.setAccessibleName("创建转换批次标题")
-        title_font = self.overview_title.font()
-        title_font.setBold(True)
-        title_font.setPixelSize(22)
-        self.overview_title.setFont(title_font)
-        form.addWidget(self.overview_title)
-
-        self.overview_subtitle = QLabel("拖入采集样本，选择输出格式与目录，开始批量转换。")
-        self.overview_subtitle.setObjectName("overview_subtitle")
-        self.overview_subtitle.setAccessibleName("创建转换批次说明")
-        self.overview_subtitle.setProperty("role", "caption")
-        form.addWidget(self.overview_subtitle)
-
-        # Drop zone already carries its own browse entries; no duplicate
-        # file/directory buttons are placed here.
-        if self._DropZone is not None:
-            self.drop_zone = self._DropZone(self)
-        else:
-            self.drop_zone = _PlainDropZone(page)
-        self.drop_zone.setObjectName("drop_zone")
-        self.drop_zone.setAccessibleName("拖放样本区")
-        form.addWidget(self.drop_zone)
-
-        # Legacy public aliases reused from the drop zone's own file/folder
-        # buttons; no duplicate buttons are added.
-        if hasattr(self.drop_zone, "add_button"):
-            self.add_files_button = self.drop_zone.add_button()
-            self.add_files_button.setObjectName("add_files_button")
-            self.add_files_button.setAccessibleName("添加文件")
-            self.add_dir_button = self.drop_zone.folder_button()
-            self.add_dir_button.setObjectName("add_dir_button")
-            self.add_dir_button.setAccessibleName("选择目录")
-        else:
-            self.add_files_button = QPushButton(self)
-            self.add_files_button.setObjectName("add_files_button")
-            self.add_files_button.setAccessibleName("添加文件")
-            self.add_files_button.clicked.connect(self._pick_files)
-            self.add_files_button.hide()
-            self.add_dir_button = QPushButton(self)
-            self.add_dir_button.setObjectName("add_dir_button")
-            self.add_dir_button.setAccessibleName("选择目录")
-            self.add_dir_button.clicked.connect(self._pick_directory)
-            self.add_dir_button.hide()
-
-        # Staged inputs: collapse to a single-line hint when empty, expand the
-        # list only once samples are staged.
-        self.pending_group = QGroupBox("待转换输入", page)
-        pending_layout = QVBoxLayout(self.pending_group)
-        pending_layout.setSpacing(6)
-        self.pending_hint = QLabel("尚未添加样本：拖入文件或目录到上方拖放区。")
-        self.pending_hint.setObjectName("pending_hint")
-        self.pending_hint.setProperty("role", "caption")
-        pending_layout.addWidget(self.pending_hint)
-        self.pending_list = QListWidget()
-        self.pending_list.setObjectName("pending_list")
-        self.pending_list.setAccessibleName("待转换输入清单")
-        self.pending_list.setMaximumHeight(140)
-        pending_layout.addWidget(self.pending_list)
-        form.addWidget(self.pending_group)
 
         # Output root directory.
         out_group = QGroupBox("输出根目录", page)
@@ -648,14 +737,23 @@ class MainWindow(QMainWindow):
         concur_row.addStretch(1)
         form.addLayout(concur_row)
 
-        # Collapsible advanced options.
+        # Collapsible advanced options: the checkable group header stays visible;
+        # its controls live in a child container hidden until expanded, so the
+        # folded group takes only its header height on the first screen.
         self.advanced_group = QGroupBox("高级选项", page)
         self.advanced_group.setCheckable(True)
         self.advanced_group.setChecked(False)
         self.advanced_group.setObjectName("advanced_group")
         self.advanced_group.setAccessibleName("高级选项")
-        adv_layout = QGridLayout(self.advanced_group)
+        advanced_outer = QVBoxLayout(self.advanced_group)
+        advanced_outer.setContentsMargins(8, 8, 8, 8)
+        advanced_outer.setSpacing(8)
+        self.advanced_content = QWidget(self.advanced_group)
+        adv_layout = QGridLayout(self.advanced_content)
+        adv_layout.setContentsMargins(0, 0, 0, 0)
         adv_layout.setSpacing(8)
+        advanced_outer.addWidget(self.advanced_content)
+        self.advanced_content.setVisible(False)
 
         self.centroid_check = QCheckBox("仅性质心谱")
         self.centroid_check.setObjectName("centroid_check")
@@ -871,6 +969,9 @@ class MainWindow(QMainWindow):
         self.cancel_button.clicked.connect(self._cancel_selected)
         self.retry_button.clicked.connect(self._retry_selected)
         self.clear_finished_button.clicked.connect(self._clear_finished)
+        self.batch_cancel_button.clicked.connect(self._cancel_batch)
+        self.batch_retry_button.clicked.connect(self._retry_batch_failed)
+        self.batch_remove_button.clicked.connect(self._remove_batch)
         self.open_result_button.clicked.connect(self._open_selected_result)
         self.reveal_result_button.clicked.connect(self._reveal_selected_result)
         self.log_button.clicked.connect(self._open_log)
@@ -969,10 +1070,12 @@ class MainWindow(QMainWindow):
         formats = self._selected_formats()
         return self._writer_options_for(formats[0] if formats else "mzml")
 
-    def _toggle_advanced(self, _checked: bool) -> None:
-        # A checkable QGroupBox collapses its children natively when unchecked;
-        # no extra action is needed here.
-        return
+    def _toggle_advanced(self, checked: bool) -> None:
+        # Show/hide the advanced controls container with the checkable group;
+        # Qt only enables/disables the children otherwise, so the folded group
+        # would still reserve its full height.
+        if hasattr(self, "advanced_content"):
+            self.advanced_content.setVisible(checked)
 
     def _update_format_preview(self) -> None:
         formats = self._selected_formats()
@@ -982,7 +1085,27 @@ class MainWindow(QMainWindow):
             dir_name = _FORMAT_DIR.get(fmt, fmt)
             suffix = _FORMAT_SUFFIX.get(fmt, fmt)
             lines.append(f"{root}/{dir_name}/<样本>.{suffix}")
-        self.format_preview_label.setText("输出布局（每种格式独立子目录）：\n" + "\n".join(lines))
+        text = "输出布局（每种格式独立子目录）：\n" + "\n".join(lines)
+        self.format_preview_label.setText(text)
+        # The full layout description is retained as a tooltip even when the
+        # label itself is hidden on a short window.
+        self.format_preview_label.setToolTip(text)
+
+    def _apply_compact_layout(self) -> None:
+        """Short-window first-screen trim.
+
+        Below 700px window height the multi-line output layout preview is
+        hidden (its text survives in the label tooltip) so the concurrency
+        row and the advanced-options header stay on the first screen. Tall
+        windows keep the preview unchanged.
+        """
+        if not hasattr(self, "format_preview_label"):
+            return
+        self.format_preview_label.setVisible(self.height() >= 700)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._apply_compact_layout()
 
     # ------------------------------------------------------- public test API
 
@@ -1105,16 +1228,56 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------- queue actions
 
+    def _find_model_task(self, task_id: str) -> tuple[int | None, Any]:
+        """Locate a task by id inside the current filtered model.
+
+        Returns ``(row, task)``; ``(None, None)`` when the model no longer
+        holds the record (it may be filtered out or mid-reset).
+        """
+        if self.task_model is None:
+            return None, None
+        for row in range(self.task_model.rowCount()):
+            candidate = self.task_model.task_at(row)
+            if getattr(candidate, "id", None) == task_id:
+                return row, candidate
+        return None, None
+
     def _selected_task(self) -> Any:
+        """Resolve the intended selected task.
+
+        A recorded task id always takes priority over the view's current row:
+        after a model reset or filter change the current index can be invalid or
+        point at a different row. The live manager record is read first so that
+        action enablement and dispatch never act on a model snapshot that lags
+        the terminal status (e.g. still QUEUED while the manager already marks
+        the task FAILED). The matching model row, when present, is restored for
+        the view; only when the manager no longer holds the record do we fall
+        back to the model candidate, and finally to the current selection.
+        """
         if self.task_model is None:
             return None
+
+        if self._selected_task_id is not None:
+            if self.task_manager is not None:
+                record = self.task_manager.get(self._selected_task_id)
+                if record is not None:
+                    row, _candidate = self._find_model_task(self._selected_task_id)
+                    if row is not None:
+                        self.task_list.setCurrentIndex(self.task_model.index(row, 0))
+                    return record
+            row, candidate = self._find_model_task(self._selected_task_id)
+            if candidate is not None:
+                return candidate
+
         index = self.task_list.currentIndex()
-        if not index.isValid():
-            return None
-        try:
-            return self.task_model.task_at(index.row())
-        except Exception:
-            return None
+        if index.isValid():
+            try:
+                candidate = self.task_model.task_at(index.row())
+            except Exception:
+                candidate = None
+            if candidate is not None:
+                return candidate
+        return None
 
     def _cancel_selected(self) -> None:
         task = self._selected_task()
@@ -1212,9 +1375,18 @@ class MainWindow(QMainWindow):
 
         if reveal:
             if sys.platform == "darwin":
-                subprocess.Popen(["open", "-R", str(path)])
+                subprocess.Popen(
+                    ["open", "-R", str(path)], shell=False, close_fds=True
+                )
             elif sys.platform == "win32":
-                subprocess.Popen(["explorer.exe", f"/select,{path}"])
+                # The `/select,` flag and the path are separate argv entries;
+                # a path containing spaces or Chinese characters must never be
+                # concatenated into one argument.
+                subprocess.Popen(
+                    ["explorer.exe", "/select,", str(path)],
+                    shell=False,
+                    close_fds=True,
+                )
             else:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
         else:
@@ -1361,6 +1533,107 @@ class MainWindow(QMainWindow):
             except Exception:
                 has_finished = False
         self.clear_finished_button.setEnabled(has_finished)
+        self.clear_finished_button.setVisible(has_finished)
+        self._refresh_batch_bar()
+
+    # ------------------------------------------------------------- batch actions
+
+    def _current_batch_id(self) -> str | None:
+        """Batch id of the selected subtask, falling back to the first batch."""
+        task = self._selected_task()
+        batch_id = getattr(task, "batch_id", None)
+        if batch_id:
+            return batch_id
+        if self.task_manager is not None:
+            try:
+                batches = self.task_manager.batches()
+            except Exception:
+                batches = []
+            if batches:
+                return batches[0].batch_id
+        return None
+
+    def _refresh_batch_bar(self) -> None:
+        if self.task_manager is None:
+            self.batch_toolbar.hide()
+            return
+        try:
+            batches = self.task_manager.batches()
+        except Exception:
+            batches = []
+        if not batches:
+            self.batch_toolbar.hide()
+            return
+
+        batch_id = self._current_batch_id()
+        summary = (
+            self.task_manager.get_batch(batch_id) if batch_id is not None else None
+        )
+        if summary is None and batches:
+            summary = batches[0]
+
+        self.batch_toolbar.show()
+        if summary is None:
+            self.batch_summary_label.setText(f"批次 {len(batches)} 组")
+            self.batch_cancel_button.setEnabled(False)
+            self.batch_retry_button.setEnabled(False)
+            self.batch_remove_button.setEnabled(False)
+            return
+
+        formats = "、".join(summary.formats) if summary.formats else "—"
+        text = (
+            f"{summary.subtask_count} 项 · {formats} · "
+            f"成功 {summary.succeeded} · 失败 {summary.failed}"
+        )
+        if summary.status.value == "partial":
+            text += " · 部分完成"
+        self.batch_summary_label.setText(text)
+
+        active = summary.status.value in {"queued", "running"}
+        retryable = summary.failed > 0 or summary.cancelled > 0
+        settled = summary.status.value in {
+            "succeeded", "partial", "failed", "cancelled", "skipped",
+        }
+        self.batch_cancel_button.setEnabled(active)
+        self.batch_retry_button.setEnabled(retryable)
+        self.batch_remove_button.setEnabled(settled)
+
+    def _cancel_batch(self) -> None:
+        batch_id = self._current_batch_id()
+        if batch_id is None or self.task_manager is None:
+            return
+        try:
+            if not self.task_manager.cancel_batch(batch_id):
+                self._show_inline("批次不存在或已无法取消。")
+        except Exception as exc:  # noqa: BLE001
+            self._show_inline(f"取消批次失败：{exc}")
+        self._refresh_tasks()
+
+    def _retry_batch_failed(self) -> None:
+        batch_id = self._current_batch_id()
+        if batch_id is None or self.task_manager is None:
+            return
+        try:
+            requeued = self.task_manager.retry_failed(batch_id)
+        except Exception as exc:  # noqa: BLE001
+            self._show_inline(f"重试批次失败：{exc}")
+            return
+        if requeued == 0:
+            self._show_inline("批次内没有可重试的失败 / 取消任务。")
+        self._refresh_tasks()
+
+    def _remove_batch(self) -> None:
+        batch_id = self._current_batch_id()
+        if batch_id is None or self.task_manager is None:
+            return
+        try:
+            removed = self.task_manager.remove_batch(batch_id)
+        except Exception as exc:  # noqa: BLE001
+            self._show_inline(f"移除批次失败：{exc}")
+            return
+        if not removed:
+            self._show_inline("批次仍在运行或不存在：请先取消后再移除。")
+        self._refresh_tasks()
 
     # ---------------------------------------------------------- task refresh
 
@@ -1385,7 +1658,7 @@ class MainWindow(QMainWindow):
     def _refresh_tasks(self) -> None:
         if self._refresh_blocked:
             return
-        previous_id = self._current_task_id()
+        previous_id = self._selected_task_id or self._current_task_id()
         tasks = self.task_manager.tasks() if self.task_manager else []
         filtered = [t for t in tasks if self._matches_filter(t)]
         if self.task_model is not None:
@@ -1399,17 +1672,32 @@ class MainWindow(QMainWindow):
         self._show_selected_details()
 
     def _current_task_id(self) -> str | None:
-        task = self._selected_task()
+        """Id of the view's current row, read directly to avoid recursion."""
+        if self.task_model is None:
+            return None
+        index = self.task_list.currentIndex()
+        if not index.isValid():
+            return None
+        try:
+            task = self.task_model.task_at(index.row())
+        except Exception:
+            return None
         return getattr(task, "id", None)
 
     def _restore_selection(self, task_id: str | None) -> None:
         if task_id is None or self.task_model is None:
             return
-        for row in range(self.task_model.rowCount()):
-            candidate = self.task_model.task_at(row)
-            if getattr(candidate, "id", None) == task_id:
-                self.task_list.setCurrentIndex(self.task_model.index(row, 0))
-                return
+        row, candidate = self._find_model_task(task_id)
+        if candidate is not None:
+            self.task_list.setCurrentIndex(self.task_model.index(row, 0))
+            self._selected_task_id = task_id
+            return
+        # The record is hidden by the current filter but still alive in the
+        # manager: keep its id so actions resolve it via the manager instead
+        # of falling back to a different visible row.
+        if self.task_manager is not None:
+            if self.task_manager.get(task_id) is not None:
+                self._selected_task_id = task_id
 
     def _update_summary(self, tasks: list[Any]) -> None:
         aggregate: dict[str, int] | None = None
@@ -1476,7 +1764,13 @@ class MainWindow(QMainWindow):
             self.overall_progress.setFormat("—")
 
         row_count = self.task_model.rowCount() if self.task_model is not None else 0
-        self.task_empty_label.setVisible(row_count == 0)
+        # Swap the left panel between the intake page and the queue page. The
+        # empty queue shows the intake hero only; queue list and filter chrome
+        # appear once tasks exist.
+        if hasattr(self, "left_stack"):
+            self.left_stack.setCurrentWidget(
+                self.queue_page if row_count > 0 else self.intake_page
+            )
         self._refresh_start_state()
         self._refresh_action_state()
 
@@ -1493,6 +1787,13 @@ class MainWindow(QMainWindow):
         self.detail_stack.setCurrentWidget(self.overview_page)
 
     def _on_selection_changed(self) -> None:
+        # A model reset can emit currentChanged against an empty/invalid row;
+        # do not let that blank the recorded id, otherwise the next action
+        # would resolve to no selection. Keep the last id until a real row
+        # becomes current.
+        current_id = self._current_task_id()
+        if current_id is not None:
+            self._selected_task_id = current_id
         self._show_selected_details()
         self._refresh_action_state()
 
@@ -1541,7 +1842,10 @@ class MainWindow(QMainWindow):
             meta.append(f"通道 {channels}")
         speed = getattr(task, "speed", None)
         if speed:
-            meta.append(f"速度 {speed}")
+            try:
+                meta.append(f"速度 {float(speed):.1f} 条/秒")
+            except (TypeError, ValueError):
+                meta.append(f"速度 {speed}")
         elapsed = getattr(task, "elapsed_seconds", None)
         if elapsed is not None:
             meta.append(f"耗时 {elapsed:.3f} s" if isinstance(elapsed, float) else f"耗时 {elapsed}")
@@ -1550,7 +1854,7 @@ class MainWindow(QMainWindow):
             meta.append(f"预计剩余 {eta:.1f} s" if isinstance(eta, float) else f"预计剩余 {eta}")
         heartbeat = getattr(task, "heartbeat_at", None)
         if heartbeat:
-            meta.append(f"心跳 {heartbeat}")
+            meta.append(f"心跳 {_format_heartbeat_clock(heartbeat)}")
         if getattr(task, "stalled", False):
             meta.append("⚠ 心跳停滞")
         self.detail_meta_label.setText("　".join(meta) or "—")

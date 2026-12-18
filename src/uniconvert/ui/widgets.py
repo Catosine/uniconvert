@@ -38,7 +38,9 @@ try:
         QMimeData,
         QModelIndex,
         QPoint,
+        QPointF,
         QRect,
+        QRectF,
         QSize,
         Qt,
         Signal,
@@ -112,6 +114,9 @@ RoleStage = Qt.ItemDataRole.UserRole + 6
 RoleProgressText = Qt.ItemDataRole.UserRole + 7
 RoleFormat = Qt.ItemDataRole.UserRole + 8
 RoleMeta = Qt.ItemDataRole.UserRole + 9
+RoleSpeed = Qt.ItemDataRole.UserRole + 11
+RoleElapsed = Qt.ItemDataRole.UserRole + 12
+RoleEta = Qt.ItemDataRole.UserRole + 13
 
 # Human labels for the TaskStatus vocabulary. Color pairs come from
 # :mod:`theme`; the label is always rendered alongside the color (never color
@@ -135,6 +140,11 @@ _STATUS_LABELS: dict[str, str] = {
 # in-flight phase. Unknown/queued/active states keep their pending placeholders.
 _TERMINAL_STATUSES: frozenset[str] = frozenset(
     {"succeeded", "success", "failed", "cancelled", "canceled", "skipped"}
+)
+# In-flight pipeline phases: the delegate emphasizes these with the running
+# accent and an active progress track; queued/terminal rows stay muted.
+_ACTIVE_STATUSES: frozenset[str] = frozenset(
+    {"reading", "converting", "writing", "running"}
 )
 _TERMINAL_STAGE_COPY: dict[str, str] = {
     "succeeded": "已完成",
@@ -735,17 +745,21 @@ class DropZone(QFrame):
         self.setAcceptDrops(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setFrameShape(QFrame.Shape.NoFrame)
-        self.setMinimumHeight(180)
+        self.setMinimumHeight(240)
         self._drag_active = False
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(12)
+        layout.setContentsMargins(28, 76, 28, 28)
+        layout.setSpacing(14)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self._title = QLabel("添加要转换的采集样本", self)
         self._title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._title.setStyleSheet(f"color: {theme.TEXT_PRIMARY}; font-weight: 600;")
+        title_font = QFont()
+        title_font.setPointSize(13)
+        title_font.setBold(True)
+        self._title.setFont(title_font)
+        self._title.setStyleSheet(f"color: {theme.TEXT_PRIMARY};")
 
         self._hint = QLabel(
             "拖拽 .d 目录或原始文件到此处，或从文件夹选择。"
@@ -761,8 +775,10 @@ class DropZone(QFrame):
         buttons.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._add_button = QPushButton("添加样本", self)
         self._add_button.setProperty("primary", "true")
+        self._add_button.setMinimumHeight(34)
         self._add_button.clicked.connect(self.browseRequested.emit)
         self._folder_button = QPushButton("选择文件夹", self)
+        self._folder_button.setMinimumHeight(34)
         self._folder_button.clicked.connect(self.folderBrowseRequested.emit)
         buttons.addWidget(self._add_button)
         buttons.addWidget(self._folder_button)
@@ -857,6 +873,8 @@ class DropZone(QFrame):
         if self._drag_active:
             painter.fillRect(rect, QColor(0, 102, 214, 15))  # ~6% accent wash
 
+        self._paint_hero_icon(painter, rect)
+
         pen = QPen(QColor(theme.BORDER_STRONG))
         pen.setStyle(Qt.PenStyle.DashLine)
         pen.setWidth(1)
@@ -871,6 +889,31 @@ class DropZone(QFrame):
             painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1),
                                     theme.RADIUS_CARD, theme.RADIUS_CARD)
         painter.end()
+
+    def _paint_hero_icon(self, painter: QPainter, rect: QRect) -> None:
+        """Vector folder-and-arrow glyph; no pixmap or external image is used."""
+        size = 46
+        cx = rect.center().x()
+        top = rect.top() + 20
+
+        folder = QRectF(cx - size / 2 + 8, top + 14, size - 16, size - 22)
+        outline = QPen(QColor(theme.BORDER_CONTROL))
+        outline.setWidth(1.6)
+        painter.setPen(outline)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(folder, 5, 5)
+
+        tab = QRectF(folder.left(), folder.top() - 5, 14, 7)
+        painter.drawRoundedRect(tab, 3, 3)
+
+        arrow = QPen(QColor(theme.ACCENT_FILL))
+        arrow.setWidth(2)
+        painter.setPen(arrow)
+        arrow_cx = cx
+        arrow_y = folder.center().y() + 2
+        painter.drawLine(QPointF(arrow_cx, arrow_y + 6), QPointF(arrow_cx, arrow_y - 6))
+        painter.drawLine(QPointF(arrow_cx - 5, arrow_y - 1), QPointF(arrow_cx, arrow_y - 6))
+        painter.drawLine(QPointF(arrow_cx + 5, arrow_y - 1), QPointF(arrow_cx, arrow_y - 6))
 
 
 # --- Task list model / delegate / view ---------------------------------------
@@ -949,6 +992,12 @@ class TaskListModel(QAbstractListModel):
             return _record_progress_text(task)
         if role == RoleMeta:
             return self._meta_line(task, status)
+        if role == RoleSpeed:
+            return _record_speed_text(task, status)
+        if role == RoleElapsed:
+            return _format_duration(_field(task, "elapsed"))
+        if role == RoleEta:
+            return _record_eta_text(task, status)
         if role in (RoleFraction, RoleIndeterminate):
             fraction, indeterminate = _record_progress(task)
             return fraction if role == RoleFraction else indeterminate
@@ -1033,10 +1082,17 @@ class TaskListDelegate(QStyledItemDelegate):
         status = _as_str(index.data(RoleStatus)) or "unknown"
         stalled = "无响应" in _as_str(index.data(Qt.ItemDataRole.DisplayRole))
         fg, bg = theme.status_colors("skipped" if stalled else status)
+        active = status in _ACTIVE_STATUSES and not stalled
 
         sample = _as_str(index.data(RoleSample))
         fmt_label = _as_str(index.data(RoleFormat))
-        meta = _as_str(index.data(RoleMeta))
+        stage = _as_str(index.data(RoleStage))
+        progress = _as_str(index.data(RoleProgressText))
+        speed = _as_str(index.data(RoleSpeed))
+        elapsed = _as_str(index.data(RoleElapsed))
+        eta = _as_str(index.data(RoleEta))
+        fraction = index.data(RoleFraction)
+        indeterminate = bool(index.data(RoleIndeterminate))
 
         fm = option.fontMetrics
         content = rect.adjusted(self.PADDING, 0, -self.PADDING, 0)
@@ -1072,12 +1128,12 @@ class TaskListDelegate(QStyledItemDelegate):
                 fmt_label,
             )
 
-        # -- Sample name -------------------------------------------------------
+        # -- Sample name: primary bold, the strongest row-level cue -----------
         sample_font = QFont(option.font)
         sample_font.setBold(True)
         painter.setFont(sample_font)
         sample_fm = QFontMetrics(sample_font)
-        sample_rect = content.adjusted(0, 34, 0, -(self.ROW_HEIGHT - 34 - 18))
+        sample_rect = content.adjusted(0, 33, 0, -(self.ROW_HEIGHT - 33 - 18))
         painter.setPen(QColor(theme.TEXT_PRIMARY))
         painter.drawText(
             sample_rect,
@@ -1085,19 +1141,82 @@ class TaskListDelegate(QStyledItemDelegate):
             sample_fm.elidedText(sample, Qt.TextElideMode.ElideMiddle, sample_rect.width()),
         )
 
-        # -- Meta line (stage · progress · elapsed · speed · ETA) ---------------
+        # -- Meta line: emphasized stage/progress, muted rate and timing ------
         meta_font = QFont(option.font)
         meta_font.setPointSize(10)
         painter.setFont(meta_font)
-        meta_fm = QFontMetrics(meta_font)
-        meta_rect = content.adjusted(0, 54, 0, -6)
-        painter.setPen(QColor(theme.TEXT_SECONDARY))
-        painter.drawText(
+        meta_rect = content.adjusted(0, 53, 0, -8)
+        self._draw_meta_segments(
+            painter,
             meta_rect,
-            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-            meta_fm.elidedText(meta, Qt.TextElideMode.ElideMiddle, meta_rect.width()),
+            active,
+            fg,
+            stage,
+            progress,
+            elapsed,
+            speed,
+            eta,
         )
+
+        # -- Active progress track: running rows only; terminal rows omit it ---
+        if active:
+            track = content.adjusted(0, self.ROW_HEIGHT - 8, 0, -4)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(theme.SURFACE_INSET))
+            painter.drawRoundedRect(track, theme.RADIUS_CONTROL, theme.RADIUS_CONTROL)
+            if not indeterminate and isinstance(fraction, (int, float)):
+                fill_width = int(round(track.width() * max(0.0, min(1.0, float(fraction)))))
+                if fill_width > 0:
+                    fill = track.adjusted(0, 0, -(track.width() - fill_width), 0)
+                    painter.setBrush(QColor(theme.ACCENT_FILL))
+                    painter.drawRoundedRect(fill, theme.RADIUS_CONTROL, theme.RADIUS_CONTROL)
         painter.restore()
+
+    def _draw_meta_segments(
+        self,
+        painter: QPainter,
+        rect: QRect,
+        active: bool,
+        active_fg: str,
+        stage: str,
+        progress: str,
+        elapsed: str,
+        speed: str,
+        eta: str,
+    ) -> None:
+        """Draw the meta line as colored runs, dropping trailing runs on narrow rows."""
+        secondary = QColor(theme.TEXT_SECONDARY)
+        primary = QColor(theme.TEXT_PRIMARY)
+        stage_color = QColor(active_fg) if active else secondary
+
+        segments: list[tuple[str, QColor]] = [(stage, stage_color)]
+        if progress and progress != _UNKNOWN_DASH:
+            segments.append((progress, primary))
+        if elapsed and elapsed != _UNKNOWN_DASH:
+            segments.append((f"耗时 {elapsed}", secondary))
+        if speed and speed != _SPEED_PENDING:
+            segments.append((f"速度 {speed}", secondary))
+        if eta and eta != _ETA_PENDING:
+            segments.append((f"ETA {eta}", secondary))
+
+        fm = painter.fontMetrics()
+        separator = " · "
+        x = rect.left()
+        available = rect.width()
+        for index, (text, color) in enumerate(segments):
+            text_w = fm.horizontalAdvance(text)
+            sep_w = fm.horizontalAdvance(separator) if index else 0
+            if x + sep_w + text_w > rect.left() + available:
+                break
+            if sep_w:
+                painter.setPen(secondary)
+                painter.drawText(QRect(x, rect.top(), sep_w, rect.height()),
+                                 Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, separator)
+                x += sep_w
+            painter.setPen(color)
+            painter.drawText(QRect(x, rect.top(), text_w, rect.height()),
+                             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, text)
+            x += text_w
 
 
 class TaskListView(QListView):
@@ -1165,7 +1284,7 @@ class FormatPicker(QWidget):
         root.addLayout(header)
 
         grid = QGridLayout()
-        grid.setSpacing(8)
+        grid.setSpacing(6)
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 1)
         for index, (fmt_id, label, _kind) in enumerate(FORMATS):
@@ -1175,7 +1294,7 @@ class FormatPicker(QWidget):
             chip.setAccessibleName(label)
             chip.setAutoDefault(False)
             chip.setProperty("chip", "true")
-            chip.setMinimumHeight(35)
+            chip.setMinimumHeight(34)
             chip.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             chip.toggled.connect(self._on_toggled)
             self._buttons[fmt_id] = chip
@@ -1188,16 +1307,40 @@ class FormatPicker(QWidget):
             f"QPushButton[chip='true'] {{"
             f" background-color: {theme.SURFACE_INSET};"
             f" color: {theme.TEXT_PRIMARY};"
-            f" border: 1px solid {theme.BORDER_STRONG};"
+            f" border: 1px solid {theme.BORDER_CONTROL};"
             f" border-radius: {theme.RADIUS_CONTROL}px;"
-            f" padding: 5px 12px;"
+            f" padding: 4px 10px;"
+            f" font-size: {theme.FONT_SIZE_COMPACT}px;"
+            f" }}"
+            f"QPushButton[chip='true']:hover {{"
+            f" background-color: {theme.SURFACE_SIDEBAR};"
+            f" border-color: {theme.BORDER_FOCUS};"
+            f" }}"
+            f"QPushButton[chip='true']:pressed {{"
+            f" background-color: {theme.SURFACE_DISABLED};"
             f" }}"
             f"QPushButton[chip='true']:checked {{"
+            f" background-color: {theme.SELECTION_TINT};"
+            f" color: {theme.ACCENT_FILL};"
+            f" border: 1px solid {theme.ACCENT_FILL};"
+            f" }}"
+            f"QPushButton[chip='true']:checked:hover {{"
+            f" background-color: {running_bg};"
+            f" border-color: {theme.ACCENT_HOVER};"
+            f" }}"
+            f"QPushButton[chip='true']:focus {{"
+            f" border: 2px solid {theme.BORDER_FOCUS};"
+            f" }}"
+            f"QPushButton[chip='true']:disabled {{"
+            f" color: {theme.TEXT_DISABLED};"
+            f" background-color: {theme.SURFACE_DISABLED};"
+            f" border: 1px solid {theme.BORDER_HAIRLINE};"
+            f" }}"
+            f"QPushButton[chip='true']:checked:disabled {{"
             f" background-color: {running_bg};"
             f" color: {running_fg};"
-            f" border-color: {theme.ACCENT_FILL};"
+            f" border: 1px solid {theme.ACCENT_FILL};"
             f" }}"
-            f"QPushButton[chip='true']:hover {{ border-color: {theme.BORDER_FOCUS}; }}"
         )
 
         self.set_selected_formats(["mzml"], emit=False)

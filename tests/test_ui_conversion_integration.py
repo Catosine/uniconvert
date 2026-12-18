@@ -242,9 +242,15 @@ def test_failed_task_terminates_and_retry_requeues_failed_again(
         assert manager.retry(task.id) is True
         requeued = manager.get(task.id)
         assert requeued is not None
-        assert requeued.status is TaskStatus.QUEUED
-        assert requeued.error is None
-        assert requeued.progress_current == 0
+        # A fast worker may leave QUEUED before this thread observes the
+        # snapshot. A non-stale active state proves dispatch; if the second
+        # attempt already failed, the terminal assertion below checks it.
+        assert requeued.status in (
+            {TaskStatus.QUEUED, TaskStatus.FAILED} | RUNNING_STATUSES
+        )
+        if requeued.status is TaskStatus.QUEUED:
+            assert requeued.error is None
+            assert requeued.progress_current == 0
         assert requeued.result_path is None
 
         retried = _wait_status(manager, task.id, TERMINAL_STATUSES)

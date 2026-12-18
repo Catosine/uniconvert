@@ -37,14 +37,14 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl  # noqa: E402
+from PySide6.QtCore import QMimeData, QPointF, QRect, Qt, QUrl  # noqa: E402
 from PySide6.QtGui import (  # noqa: E402
     QDropEvent,
     QKeySequence,
     QPixmap,
     QShortcut,
 )
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
 from uniconvert.ui import worker as worker_adapter  # noqa: E402
 from uniconvert.ui.main_window import MainWindow  # noqa: E402
@@ -474,6 +474,15 @@ def test_retry_failed_task_requeues_and_succeeds(
     assert failed.error and "合成失败样例" in failed.error
 
     _select_row(window)
+    # Settle the queued bridge refresh: the list snapshot and the retry action
+    # must reflect the live failed record before the button is pressed. This
+    # polls the UI action state over the event loop rather than sleeping.
+    assert _wait(
+        qapp,
+        lambda: window.retry_button.isEnabled()
+        and window._selected_task() is not None
+        and window._selected_task().status.value == "failed",
+    )
     window.retry_button.click()
 
     assert _wait(
@@ -651,6 +660,39 @@ def test_worker_helpers_resolve_to_adapter_functions(window: MainWindow) -> None
     open_helper, reveal_helper = window._worker_helpers()
     assert open_helper is worker_adapter.open_local_path
     assert reveal_helper is worker_adapter.reveal_in_file_manager
+
+
+def test_fallback_reveal_windows_keeps_path_as_separate_argv(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The explorer fallback must split ``/select,`` and the path into separate
+    argv entries; a path with spaces or Chinese characters must not be glued
+    onto the flag argument.
+    """
+    import subprocess
+
+    import uniconvert.ui.main_window as mw
+
+    monkeypatch.setattr(mw.sys, "platform", "win32")
+    captured: list[tuple[list[str], dict[str, Any]]] = []
+
+    class _FakePopen:
+        def __init__(self, argv: list[str], **kwargs: Any) -> None:
+            captured.append((list(argv), dict(kwargs)))
+
+    monkeypatch.setattr(subprocess, "Popen", _FakePopen)
+
+    samples = [
+        "C:/结果 目录/样本 一.mzml",
+        "C:/Program Files/result file.csv",
+    ]
+    for raw in samples:
+        window._fallback_open(Path(raw), reveal=True)
+
+    assert [argv[2] for argv, _ in captured] == samples
+    for argv, kwargs in captured:
+        assert argv == ["explorer.exe", "/select,", argv[2]]
+        assert kwargs.get("shell") is False
 
 
 # ---------------------------------------------------------------------------
@@ -869,7 +911,7 @@ def test_key_controls_have_accessible_names(window: MainWindow) -> None:
 
 
 def test_minimum_size_960x600_and_actions_visible(
-    qapp: QApplication, window: MainWindow
+    qapp: QApplication, window: MainWindow, tmp_path: Path
 ) -> None:
     assert window.minimumSize().width() >= 960
     assert window.minimumSize().height() >= 600
@@ -881,16 +923,121 @@ def test_minimum_size_960x600_and_actions_visible(
     for control in (
         window.start_button,
         window.drop_zone,
-        window.task_table,
         window.format_picker,
         window.feedback_button,
         window.output_dir_edit,
     ):
         assert control.isVisibleTo(window), f"not visible: {control.objectName()}"
 
-    # The batch progress bar is folded while the queue is empty; it appears
-    # once tasks exist (covered by the start-flow tests).
-    assert any(chip.isVisibleTo(window) for chip in window._filter_chips.values())
+    # The queue list and filter chips live on the queue page, folded onto the
+    # intake hero while the queue is empty; they appear once a task exists.
+    assert not any(chip.isVisibleTo(window) for chip in window._filter_chips.values())
+
+    window.task_manager.add_batch(
+        [str(tmp_path / "layout.D")],
+        output_dir=str(tmp_path / "out"),
+        output_formats=["mzml"],
+        layout="by_format",
+    )
+    window._refresh_tasks()
+    qapp.processEvents()
+    assert window.task_table.isVisibleTo(window)
+
+
+def _global_rect(win: MainWindow, widget: QWidget) -> QRect:
+    top_left = widget.mapTo(win, widget.rect().topLeft())
+    return QRect(top_left, widget.size())
+
+
+def test_intake_geometry_no_overlap_at_gate_sizes(
+    qapp: QApplication, window: MainWindow
+) -> None:
+    """Empty-state geometry gate: drop zone and pending caption must not
+    intersect at either size; the start CTA stays fully inside the viewport;
+    the queue list stays hidden until tasks exist.
+    """
+    for width, height in ((1200, 760), (960, 600)):
+        window.resize(width, height)
+        window.show()
+        qapp.processEvents()
+
+        drop_rect = _global_rect(window, window.drop_zone)
+        pending_rect = _global_rect(window, window.pending_group)
+        assert not drop_rect.intersects(pending_rect), (
+            f"drop zone overlaps pending row at {width}x{height}"
+        )
+
+        cta_rect = _global_rect(window, window.start_button)
+        viewport_bottom = window.centralWidget().height()
+        assert cta_rect.top() >= 0, f"CTA above viewport at {width}x{height}"
+        assert cta_rect.bottom() <= viewport_bottom, (
+            f"CTA clipped below viewport at {width}x{height}"
+        )
+
+        assert not window.task_list.isVisibleTo(window)
+        assert window.pending_hint.height() >= 20
+
+
+def test_short_window_keeps_concurrency_and_advanced_first_screen(
+    qapp: QApplication, window: MainWindow
+) -> None:
+    """960x600 compact trim: the multi-line layout preview is hidden (its text
+    survives in the tooltip) so the concurrency row and advanced-options header
+    stay fully on the first screen. The 1200x760 layout keeps the preview.
+    """
+    window.resize(960, 600)
+    window.show()
+    qapp.processEvents()
+
+    assert not window.format_preview_label.isVisibleTo(window)
+    assert window.format_preview_label.toolTip()
+
+    viewport_bottom = window.centralWidget().height()
+    for control in (window.concurrency_spin, window.advanced_group):
+        rect = _global_rect(window, control)
+        assert rect.top() >= 0, f"{control.objectName()} above viewport"
+        assert rect.bottom() <= viewport_bottom, (
+            f"{control.objectName()} off the first screen at 960x600"
+        )
+
+    window.resize(1200, 760)
+    qapp.processEvents()
+    assert window.format_preview_label.isVisibleTo(window)
+
+
+def test_batch_toolbar_actions_drive_batch_api(
+    qapp: QApplication, window: MainWindow, tmp_path: Path
+) -> None:
+    """Batch cancel / retry-failed / remove buttons call the batch-scoped
+    manager API with the current batch id; the toolbar appears only once a
+    batch exists.
+    """
+    assert not window.batch_toolbar.isVisibleTo(window)
+
+    window.task_manager.add_batch(
+        [str(tmp_path / "a.D")],
+        output_dir=str(tmp_path / "out"),
+        output_formats=["mzml", "ms1"],
+        layout="by_format",
+    )
+    window._refresh_tasks()
+    qapp.processEvents()
+
+    assert window.batch_toolbar.isVisibleTo(window)
+    batch_id = window._current_batch_id()
+    assert batch_id is not None
+    summary = window.task_manager.get_batch(batch_id)
+    assert summary is not None and summary.subtask_count == 2
+
+    window.batch_cancel_button.click()
+    assert all(t.status.value == "cancelled" for t in window.task_manager.tasks())
+
+    window.batch_retry_button.click()
+    assert all(t.status.value == "queued" for t in window.task_manager.tasks())
+
+    window.batch_cancel_button.click()
+    window.batch_remove_button.click()
+    assert window.task_manager.tasks() == []
 
 
 # ---------------------------------------------------------------------------

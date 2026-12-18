@@ -548,22 +548,28 @@ def test_narrow_960x640_keeps_primary_actions_visible(
     window.show()
     qapp.processEvents()
 
-    # Empty state: the pending hint is shown and the list itself is folded.
+    # Empty state: the intake hero and pending hint are shown; the queue list
+    # is folded until the manager holds a task.
     for control in (
         window.drop_zone,
         window.pending_hint,
         window.output_dir_edit,
         window.format_picker,
         window.start_button,
-        window.task_list,
         window.feedback_button,
         window.summary_label,
     ):
         assert control.isVisibleTo(window), f"not visible at 960x640: {control.objectName()}"
     assert not window.pending_list.isVisibleTo(window)
+    assert not window.task_list.isVisibleTo(window)
 
-    # Once inputs are staged the pending list expands in place.
-    window.add_paths(_seed_files(tmp_path, ["narrow.D"]))
+    # Once a task is queued the queue list swaps into the left panel.
+    window.task_manager.add_batch(
+        _seed_files(tmp_path, ["narrow.D"]),
+        output_dir=str(tmp_path / "out"),
+        output_formats=["mzml"],
+        layout="by_format",
+    )
+    window._refresh_tasks()
     qapp.processEvents()
-    assert window.pending_list.isVisibleTo(window)
-    assert window.pending_list.count() == 1
+    assert window.task_list.isVisibleTo(window)
