@@ -1,6 +1,6 @@
 """Independent red-team: atomic output staging, same-target collision and cleanup.
 
-This suite probes the ``agilent_raw.convert`` output pipeline for the
+This suite probes the ``uniconvert.convert`` output pipeline for the
 atomicity / cleanup invariants required before a public release:
 
 * the staged file is a sibling of the destination (same directory) so the
@@ -47,12 +47,12 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.models import Chromatogram, RunMetadata, Spectrum  # noqa: E402
-from agilent_raw import registry  # noqa: E402
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.models import Chromatogram, RunMetadata, Spectrum  # noqa: E402
+from uniconvert import registry  # noqa: E402
 
-convert_mod = import_module("agilent_raw.convert")
-abf_writer = import_module("agilent_raw.writers.abf")
+convert_mod = import_module("uniconvert.convert")
+abf_writer = import_module("uniconvert.writers.abf")
 
 PAYLOAD_PREFIX = b"COMPLETE-"
 
@@ -401,8 +401,8 @@ def _process_worker(tag: str, destination: str, queue: mp.Queue) -> None:
     """Child: install the fakes in-process, then convert to the shared target."""
     from importlib import import_module
 
-    reg = import_module("agilent_raw.registry")
-    cmod = import_module("agilent_raw.convert")
+    reg = import_module("uniconvert.registry")
+    cmod = import_module("uniconvert.convert")
 
     class LocalReader(RawReader):
         @property
@@ -746,7 +746,7 @@ def test_lock_file_is_retained_after_release(tmp_path: Path, kind: str) -> None:
 
 def _crash_worker(lock_path: str, kind: str, queue: mp.Queue) -> None:
     mod = import_module(
-        "agilent_raw.convert" if kind == "promote" else "agilent_raw.writers.abf"
+        "uniconvert.convert" if kind == "promote" else "uniconvert.writers.abf"
     )
     acquire = (
         mod._acquire_promote_lock if kind == "promote" else mod._acquire_pair_lock
@@ -820,7 +820,7 @@ def test_lock_threads_exclude_concurrent_holders(
 
 def _lock_process_worker(lock_path: str, kind: str, queue: mp.Queue) -> None:
     mod = import_module(
-        "agilent_raw.convert" if kind == "promote" else "agilent_raw.writers.abf"
+        "uniconvert.convert" if kind == "promote" else "uniconvert.writers.abf"
     )
     acquire = (
         mod._acquire_promote_lock if kind == "promote" else mod._acquire_pair_lock

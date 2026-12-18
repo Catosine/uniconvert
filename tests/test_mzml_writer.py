@@ -24,12 +24,12 @@ import xml.etree.ElementTree as ET
 SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC_DIR))
 
-from agilent_raw.exceptions import (  # noqa: E402
+from uniconvert.exceptions import (  # noqa: E402
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.models import Spectrum  # noqa: E402
-from agilent_raw.writers.mzml import write_mzml  # noqa: E402
+from uniconvert.models import Spectrum  # noqa: E402
+from uniconvert.writers.mzml import write_mzml  # noqa: E402
 
 NS = "{http://psi.hupo.org/ms/mzml}"
 

@@ -2,8 +2,8 @@
 """Independent red-team probe: ``fcntl.flock`` process-level semantics for D4.
 
 This probe verifies the kernel-level invariants the D4 promote lock
-(``src/agilent_raw/convert.py``) and ABF pair lock
-(``src/agilent_raw/writers/abf.py``) rely on. It does **not** import or call
+(``src/uniconvert/convert.py``) and ABF pair lock
+(``src/uniconvert/writers/abf.py``) rely on. It does **not** import or call
 the converter: every check drives ``fcntl.flock`` against a scratch lock
 sibling in a temporary directory, mirroring the production acquire/release
 shape (``O_CREAT | O_RDWR`` open, ``LOCK_EX | LOCK_NB`` retry loop,
@@ -673,12 +673,12 @@ def run_all(work_dir: Path | None = None) -> dict[str, Any]:
         "scope": {
             "repository_under_test": "uniconvert-public",
             "subject": "Kernel-level fcntl.flock semantics relied on by "
-            "src/agilent_raw/convert.py promote lock and "
-            "src/agilent_raw/writers/abf.py pair lock; converter itself not "
+            "src/uniconvert/convert.py promote lock and "
+            "src/uniconvert/writers/abf.py pair lock; converter itself not "
             "imported or driven.",
             "constraints_respected": [
-                "src/agilent_raw/convert.py not modified",
-                "src/agilent_raw/writers/abf.py not modified",
+                "src/uniconvert/convert.py not modified",
+                "src/uniconvert/writers/abf.py not modified",
                 "existing red-team test/doc files not modified",
                 "no commit, no remote interaction",
             ],

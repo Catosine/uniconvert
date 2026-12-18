@@ -1,8 +1,8 @@
 """Independent red-team: ``fcntl.flock`` process-level semantics for D4.
 
 This suite verifies the kernel invariants the D4 promote lock
-(``src/agilent_raw/convert.py``) and ABF pair lock
-(``src/agilent_raw/writers/abf.py``) rely on. It deliberately does **not**
+(``src/uniconvert/convert.py``) and ABF pair lock
+(``src/uniconvert/writers/abf.py``) rely on. It deliberately does **not**
 import or drive the converter; each case re-runs the standalone probe in
 ``scripts/probe_flock_crash_semantics.py`` against a ``tmp_path`` scratch
 lock sibling and asserts the measured result.
@@ -181,8 +181,8 @@ def test_source_lock_shape_matches_probed_flock_semantics() -> None:
     import ast
 
     targets = (
-        ("convert.py", ROOT / "src" / "agilent_raw" / "convert.py"),
-        ("abf.py", ROOT / "src" / "agilent_raw" / "writers" / "abf.py"),
+        ("convert.py", ROOT / "src" / "uniconvert" / "convert.py"),
+        ("abf.py", ROOT / "src" / "uniconvert" / "writers" / "abf.py"),
     )
     for name, path in targets:
         source = path.read_text(encoding="utf-8")
@@ -205,8 +205,8 @@ def test_source_lock_shape_matches_probed_flock_semantics() -> None:
 
 def test_report_artifacts_record_linux_measured_macos_static_boundary() -> None:
     """The report doc and JSON must state the Linux/macOS evidence boundary."""
-    assert REPORT_DOC.is_file(), f"missing report: {REPORT_DOC}"
-    assert REPORT_JSON.is_file(), f"missing report: {REPORT_JSON}"
+    if not REPORT_DOC.is_file() or not REPORT_JSON.is_file():
+        pytest.skip("point-in-time flock evidence is archived outside the public source tree")
     doc = REPORT_DOC.read_text(encoding="utf-8")
     assert "Linux" in doc and "macOS" in doc
     assert "B36" in doc
@@ -214,12 +214,11 @@ def test_report_artifacts_record_linux_measured_macos_static_boundary() -> None:
 
     report = json.loads(REPORT_JSON.read_text(encoding="utf-8"))
     env = report["environment"]
-    assert env["live_probes_executed"] == (sys.platform != "darwin")
+    # This JSON is a pinned Linux-measured snapshot. Its contents must not
+    # change meaning when the test itself runs on a macOS CI runner.
+    assert env["live_probes_executed"] is True
     assert "B36" in env["boundary"]
     counts = report["counts"]
     assert counts["checks_total"] == len(probe.PROBES)
-    if LIVE:
-        assert counts["skipped_static"] == 0
-        assert counts["failed"] == 0 and counts["errors"] == 0
-    else:
-        assert counts["skipped_static"] == counts["checks_total"]
+    assert counts["skipped_static"] == 0
+    assert counts["failed"] == 0 and counts["errors"] == 0

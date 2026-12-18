@@ -32,15 +32,15 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw.exceptions import (  # noqa: E402
-    AgilentRawError,
+from uniconvert.exceptions import (  # noqa: E402
+    UniConvertError,
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.models import Chromatogram, Spectrum  # noqa: E402
-from agilent_raw.writers import abf as abf_writer  # noqa: E402
-from agilent_raw.writers import mzml as mzml_writer  # noqa: E402
-from agilent_raw.writers import text as text_writer  # noqa: E402
+from uniconvert.models import Chromatogram, Spectrum  # noqa: E402
+from uniconvert.writers import abf as abf_writer  # noqa: E402
+from uniconvert.writers import mzml as mzml_writer  # noqa: E402
+from uniconvert.writers import text as text_writer  # noqa: E402
 
 
 # ---------------------------------------------------------------------------

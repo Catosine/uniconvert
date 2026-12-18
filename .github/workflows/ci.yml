@@ -1,4 +1,4 @@
-# Cross-platform CI for agilent-raw.
+# Cross-platform CI for uniconvert.
 #
 # Routine jobs (push / pull_request) build and test small, dependency-light
 # paths only: editable install, pytest, wheel/sdist build, an isolated wheel
@@ -76,7 +76,7 @@ jobs:
           python -m venv .venv-smoke
           .venv-smoke/bin/python -m pip install --upgrade pip
           .venv-smoke/bin/python -m pip install dist/*.whl
-          .venv-smoke/bin/python -c "import agilent_raw; print(agilent_raw.__file__)"
+          .venv-smoke/bin/python -c "import uniconvert; print(uniconvert.__file__)"
 
       - name: CLI smoke
         # The shipped package must expose a working CLI. Prefer the module
@@ -85,13 +85,14 @@ jobs:
         run: |
           set -euo pipefail
           SMOKE_PY=.venv-smoke/bin/python
-          if "$SMOKE_PY" -m agilent_raw --help; then
+          SMOKE_CLI=.venv-smoke/bin/uniconvert
+          if "$SMOKE_PY" -m uniconvert --help; then
             exit 0
           fi
-          if command -v agilent-raw >/dev/null 2>&1; then
-            agilent-raw --help
+          if [ -x "$SMOKE_CLI" ]; then
+            "$SMOKE_CLI" --help
           else
-            echo "::error::No usable CLI entry point (expected 'python -m agilent_raw' or 'agilent-raw')"
+            echo "::error::No usable CLI entry point (expected 'python -m uniconvert' or '$SMOKE_CLI')"
             exit 1
           fi
 

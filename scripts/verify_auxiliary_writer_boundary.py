@@ -2,7 +2,7 @@
 """Writer-boundary audit for auxiliary (non-MS) chromatography channels.
 
 Real standalone ``.ch`` / ``.uv`` files and a DAD-only bundle are run through
-:func:`agilent_raw.convert` to check the writer-side boundary:
+:func:`uniconvert.convert` to check the writer-side boundary:
 
   * MS-oriented destinations (mzML / ms1 / ms2 / mgf / msp / csv) reject an
     auxiliary-only acquisition with a classified error, commit no output file,
@@ -175,8 +175,8 @@ def _git_head() -> str:
 
 
 def main() -> int:
-    from agilent_raw.convert import convert
-    from agilent_raw.registry import detect_reader, open_raw
+    from uniconvert.convert import convert
+    from uniconvert.registry import detect_reader, open_raw
 
     audit = Audit()
     # Scratch staging for this audit only; wipe any stale run so an existing
@@ -535,7 +535,7 @@ def main() -> int:
     )
 
     # static: text/CSV writers consume spectra only
-    text_src = (ROOT / "src" / "agilent_raw" / "writers" / "text.py").read_text()
+    text_src = (ROOT / "src" / "uniconvert" / "writers" / "text.py").read_text()
     has_chromatogram_path = (
         "iter_chromatograms" in text_src or "Chromatogram" in text_src
     )
@@ -566,7 +566,7 @@ def main() -> int:
         "repo_head": _git_head(),
         "corpus_root": str(CORPUS),
         "package_versions": {
-            "agilent-raw": version("agilent-raw"),
+            "uniconvert": version("uniconvert"),
             "numpy": version("numpy"),
             "rainbow-api": version("rainbow-api"),
             "pyabf": version("pyabf"),

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reproducible mzML 1.1.0 portability audit on synthetic spectra.
 
-Runs against an agilent-raw installed in an isolated venv (wheel, not the
+Runs against UniConvert installed in an isolated venv (wheel, not the
 source tree on ``sys.path``). Cross-checks:
 
   * mzML 1.1.0 XSD validation (lxml, local schema copy; negative control)
@@ -67,7 +67,7 @@ INT2 = [80.0, 210.0, 15.5]
 
 
 def _spectra() -> list:
-    from agilent_raw.models import Spectrum
+    from uniconvert.models import Spectrum
 
     return [
         Spectrum(  # S1 MS1 centroid positive
@@ -180,7 +180,7 @@ def _ensure_xsd() -> None:
 
 
 def main() -> int:
-    from agilent_raw.writers.mzml import write_mzml
+    from uniconvert.writers.mzml import write_mzml
 
     audit = Audit()
     spectra = _spectra()
@@ -563,7 +563,7 @@ def main() -> int:
         "venv": sys.prefix,
         "install_method": "wheel built from repo source, installed into isolated venv",
         "package_versions": {
-            "agilent-raw": version("agilent-raw"),
+            "uniconvert": version("uniconvert"),
             "numpy": version("numpy"),
             "pymzml": version("pymzml"),
             "pyteomics": version("pyteomics"),

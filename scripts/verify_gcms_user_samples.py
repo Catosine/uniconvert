@@ -10,8 +10,8 @@ with independent parsers. The input is MS1-only; this is not an MS/MS test.
 Example::
 
     PYTHONPATH=src python scripts/verify_gcms_user_samples.py \
-      --sample-root /path/to/D --output-dir /tmp/gcms-outputs \
-      --report /tmp/gcms-validation.json --source-head "$(git rev-parse HEAD)"
+      --sample-root /path/to/D --output-dir <scratch>/gcms-outputs \
+      --report <scratch>/gcms-validation.json --source-head "$(git rev-parse HEAD)"
 """
 from __future__ import annotations
 
@@ -30,9 +30,9 @@ import numpy as np
 import pyabf
 from pyteomics import mgf, ms1, mzml
 
-import agilent_raw
-from agilent_raw import open_raw
-from agilent_raw.exceptions import FormatError
+import uniconvert
+from uniconvert import open_raw
+from uniconvert.exceptions import FormatError
 
 
 def sha256(path: Path) -> str:
@@ -45,7 +45,7 @@ def sha256(path: Path) -> str:
 
 def read_spectra(sample: Path, reader: str | None) -> list[Any]:
     options = {} if reader is None else {"reader": reader}
-    with agilent_raw.open_raw(sample, **options) as handle:
+    with uniconvert.open_raw(sample, **options) as handle:
         return list(handle.iter_spectra())
 
 
@@ -195,7 +195,7 @@ def convert_case(sample: Path, reader: str, output_dir: Path) -> dict[str, Any]:
     options = {"reader": reader}
     for fmt in ("mzml", "ms1", "mgf", "msp", "csv"):
         output = output_dir / f"{sample.stem}.{fmt}"
-        agilent_raw.convert(sample, output, fmt, reader_options=options, writer_options={"overwrite": True})
+        uniconvert.convert(sample, output, fmt, reader_options=options, writer_options={"overwrite": True})
         result["outputs"][fmt] = {"bytes": output.stat().st_size, "sha256": sha256(output)}
         if fmt == "mzml":
             with mzml.read(str(output)) as handle:
@@ -215,7 +215,7 @@ def convert_case(sample: Path, reader: str, output_dir: Path) -> dict[str, Any]:
 
     ms2_output = output_dir / f"{sample.stem}.ms2"
     try:
-        agilent_raw.convert(sample, ms2_output, "ms2", reader_options=options, writer_options={"overwrite": True})
+        uniconvert.convert(sample, ms2_output, "ms2", reader_options=options, writer_options={"overwrite": True})
     except FormatError as exc:
         result["ms2_rejection"] = {"rejected": True, "message": str(exc), "output_exists": ms2_output.exists()}
         assert not ms2_output.exists()
@@ -224,7 +224,7 @@ def convert_case(sample: Path, reader: str, output_dir: Path) -> dict[str, Any]:
 
     strict_abf = output_dir / f"{sample.stem}.strict.abf"
     try:
-        agilent_raw.convert(sample, strict_abf, "abf", reader_options=options, writer_options={"overwrite": True})
+        uniconvert.convert(sample, strict_abf, "abf", reader_options=options, writer_options={"overwrite": True})
     except FormatError as exc:
         result["abf_strict_rejection"] = {"rejected": True, "message": str(exc), "output_exists": strict_abf.exists()}
         assert not strict_abf.exists()
@@ -232,7 +232,7 @@ def convert_case(sample: Path, reader: str, output_dir: Path) -> dict[str, Any]:
         result["abf_strict_rejection"] = {"rejected": False, "note": "source TIC grid was accepted without resampling"}
 
     abf_path = output_dir / f"{sample.stem}.abf"
-    agilent_raw.convert(
+    uniconvert.convert(
         sample,
         abf_path,
         "abf",
@@ -309,7 +309,7 @@ def main() -> int:
         "sample_count": len(samples),
         "platform": platform.platform(),
         "python": platform.python_version(),
-        "package_module": str(Path(agilent_raw.__file__).resolve()),
+        "package_module": str(Path(uniconvert.__file__).resolve()),
         "dependency_versions": {
             name: importlib.metadata.version(name)
             for name in ("numpy", "openaraw", "pyteomics", "psims", "pyabf")

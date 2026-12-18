@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux compatibility validation runner for agilent-raw.
+# Linux compatibility validation runner for uniconvert.
 #
 # Owned by the Linux runtime worker. This script only installs lightweight
 # test helpers (pytest, psutil) when they are missing; it never edits
@@ -29,7 +29,7 @@ PYTHON_BIN="${PYTHON_BIN:-python3}"
 
 # --- 1. Environment snapshot ---------------------------------------------
 {
-  echo "=== agilent-raw Linux compat run ==="
+  echo "=== uniconvert Linux compat run ==="
   echo "timestamp: $(date -Is)"
   echo "repo root: ${REPO_ROOT}"
   echo "python: $(${PYTHON_BIN} -V 2>&1)"

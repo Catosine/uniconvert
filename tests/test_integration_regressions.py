@@ -4,9 +4,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from agilent_raw import open_raw
-from agilent_raw.base import RawReader
-from agilent_raw.registry import load_reader_class
+from uniconvert import open_raw
+from uniconvert.base import RawReader
+from uniconvert.registry import load_reader_class
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

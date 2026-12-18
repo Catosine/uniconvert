@@ -1,4 +1,4 @@
-"""Unit tests for ``agilent_raw.cli``.
+"""Unit tests for ``uniconvert.cli``.
 
 The integrator's reader/convert/exceptions modules are not present yet, so
 every public API call is replaced with an in-memory fake injected through
@@ -20,21 +20,21 @@ SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-import agilent_raw.cli as cli  # noqa: E402
+import uniconvert.cli as cli  # noqa: E402
 
 
 @pytest.fixture()
 def fake_api(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
-    class FakeAgilentRawError(Exception):
+    class FakeUniConvertError(Exception):
         pass
 
-    class UnsupportedFormatError(FakeAgilentRawError):
+    class UnsupportedFormatError(FakeUniConvertError):
         pass
 
-    class FormatError(FakeAgilentRawError):
+    class FormatError(FakeUniConvertError):
         pass
 
-    class DependencyError(FakeAgilentRawError):
+    class DependencyError(FakeUniConvertError):
         pass
 
     class FakeReader:
@@ -71,7 +71,7 @@ def fake_api(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
         "readers": [],
         "error": None,
         "exceptions": types.SimpleNamespace(
-            AgilentRawError=FakeAgilentRawError,
+            UniConvertError=FakeUniConvertError,
             UnsupportedFormatError=UnsupportedFormatError,
             FormatError=FormatError,
             DependencyError=DependencyError,
@@ -343,7 +343,7 @@ def test_missing_input_returns_input_missing(
         ("UnsupportedFormatError", cli.EXIT_UNSUPPORTED_FORMAT),
         ("DependencyError", cli.EXIT_DEPENDENCY),
         ("FormatError", cli.EXIT_FORMAT_ERROR),
-        ("AgilentRawError", cli.EXIT_ERROR),
+        ("UniConvertError", cli.EXIT_ERROR),
     ],
 )
 def test_contract_exceptions_map_to_distinct_exit_codes(

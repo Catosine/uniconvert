@@ -4,8 +4,8 @@ import io
 
 import numpy as np
 
-from agilent_raw.models import Spectrum
-from agilent_raw.writers.text import write_csv
+from uniconvert.models import Spectrum
+from uniconvert.writers.text import write_csv
 
 
 def test_empty_scan_has_sentinel_row_but_zero_peak_count():

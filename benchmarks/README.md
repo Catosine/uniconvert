@@ -1,4 +1,4 @@
-# agilent-raw benchmarks
+# uniconvert benchmarks
 
 Decoding- and writing-stage benchmarks for the Agilent raw reader/writer
 stack. This directory owns exactly three implementation files plus its test

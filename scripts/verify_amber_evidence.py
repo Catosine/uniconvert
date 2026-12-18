@@ -3,9 +3,9 @@
 
 Checks three different things:
 1. The fixture's MSScan.bin is byte-identical to the recorded upstream fixture.
-2. agilent-raw's adapter returns exactly the arrays produced by direct rainbow-api.
+2. uniconvert's adapter returns exactly the arrays produced by direct rainbow-api.
 3. An independent pyteomics mzML reader returns exactly the same arrays after
-   agilent-raw conversion. This validates conversion fidelity, not the truth of
+   uniconvert conversion. This validates conversion fidelity, not the truth of
    the vendor measurement itself.
 
 Run from the repository root:
@@ -29,8 +29,8 @@ from pyteomics import mzml as independent_mzml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw import open_raw  # noqa: E402
-from agilent_raw.convert import convert  # noqa: E402
+from uniconvert import open_raw  # noqa: E402
+from uniconvert.convert import convert  # noqa: E402
 
 FIXTURE = ROOT / "tests" / "fixtures" / "amber.D"
 OUTPUT_DIR = ROOT / "artifacts" / "verification"

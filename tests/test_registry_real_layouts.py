@@ -1,8 +1,8 @@
 """Routing semantics for real Agilent bundle layouts.
 
 These tests pin the evidence-based reader selection in
-:func:`agilent_raw.registry.detect_reader` and the forced ``reader=`` override
-in :func:`agilent_raw.open_raw`:
+:func:`uniconvert.registry.detect_reader` and the forced ``reader=`` override
+in :func:`uniconvert.open_raw`:
 
 * Legacy ChemStation ``*.ms`` layout wins even when an ``AcqData/`` copy
   folder coexists in the same mixed bundle (real example: ``yellow.D``).
@@ -30,10 +30,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw import open_raw  # noqa: E402
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.registry import READER_ENTRY_POINTS, detect_reader  # noqa: E402
-from agilent_raw.exceptions import UnsupportedFormatError  # noqa: E402
+from uniconvert import open_raw  # noqa: E402
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.registry import READER_ENTRY_POINTS, detect_reader  # noqa: E402
+from uniconvert.exceptions import UnsupportedFormatError  # noqa: E402
 
 COMMITTED_FIXTURE_DIR = ROOT / "tests" / "fixtures"
 FALLBACK_SAMPLE_DIR = ROOT.parent / "artifacts" / "samples"
@@ -140,7 +140,7 @@ def test_open_raw_standalone_ch_loads_auxiliary_reader(
         assert key == "auxiliary"
         return reader_cls
 
-    monkeypatch.setattr("agilent_raw.registry.load_reader_class", fake_loader)
+    monkeypatch.setattr("uniconvert.registry.load_reader_class", fake_loader)
     reader = open_raw(standalone)
     try:
         assert seen["key"] == "auxiliary"
@@ -267,7 +267,7 @@ def test_open_raw_reader_override_forces_selected_key(
         assert key == "auxiliary"
         return reader_cls
 
-    monkeypatch.setattr("agilent_raw.registry.load_reader_class", fake_loader)
+    monkeypatch.setattr("uniconvert.registry.load_reader_class", fake_loader)
     reader = open_raw(bundle, reader="auxiliary", delay_load=True)
 
     assert isinstance(reader, RawReader)
@@ -284,7 +284,7 @@ def test_open_raw_unknown_reader_key_rejected_before_loading(
     def boom(_key: str) -> type[RawReader]:
         pytest.fail("reader loader must not be reached for an unknown key")
 
-    monkeypatch.setattr("agilent_raw.registry.load_reader_class", boom)
+    monkeypatch.setattr("uniconvert.registry.load_reader_class", boom)
     with pytest.raises(UnsupportedFormatError, match="Unknown reader key"):
         open_raw(bundle, reader="does_not_exist")
 

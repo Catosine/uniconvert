@@ -153,7 +153,7 @@ def test_backend_missing_reason_in_whitelisted_file_rejected(guard: Any) -> None
     node = guard.SkipNode(
         location="tests/test_real_samples.py:230",
         file="tests/test_real_samples.py",
-        reason="agilent_raw reader package not importable",
+        reason="uniconvert reader package not importable",
         count=1,
     )
     assert guard.is_whitelisted(node) is False

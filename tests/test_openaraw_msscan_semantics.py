@@ -13,8 +13,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.exceptions import FormatError  # noqa: E402
-from agilent_raw.readers.masshunter_openaraw import (  # noqa: E402
+from uniconvert.exceptions import FormatError  # noqa: E402
+from uniconvert.readers.masshunter_openaraw import (  # noqa: E402
     _read_msscan_qtof_semantics,
 )
 

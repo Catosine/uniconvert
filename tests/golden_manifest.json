@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "description": "Golden real-sample manifest for agilent_raw end-to-end validation. Reference values are captured observations from the independent rainbow reader; they pin expected scan counts, RT ranges, first peaks and TICs. No synthetic spectrum is used as a real-sample substitute.",
+  "description": "Golden real-sample manifest for uniconvert end-to-end validation. Reference values are captured observations from the independent rainbow reader; they pin expected scan counts, RT ranges, first peaks and TICs. No synthetic spectrum is used as a real-sample substitute.",
   "sample_root_default": "tests/fixtures",
   "sample_root_default_resolution": "relative_to_repo_root",
   "sample_root_env": "AGILENT_RAW_SAMPLE_ROOT",
@@ -56,7 +56,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 469,
             "rt_min_first": 0.023666666666666666,
             "rt_min_last": 2.9767333333333332,
@@ -272,7 +272,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 1307,
             "rt_min_first": 0.09555,
             "rt_min_last": 8.493833333333333,
@@ -306,7 +306,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 1309,
             "rt_min_first": 0.09353333333333333,
             "rt_min_last": 8.504666666666667,
@@ -631,7 +631,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 147192,
             "rt_min_first": 0.04725,
             "rt_min_last": 147.69308333333333,
@@ -665,7 +665,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 147217,
             "rt_min_first": 0.047466666666666664,
             "rt_min_last": 147.71841666666666,
@@ -699,7 +699,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 147251,
             "rt_min_first": 0.04766666666666667,
             "rt_min_last": 147.7528,
@@ -733,7 +733,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 146020,
             "rt_min_first": 1.0712166666666667,
             "rt_min_last": 147.8274,
@@ -856,7 +856,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 500,
             "rt_min_first": 0.04086666666666667,
             "rt_min_last": 4.202566666666667,
@@ -931,7 +931,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 3,
             "rt_min_first": 2.912316666666667,
             "rt_min_last": 2.92895,
@@ -1006,7 +1006,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 3,
             "rt_min_first": 3.2565666666666666,
             "rt_min_last": 3.2888,
@@ -1089,7 +1089,7 @@
           "reference": {
             "backend": "rainbow 1.10.0 @ 64d45b0",
             "captured_at": "2026-12-17",
-            "rt_unit": "minutes (rainbow); the agilent_raw contract reports retention_time in seconds",
+            "rt_unit": "minutes (rainbow); the uniconvert contract reports retention_time in seconds",
             "n_scans": 1861,
             "rt_min_first": 0.0070495,
             "rt_min_last": 12.5002355,

@@ -47,13 +47,13 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from agilent_raw.exceptions import FormatError  # noqa: E402
-from agilent_raw.models import Spectrum  # noqa: E402
-from agilent_raw.registry import open_raw  # noqa: E402
-from agilent_raw.readers import masshunter_openaraw as openaraw_reader  # noqa: E402
-from agilent_raw.readers import masshunter_rainbow as rainbow_reader  # noqa: E402
-from agilent_raw.writers import mzml as mzml_writer  # noqa: E402
-from agilent_raw.writers import text as text_writer  # noqa: E402
+from uniconvert.exceptions import FormatError  # noqa: E402
+from uniconvert.models import Spectrum  # noqa: E402
+from uniconvert.registry import open_raw  # noqa: E402
+from uniconvert.readers import masshunter_openaraw as openaraw_reader  # noqa: E402
+from uniconvert.readers import masshunter_rainbow as rainbow_reader  # noqa: E402
+from uniconvert.writers import mzml as mzml_writer  # noqa: E402
+from uniconvert.writers import text as text_writer  # noqa: E402
 
 NS = "{http://psi.hupo.org/ms/mzml}"
 
@@ -297,7 +297,7 @@ def test_chemstation_reader_is_ms1_only_without_precursor() -> None:
     assert summary["precursor_mz_scans"] == 0
     assert summary["precursor_charge_scans"] == 0
 
-    source = (SRC_DIR / "agilent_raw" / "readers" / "chemstation_ms.py").read_text(
+    source = (SRC_DIR / "uniconvert" / "readers" / "chemstation_ms.py").read_text(
         encoding="utf-8"
     )
     # The constructor call site hardcodes ms_level=1 and passes no
@@ -650,7 +650,7 @@ def test_mgf_allows_target_without_decoded_offsets() -> None:
 
 
 def test_cli_formats_advertise_ms_oriented_outputs() -> None:
-    from agilent_raw.cli import FORMATS
+    from uniconvert.cli import FORMATS
 
     for fmt in ("mzml", "ms1", "ms2", "mgf", "msp", "csv"):
         assert fmt in FORMATS
@@ -661,8 +661,8 @@ def test_cli_info_reports_ms_level_and_precursor_summary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``info`` streams spectra and reports level/precursor semantic counts."""
-    from agilent_raw import cli
-    from agilent_raw import exceptions
+    from uniconvert import cli
+    from uniconvert import exceptions
 
     spectra = [
         _spec(scan_id="ms1", index=0, ms_level=1),

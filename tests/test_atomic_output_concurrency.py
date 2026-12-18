@@ -40,12 +40,12 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.models import Chromatogram, RunMetadata, Spectrum  # noqa: E402
-from agilent_raw import registry  # noqa: E402
-from agilent_raw.writers import abf as abf_writer  # noqa: E402
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.models import Chromatogram, RunMetadata, Spectrum  # noqa: E402
+from uniconvert import registry  # noqa: E402
+from uniconvert.writers import abf as abf_writer  # noqa: E402
 
-convert_mod = import_module("agilent_raw.convert")
+convert_mod = import_module("uniconvert.convert")
 
 _WORKERS = 12
 _STAGED_CALLS = 30
@@ -59,7 +59,7 @@ def _strict_channel(seed: int = 0) -> Any:
     intensities = 100.0 * np.sin(2 * np.pi * 3 * times) + rng.normal(
         0, 1.0, times.size
     )
-    from agilent_raw.models import Chromatogram
+    from uniconvert.models import Chromatogram
 
     return Chromatogram(
         id="TIC", times=times, intensities=intensities, kind="TIC", metadata={}
@@ -270,8 +270,8 @@ def _mp_convert_worker(tag: str, destination: str, queue: mp.Queue) -> None:
     """Child: install fakes in-process, then convert to the shared target."""
     from importlib import import_module
 
-    reg = import_module("agilent_raw.registry")
-    cmod = import_module("agilent_raw.convert")
+    reg = import_module("uniconvert.registry")
+    cmod = import_module("uniconvert.convert")
 
     class LocalReader(RawReader):
         def __init__(self, source: Any, **options: Any) -> None:

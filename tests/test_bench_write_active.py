@@ -58,7 +58,11 @@ def _real_entry(report: dict[str, Any], dataset: str) -> dict[str, Any]:
 
 def test_report_serializable_and_schema_present() -> None:
     report = _load_report()
-    assert report["schema"] == "agilent-raw-bench-write/1"
+    # The checked-in report predates the UniConvert rename; fresh reports use
+    # the new schema. Preserve the historical artifact instead of rewriting it.
+    assert report["schema"] in {
+        "agilent-raw-bench-write/1", "uniconvert-bench-write/1",
+    }
     assert report["environment"]
     assert {"python", "platform", "numpy"} <= set(report["environment"])
     # Round-trip serialization with no NaN/Infinity.
@@ -74,6 +78,7 @@ def test_write_gate_stays_suspended_by_default() -> None:
         include_synthetic=True, allow_experimental=False,
         compression="zlib", precision=64,
     )
+    assert report["schema"] == "uniconvert-bench-write/1"
     assert report["writer_status"] == "suspended"
     ag = next(e for e in report["synthetic"]
               if e["backend"] == "agilent-mzml")

@@ -42,17 +42,17 @@ from typing import Any
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "src" / "agilent_raw"
+SRC = ROOT / "src" / "uniconvert"
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw.exceptions import (  # noqa: E402
+from uniconvert.exceptions import (  # noqa: E402
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.readers import (  # noqa: E402
+from uniconvert.readers import (  # noqa: E402
     masshunter_openaraw as openaraw_reader,
 )
-from agilent_raw.readers import (  # noqa: E402
+from uniconvert.readers import (  # noqa: E402
     masshunter_rainbow as rainbow_reader,
 )
 
@@ -285,7 +285,7 @@ def test_only_one_reader_module_imports_mmap() -> None:
                 alias.name == "mmap" for alias in node.names
             ):
                 importers.append(py_file.relative_to(ROOT).as_posix())
-    assert importers == ["src/agilent_raw/readers/chemstation_ms.py"]
+    assert importers == ["src/uniconvert/readers/chemstation_ms.py"]
 
 
 def test_mmap_closed_before_underlying_handle() -> None:

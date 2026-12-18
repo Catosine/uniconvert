@@ -4,7 +4,7 @@ These tests lock in the invariants that, when several tests share one pytest
 process, no earlier test leaks state onto a later one. They cover the failure
 classes called out in ``docs/TEST_ISOLATION.md``:
 
-* ``agilent_raw.convert`` package attribute must stay the public callable and
+* ``uniconvert.convert`` package attribute must stay the public callable and
   must not be shadowed by the same-named submodule.
 * ``sys.modules`` swaps (fake converter / fake backend) must be undone; a
   leftover fake module would otherwise be picked up by later tests.
@@ -38,16 +38,16 @@ _SRC = _ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-import agilent_raw  # noqa: E402
-from agilent_raw import registry  # noqa: E402
-from agilent_raw.registry import open_raw  # noqa: E402
+import uniconvert  # noqa: E402
+from uniconvert import registry  # noqa: E402
+from uniconvert.registry import open_raw  # noqa: E402
 
 FIXTURES = _ROOT / "tests" / "fixtures"
 ORANGE = FIXTURES / "orange.D"
 COPPER = FIXTURES / "copper.D"
 
 CONVERT_PKG_ATTR = "convert"
-CONVERT_MODULE_NAME = "agilent_raw.convert"
+CONVERT_MODULE_NAME = "uniconvert.convert"
 CANONICAL_READER_KEYS = frozenset(registry.READER_ENTRY_POINTS)
 
 
@@ -58,17 +58,17 @@ CANONICAL_READER_KEYS = frozenset(registry.READER_ENTRY_POINTS)
 
 @pytest.fixture(autouse=True)
 def _isolation_snapshot():
-    """Snapshot ``agilent_raw.*`` module cache and env before each test.
+    """Snapshot ``uniconvert.*`` module cache and env before each test.
 
     Teardown asserts this module's own tests do not remove or in-place replace
-    cached ``agilent_raw.*`` entries in ``sys.modules`` and do not change
+    cached ``uniconvert.*`` entries in ``sys.modules`` and do not change
     ``AGILENT_RAW_*`` environment variables. Lazy first-time reader imports are
     allowed. Any drift means a test leaked global state.
     """
     before_modules = {
         name: id(mod)
         for name, mod in sys.modules.items()
-        if name.startswith("agilent_raw")
+        if name.startswith("uniconvert")
     }
     before_env = {
         key: os.environ[key]
@@ -79,7 +79,7 @@ def _isolation_snapshot():
     after_modules = {
         name: id(mod)
         for name, mod in sys.modules.items()
-        if name.startswith("agilent_raw")
+        if name.startswith("uniconvert")
     }
     after_env = {
         key: os.environ[key]
@@ -89,7 +89,7 @@ def _isolation_snapshot():
 
     removed = sorted(set(before_modules) - set(after_modules))
     # Reader/writer modules are imported lazily on first use, so *adding* a
-    # not-yet-loaded ``agilent_raw.*`` entry during a test is legitimate. The
+    # not-yet-loaded ``uniconvert.*`` entry during a test is legitimate. The
     # leak to catch is: an entry removed, or an already-cached module replaced
     # in place by a different object (a fake swap left behind).
     swapped = sorted(
@@ -98,10 +98,10 @@ def _isolation_snapshot():
         if before_modules[name] != after_modules[name]
     )
     assert not removed, (
-        f"agilent_raw modules removed from sys.modules by this test: {removed}"
+        f"uniconvert modules removed from sys.modules by this test: {removed}"
     )
     assert not swapped, (
-        f"agilent_raw modules replaced in sys.modules by this test: {swapped}"
+        f"uniconvert modules replaced in sys.modules by this test: {swapped}"
     )
     leaked_env = {
         key: (before_env.get(key), after_env.get(key))
@@ -117,19 +117,19 @@ def _isolation_snapshot():
 
 
 def test_public_convert_is_callable_function_not_submodule() -> None:
-    """``agilent_raw.convert`` must resolve to the public wrapper, not the module.
+    """``uniconvert.convert`` must resolve to the public wrapper, not the module.
 
-    The submodule lives at ``sys.modules["agilent_raw.convert"]``; the package
+    The submodule lives at ``sys.modules["uniconvert.convert"]``; the package
     attribute is deliberately rebound to the wrapper function after package
     import. If a future import/monkeypatch re-shadows it with the submodule,
-    every ``agilent_raw.convert(...)`` call fails with
+    every ``uniconvert.convert(...)`` call fails with
     ``TypeError: 'module' object is not callable``.
     """
-    public = getattr(agilent_raw, CONVERT_PKG_ATTR, None)
+    public = getattr(uniconvert, CONVERT_PKG_ATTR, None)
     assert public is not None
-    assert callable(public), "agilent_raw.convert is not callable"
+    assert callable(public), "uniconvert.convert is not callable"
     assert inspect.isfunction(public), (
-        "agilent_raw.convert was shadowed by the convert submodule object"
+        "uniconvert.convert was shadowed by the convert submodule object"
     )
 
     module = sys.modules.get(CONVERT_MODULE_NAME)
@@ -146,7 +146,7 @@ def test_submodule_reimport_does_not_shadow_public_convert() -> None:
     import_module(CONVERT_MODULE_NAME)
     import_module(CONVERT_MODULE_NAME)
 
-    public = agilent_raw.convert
+    public = uniconvert.convert
     assert callable(public)
     assert inspect.isfunction(public)
 
@@ -155,7 +155,7 @@ def test_fake_sys_modules_convert_is_restored_after_undo() -> None:
     """A swapped-in fake converter module must be gone after monkeypatch undo.
 
     Mirrors ``test_convert_is_lazy_delegation``: the delegation test replaces
-    ``sys.modules["agilent_raw.convert"]`` with a ``ModuleType`` stub. If that
+    ``sys.modules["uniconvert.convert"]`` with a ``ModuleType`` stub. If that
     swap were not undone, later tests would resolve the stub instead of the
     real converter. This test exercises the swap/undo cycle explicitly and
     asserts the real module is back in ``sys.modules``.
@@ -178,7 +178,7 @@ def test_fake_sys_modules_convert_is_restored_after_undo() -> None:
     # Public wrapper still resolves the real implementation after undo.
     implementation = getattr(real_module, "convert", None)
     assert callable(implementation)
-    assert callable(agilent_raw.convert)
+    assert callable(uniconvert.convert)
 
 
 # --------------------------------------------------------------------------- #
@@ -199,7 +199,7 @@ def test_registry_entry_points_have_no_stray_fake_keys() -> None:
         f"registry leaked extra reader keys: {sorted(keys - CANONICAL_READER_KEYS)}"
     )
     for module_name, class_name in registry.READER_ENTRY_POINTS.values():
-        assert module_name.startswith("agilent_raw.readers."), module_name
+        assert module_name.startswith("uniconvert.readers."), module_name
         assert class_name, "entry point missing class name"
 
 
@@ -218,7 +218,7 @@ def test_reader_releases_state_after_close() -> None:
     finally:
         reader.close()
 
-    with pytest.raises(Exception):  # FormatError / AgilentRawError after close
+    with pytest.raises(Exception):  # FormatError / UniConvertError after close
         list(reader.iter_spectra())
 
 
@@ -267,7 +267,7 @@ def test_failed_conversion_leaves_no_partial_file(tmp_path: Path) -> None:
     """
     destination = tmp_path / "missing_dir" / "out.mzML"
     with pytest.raises(FileNotFoundError):
-        agilent_raw.convert(str(ORANGE), str(destination), output_format="mzML")
+        uniconvert.convert(str(ORANGE), str(destination), output_format="mzML")
 
     leftovers = [p.name for p in tmp_path.rglob("*.partial")]
     assert not leftovers, f"staged partial files leaked: {leftovers}"
@@ -282,5 +282,5 @@ def test_destination_exists_without_overwrite_is_rejected(tmp_path: Path) -> Non
     existing = tmp_path / "out.mzML"
     existing.write_text("pre-existing")
     with pytest.raises(FileExistsError):
-        agilent_raw.convert(str(ORANGE), str(existing), output_format="mzML")
+        uniconvert.convert(str(ORANGE), str(existing), output_format="mzML")
     assert existing.read_text() == "pre-existing"

@@ -1,4 +1,4 @@
-"""Static validation of the agilent-raw CI workflow.
+"""Static validation of the uniconvert CI workflow.
 
 These checks parse ``.github/workflows/ci.yml`` locally; they do not launch a
 GitHub Actions runner. The cross-platform matrix, the required pipeline steps,
@@ -109,8 +109,8 @@ def test_install_pytest_build_wheel_smoke_and_cli_steps_present(workflow: dict):
     )
     assert any("python -m build" in t for t in texts), "build step missing"
     assert any("venv" in t and "dist/*.whl" in t for t in texts), "wheel smoke missing"
-    assert any("import agilent_raw" in t for t in texts), "wheel smoke must import the package"
-    assert any("agilent_raw" in t and "--help" in t for t in texts), "CLI smoke missing"
+    assert any("import uniconvert" in t for t in texts), "wheel smoke must import the package"
+    assert any("uniconvert" in t and "--help" in t for t in texts), "CLI smoke missing"
 
 
 def test_wheel_smoke_installs_the_artifact_in_an_isolated_env(workflow: dict):
@@ -121,7 +121,7 @@ def test_wheel_smoke_installs_the_artifact_in_an_isolated_env(workflow: dict):
     text = _step_text(smoke)
     assert "venv" in text, "wheel smoke must use a fresh virtual environment"
     assert "dist/*.whl" in text
-    assert "import agilent_raw" in text
+    assert "import uniconvert" in text
     assert "pip install -e" not in text, "wheel smoke must not reuse the editable install"
 
 
@@ -131,7 +131,7 @@ def test_cli_smoke_checks_module_or_console_entry(workflow: dict):
         if "cli" in _step_text(step)
     )
     text = _step_text(cli)
-    assert "agilent_raw" in text
+    assert "uniconvert" in text
     assert "--help" in text
     assert "set -e" in text, "CLI smoke must fail loudly when the entry is broken"
 

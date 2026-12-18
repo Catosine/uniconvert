@@ -43,13 +43,13 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.exceptions import (  # noqa: E402
-    AgilentRawError,
+from uniconvert.exceptions import (  # noqa: E402
+    UniConvertError,
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.models import Spectrum  # noqa: E402
-from agilent_raw.writers import text as text_writer  # noqa: E402
+from uniconvert.models import Spectrum  # noqa: E402
+from uniconvert.writers import text as text_writer  # noqa: E402
 
 pyteomics = pytest.importorskip("pyteomics", reason="pyteomics optional validation reader")
 
@@ -751,7 +751,7 @@ def test_writers_reject_corrupt_arrays(
     }[writer_name]
     if writer_name == "ms2":
         payload.ms_level = 2
-    with pytest.raises((FormatError, AgilentRawError), match=None) as exc_info:
+    with pytest.raises((FormatError, UniConvertError), match=None) as exc_info:
         writer([payload], io.StringIO())
     assert isinstance(exc_info.value, FormatError)
 

@@ -3,7 +3,7 @@
 Scope (independent science review, kept separate from the implementer):
 
 * Simulate a missing ``python-lzf`` in an isolated backend stub and decide
-  when a :class:`~agilent_raw.exceptions.DependencyError` is the correct
+  when a :class:`~uniconvert.exceptions.DependencyError` is the correct
   boundary, versus when a profile request is silently served as
   centroid-only.
 * The **default** preference for the centroid channel on a bundle that
@@ -39,8 +39,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.exceptions import DependencyError  # noqa: E402
-from agilent_raw.readers import masshunter_rainbow as mr  # noqa: E402
+from uniconvert.exceptions import DependencyError  # noqa: E402
+from uniconvert.readers import masshunter_rainbow as mr  # noqa: E402
 
 RAINBOW_AVAILABLE = importlib.util.find_spec("rainbow") is not None
 FIX = ROOT / "tests" / "fixtures"

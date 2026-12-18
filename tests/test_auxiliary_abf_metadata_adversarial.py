@@ -54,12 +54,12 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.models import Chromatogram, RunMetadata  # noqa: E402
-from agilent_raw import registry  # noqa: E402
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.models import Chromatogram, RunMetadata  # noqa: E402
+from uniconvert import registry  # noqa: E402
 
-convert_mod = import_module("agilent_raw.convert")  # noqa: E402
-from agilent_raw.writers.abf import write_abf  # noqa: E402
+convert_mod = import_module("uniconvert.convert")  # noqa: E402
+from uniconvert.writers.abf import write_abf  # noqa: E402
 
 # Reader-side provenance scalars projected into the sidecar channel block.
 # Mirrors the writer whitelist plus the wavelength family; kept as an

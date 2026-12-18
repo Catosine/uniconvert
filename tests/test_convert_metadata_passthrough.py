@@ -30,13 +30,13 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.exceptions import FormatError  # noqa: E402
-from agilent_raw.models import RunMetadata, Spectrum  # noqa: E402
-from agilent_raw import registry  # noqa: E402
-from agilent_raw.writers.text import write_ms1, write_ms2  # noqa: E402
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.exceptions import FormatError  # noqa: E402
+from uniconvert.models import RunMetadata, Spectrum  # noqa: E402
+from uniconvert import registry  # noqa: E402
+from uniconvert.writers.text import write_ms1, write_ms2  # noqa: E402
 
-convert_mod = import_module("agilent_raw.convert")
+convert_mod = import_module("uniconvert.convert")
 
 
 def _spec(index: int, *, ms_level: int = 1) -> Spectrum:

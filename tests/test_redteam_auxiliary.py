@@ -3,7 +3,7 @@
 Scope (independent review, kept separate from the implementer's
 ``tests/test_auxiliary.py``):
 
-* Public contract: :class:`~agilent_raw.base.RawReader` shape, the legacy
+* Public contract: :class:`~uniconvert.base.RawReader` shape, the legacy
   :class:`AgilentChromatographyReader` / ``AuxiliaryAgilentReader`` alias, eager
   backend open in the constructor, close semantics, and the iterable/spectrum
   protocol.
@@ -53,15 +53,15 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.exceptions import (  # noqa: E402
-    AgilentRawError,
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.exceptions import (  # noqa: E402
+    UniConvertError,
     DependencyError,
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.models import Chromatogram  # noqa: E402
-from agilent_raw.readers import auxiliary as aux  # noqa: E402
+from uniconvert.models import Chromatogram  # noqa: E402
+from uniconvert.readers import auxiliary as aux  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Sample resolution
@@ -421,7 +421,7 @@ def test_missing_backend_raises_classified_dependency_error(
     err = exc_info.value
     # DependencyError doubles as an ImportError per the exception contract.
     assert isinstance(err, ImportError)
-    assert isinstance(err, AgilentRawError)
+    assert isinstance(err, UniConvertError)
     assert "rainbow-api" in str(err)
     assert "pypi.org" in str(err)
 
@@ -437,8 +437,8 @@ def test_standalone_ch_routes_to_auxiliary() -> None:
     # A standalone ``.ch`` routes to the auxiliary reader, which opens the
     # parent bundle through the backend and decodes only the target channel.
     # Missing/ambiguous targets and unreadable files still raise classified
-    # reader errors (FormatError, AgilentRawError family).
-    from agilent_raw import open_raw, registry
+    # reader errors (FormatError, UniConvertError family).
+    from uniconvert import open_raw, registry
 
     loose = REPO_FIXTURES / "orange.D" / "ADC1A.CH"
     if not loose.is_file():
@@ -546,7 +546,7 @@ def test_regression_non_numeric_empty_ylabel_channel_decodes() -> None:
     # Expected contract: a non-optical channel has no wavelength; its empty
     # label must be tolerated, the trace emitted with `wavelength=None` and
     # the vendor detector label preserved in metadata. A classified
-    # AgilentRawError is acceptable for a genuinely unreadable file; a bare
+    # UniConvertError is acceptable for a genuinely unreadable file; a bare
     # ValueError leaking outside the exception hierarchy is not.
     df = FakeDataFile(
         "FID1A.ch", "FID",

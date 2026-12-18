@@ -1,6 +1,0 @@
-[acceptance] running full suite -> logs/.acceptance_full_suite.tmp.1062.log
-[acceptance] stable log placed: logs/acceptance_full_suite_20261217.log
-942 passed, 5 skipped, 2838 warnings in 71.53s (0:01:11)
-[acceptance] running evidence checks against stable log
-...................                                                      [100%]
-19 passed in 0.10s

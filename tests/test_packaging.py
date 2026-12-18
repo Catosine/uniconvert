@@ -1,4 +1,4 @@
-"""Static packaging checks for agilent-raw.
+"""Static packaging checks for uniconvert.
 
 These tests validate the declarative packaging inputs (`pyproject.toml`,
 `MANIFEST.in`) and their consistency with the shipped source. They do not
@@ -52,7 +52,7 @@ def pyproject_text() -> str:
 
 
 def test_pyproject_declares_core_project_metadata(pyproject_text: str) -> None:
-    assert 'name = "agilent-raw"' in pyproject_text
+    assert 'name = "uniconvert"' in pyproject_text
     assert 'version = "0.1.0"' in pyproject_text
     assert 'requires-python = ">=3.10"' in pyproject_text
     # Core dependency: NumPy 1.26+ per the integration contract.
@@ -68,21 +68,21 @@ def test_python_floor_is_3_10_not_higher(pyproject_text: str) -> None:
 
 
 def test_version_matches_package_runtime(pyproject_text: str) -> None:
-    import agilent_raw
+    import uniconvert
 
     match = re.search(r'version\s*=\s*"([^"]+)"', pyproject_text)
     assert match is not None
-    assert agilent_raw.__version__ == match.group(1), (
-        "pyproject.toml version must track agilent_raw.__version__"
+    assert uniconvert.__version__ == match.group(1), (
+        "pyproject.toml version must track uniconvert.__version__"
     )
 
 
 def test_console_script_registers_cli_entry(pyproject_text: str) -> None:
     scripts = _section(pyproject_text, "project.scripts")
-    assert "agilent-raw" in scripts
-    assert "agilent_raw.cli:main" in scripts
+    assert "uniconvert" in scripts
+    assert "uniconvert.cli:main" in scripts
 
-    from agilent_raw.cli import main
+    from uniconvert.cli import main
 
     assert callable(main)
 

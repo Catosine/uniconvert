@@ -22,12 +22,12 @@ _SRC = Path(__file__).resolve().parents[1] / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from agilent_raw.exceptions import FormatError, UnsupportedFormatError
-from agilent_raw.models import Chromatogram, Spectrum
-from agilent_raw.writers import abf as abf_writer
-from agilent_raw.writers.abf import write_abf
+from uniconvert.exceptions import FormatError, UnsupportedFormatError
+from uniconvert.models import Chromatogram, Spectrum
+from uniconvert.writers import abf as abf_writer
+from uniconvert.writers.abf import write_abf
 
-# ABF1 header offsets mirrored from agilent_raw.writers.abf.
+# ABF1 header offsets mirrored from uniconvert.writers.abf.
 _OFF_SIGNATURE = 0
 _OFF_ACTUAL_ACQ_LENGTH = 10
 _OFF_NUM_CHANNELS = 120

@@ -8,7 +8,7 @@ corpus. For every bundle it records:
 * on-disk provenance: every candidate copy, per-file size and sha256, and the
   match against the pinned upstream manifest hashes;
 * which backends can decode the bundle: the ``rainbow-api`` Python backend, the
-  independent ``openaraw`` wheel, and the project ``agilent_raw`` adapter;
+  independent ``openaraw`` wheel, and the project ``uniconvert`` adapter;
 * scan / peak counts, retention-time range, and the native channel kind
   (Scan vs SIM/MRM; profile vs centroid; shared vs per-scan m/z axis);
 * point-by-point hash comparisons, separated by evidence strength:
@@ -62,7 +62,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw import convert, open_raw  # noqa: E402
+from uniconvert import convert, open_raw  # noqa: E402
 
 MANIFEST_PATH = ROOT / "tests" / "golden_manifest.json"
 SAMPLES_DIR = ROOT.parent / "artifacts" / "samples"
@@ -1060,7 +1060,7 @@ def main() -> None:
             "openaraw": optional_version("openaraw"),
             "pyteomics": optional_version("pyteomics"),
             "numpy": optional_version("numpy"),
-            "agilent_raw": "0.1.0",
+            "uniconvert": "0.1.0",
         },
         "sample_roots": [str(root) for root in SAMPLE_ROOTS],
         "method": {

@@ -1,4 +1,4 @@
-"""Linux compatibility validation suite for agilent-raw.
+"""Linux compatibility validation suite for uniconvert.
 
 Owned by the Linux runtime worker (see ``INTERFACE_CONTRACT.md``). This module
 deliberately does **not** import integrator-owned package modules; it validates
@@ -46,7 +46,7 @@ STREAM_RECORD_COUNT = 100_000
 #: Optional packages this project may rely on later. Presence/version is
 #: reported as a diagnostic only; a missing optional package must not fail
 #: this suite. Integrator-owned code should raise ``DependencyError`` from
-#: ``agilent_raw.exceptions`` at the point of use instead.
+#: ``uniconvert.exceptions`` at the point of use instead.
 OPTIONAL_PACKAGES = ("pandas", "pyteomics", "pymzml", "h5py", "scipy")
 
 #: Modules that only exist on Windows. Owned sources must not import them.
@@ -357,7 +357,7 @@ def test_optional_dependency_diagnostic_report() -> None:
     assert set(report) == set(OPTIONAL_PACKAGES)
 
 
-def test_agilent_raw_package_probe() -> None:
+def test_uniconvert_package_probe() -> None:
     """Probe the integrator package; skip gracefully while it is absent.
 
     The project uses an un-installed ``src/`` layout, so ``src`` is added to
@@ -367,6 +367,6 @@ def test_agilent_raw_package_probe() -> None:
     if source_root.is_dir() and str(source_root) not in sys.path:
         sys.path.insert(0, str(source_root))
     try:
-        import agilent_raw  # noqa: F401
+        import uniconvert  # noqa: F401
     except ImportError as exc:
         pytest.skip(f"integrator package not yet importable: {exc}")

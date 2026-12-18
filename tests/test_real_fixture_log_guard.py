@@ -88,7 +88,7 @@ def test_skip_lines_parse_both_location_forms(guard) -> None:
     text = (
         "SKIPPED [4] tests/test_real_samples.py:240: amber is non-default "
         "(large/secondary); enable with AGILENT_RAW_SAMPLE_INCLUDE_ALL=1\n"
-        "SKIPPED tests/test_x.py::test_y - agilent_raw reader not importable\n"
+        "SKIPPED tests/test_x.py::test_y - uniconvert reader not importable\n"
     )
     nodes = guard.parse_skips(text)
     assert len(nodes) == 2
@@ -119,7 +119,7 @@ def test_opt_in_large_sample_is_whitelisted(guard) -> None:
 @pytest.mark.parametrize(
     "reason",
     [
-        "project reader agilent_raw not importable: No module named 'agilent_raw'",
+        "project reader uniconvert not importable: No module named 'uniconvert'",
         "bundle amber.D incomplete; missing: AcqData/MSPeak.bin",
         "rainbow oracle not installed: ModuleNotFoundError",
         "committed real fixtures are not present",
@@ -203,7 +203,7 @@ def test_new_unexpected_skip_fails(guard, tmp_path: Path) -> None:
         "SKIPPED [4] tests/test_real_samples.py:240: amber is non-default "
         "(large/secondary); enable with AGILENT_RAW_SAMPLE_INCLUDE_ALL=1\n"
         "SKIPPED tests/test_real_output_readback.py::test_readback - "
-        "agilent_raw reader package not importable\n"
+        "uniconvert reader package not importable\n"
         "58 passed, 5 skipped in 1.0s\n",
     )
     summary = guard.parse_summary(log.read_text())

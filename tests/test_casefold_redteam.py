@@ -11,7 +11,7 @@ Scope (independent review, kept separate from the implementer):
   :class:`FormatError`, and a missing / corrupt payload must surface a
   :class:`FormatError` rather than an empty or silently re-channeled read.
 * The outer auto backend must not paper over an ambiguous or corrupt bundle:
-  it raises an :class:`AgilentRawError`-family error and never returns a reader
+  it raises an :class:`UniConvertError`-family error and never returns a reader
   that serves spectra from the other channel.
 
 Boundary notes:
@@ -41,12 +41,12 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.exceptions import (  # noqa: E402
-    AgilentRawError,
+from uniconvert.exceptions import (  # noqa: E402
+    UniConvertError,
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.registry import detect_reader  # noqa: E402
+from uniconvert.registry import detect_reader  # noqa: E402
 
 RAINBOW_AVAILABLE = importlib.util.find_spec("rainbow") is not None
 
@@ -144,7 +144,7 @@ def test_registry_ms_backup_suffix_is_not_matched(tmp_path: Path) -> None:
 @pytest.mark.skipif(not RAINBOW_AVAILABLE, reason="rainbow-api backend not installed")
 def test_reader_ambiguous_payload_casefold_raises_format_error(tmp_path: Path) -> None:
     """``MSPeak.bin`` + ``mspeak.bin`` in one AcqData dir is ambiguous."""
-    from agilent_raw.readers import masshunter_rainbow as mr
+    from uniconvert.readers import masshunter_rainbow as mr
 
     bundle = _bundle(
         tmp_path,
@@ -162,7 +162,7 @@ def test_reader_ambiguous_payload_casefold_raises_format_error(tmp_path: Path) -
 @pytest.mark.skipif(not RAINBOW_AVAILABLE, reason="rainbow-api backend not installed")
 def test_reader_missing_msscan_under_lowercase_dir_raises_format_error(tmp_path: Path) -> None:
     """A lowercase ``acqdata`` dir with no scan index still fails loudly."""
-    from agilent_raw.readers import masshunter_rainbow as mr
+    from uniconvert.readers import masshunter_rainbow as mr
 
     bundle = _bundle(
         tmp_path,
@@ -176,7 +176,7 @@ def test_reader_missing_msscan_under_lowercase_dir_raises_format_error(tmp_path:
 @pytest.mark.skipif(not RAINBOW_AVAILABLE, reason="rainbow-api backend not installed")
 def test_reader_corrupt_peak_magic_mixed_case_raises_format_error(tmp_path: Path) -> None:
     """A bad-magic ``mspeak.bin`` (mixed case) is rejected by header validation."""
-    from agilent_raw.readers import masshunter_rainbow as mr
+    from uniconvert.readers import masshunter_rainbow as mr
 
     bundle = _bundle(
         tmp_path,
@@ -193,7 +193,7 @@ def test_reader_corrupt_peak_magic_mixed_case_raises_format_error(tmp_path: Path
 @pytest.mark.skipif(not RAINBOW_AVAILABLE, reason="rainbow-api backend not installed")
 def test_reader_truncated_payload_raises_before_backend_parse(tmp_path: Path) -> None:
     """A payload shorter than the minimum header is rejected on disk."""
-    from agilent_raw.readers import masshunter_rainbow as mr
+    from uniconvert.readers import masshunter_rainbow as mr
 
     bundle = _bundle(
         tmp_path,
@@ -218,7 +218,7 @@ def test_outer_auto_ambiguous_payload_surfaces_error_without_reader(tmp_path: Pa
 
     The ambiguity is a layout defect that neither backend should paper over.
     """
-    from agilent_raw.readers import masshunter_openaraw as mo
+    from uniconvert.readers import masshunter_openaraw as mo
 
     bundle = _bundle(
         tmp_path,
@@ -229,21 +229,21 @@ def test_outer_auto_ambiguous_payload_surfaces_error_without_reader(tmp_path: Pa
             "AcqData/mspeak.bin": b"\x03" + b"\x00" * 8,
         },
     )
-    with pytest.raises(AgilentRawError):
+    with pytest.raises(UniConvertError):
         mo.MassHunterReader(bundle, backend="auto")
 
 
 @pytest.mark.skipif(not RAINBOW_AVAILABLE, reason="rainbow-api backend not installed")
 def test_outer_auto_missing_scan_surfaces_error_not_empty_acquisition(tmp_path: Path) -> None:
     """A missing scan index surfaces an error; no empty acquisition is served."""
-    from agilent_raw.readers import masshunter_openaraw as mo
+    from uniconvert.readers import masshunter_openaraw as mo
 
     bundle = _bundle(
         tmp_path,
         dirs=("AcqData",),
         files={"AcqData/MSPeak.bin": b"\x03" + b"\x00" * 8},
     )
-    with pytest.raises(AgilentRawError):
+    with pytest.raises(UniConvertError):
         mo.MassHunterReader(bundle, backend="auto")
 
 
@@ -255,7 +255,7 @@ def test_forced_rainbow_corrupt_peak_does_not_switch_to_profile(tmp_path: Path) 
     reader must reject the corrupt centroid on disk rather than silently serving
     profile spectra as a stand-in.
     """
-    from agilent_raw.readers import masshunter_rainbow as mr
+    from uniconvert.readers import masshunter_rainbow as mr
 
     bundle = _bundle(
         tmp_path,

@@ -33,10 +33,10 @@ Each matrix entry runs, in order:
    `tests/test_ci_workflow.py` are part of this run.
 4. **Build** — `python -m build` produces the wheel and sdist under `dist/`.
 5. **Wheel install smoke** — a fresh virtual environment installs
-   `dist/*.whl` (not the editable install) and imports `agilent_raw`, so a
+   `dist/*.whl` (not the editable install) and imports `uniconvert`, so a
    broken packaged wheel cannot be masked by the development environment.
-6. **CLI smoke** — invokes the shipped entry point (`python -m agilent_raw
-   --help`, falling back to the `agilent-raw` console script) inside the wheel
+6. **CLI smoke** — invokes the shipped entry point (`python -m uniconvert
+   --help`, falling back to the `uniconvert` console script) inside the wheel
    smoke environment; the step fails loudly if no entry works.
 
 Routine CI downloads no vendor sample and references no repository secrets.
@@ -60,14 +60,10 @@ and manual dispatch, and requires no repository secrets. Each runner:
    actual pytest log and audit evidence with `actions/upload-artifact`, even on
    failure.
 
-The fixture-only Linux rehearsal (runner provisions only the four public
-bundles; unsupplied external corpus cases are deselected by the marker)
-completed with **54 passed / 4 skipped / 6 deselected**; the four skips are the
-explicitly opt-in large `green.D` cases. The verbatim output is retained in
-`logs/real_fixture_ci_rehearsal.log`. This is local Linux rehearsal evidence
-only, **not evidence that a hosted macOS runner has executed**.
-B36 closes only when the corresponding GitHub Actions macOS job has run and its
-uploaded log has been inspected.
+Fixture-only local rehearsals and their logs are retained outside the public
+source tree. They are not evidence that a hosted Linux or macOS runner passed.
+Cross-platform closure requires the corresponding GitHub Actions jobs for the
+exact commit to succeed and their uploaded logs to be inspected.
 
 ## Optional large-corpus validation
 
@@ -117,13 +113,12 @@ python -m pip install build
 python -m build
 python -m venv .venv-smoke
 .venv-smoke/bin/python -m pip install dist/*.whl
-.venv-smoke/bin/python -c "import agilent_raw"
+.venv-smoke/bin/python -c "import uniconvert"
 ```
 
 ## Assumptions
 
 - Packaging follows PEP 517 via the repository `pyproject.toml` (`src/`
   layout); the editable install and `python -m build` rely on that backend.
-- The CLI is exposed as `python -m agilent_raw`; a packaged console script
-  `agilent-raw` is accepted as a fallback. If the integrator registers a
-  different entry point, update the CLI smoke step and this section together.
+- The CLI is exposed both as `python -m uniconvert` and as the packaged
+  `uniconvert` console script. The isolated wheel smoke checks both forms.

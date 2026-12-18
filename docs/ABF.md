@@ -1,6 +1,6 @@
 # ABF writer notes
 
-`src/agilent_raw/writers/abf.py` exports equally sampled chromatographic
+`src/uniconvert/writers/abf.py` exports equally sampled chromatographic
 channels to **ABF1** files. ABF is the Axon Binary Format, the Molecular
 Devices pCLAMP electrophysiology container; this writer reuses its fixed-offset
 ABF1 layout as a generic multi-channel time-series carrier for TIC/BPC/UV/
@@ -81,9 +81,9 @@ sidecar. A caller-owned binary stream has no rename stage, so its sidecar
 The ABF header comment fields (legacy 56-byte at offset 310, extended
 128-byte at offset 5154) carry the mode marker and the sidecar file name:
 
-- Resample: `agilent-raw: resampled linear interpolation; int16 quantized;
+- Resample: `uniconvert: resampled linear interpolation; int16 quantized;
   lossy, not raw; sidecar=<name>.json`.
-- Strict: `agilent-raw: int16 quantized; lossy, not raw; no resampling;
+- Strict: `uniconvert: int16 quantized; lossy, not raw; no resampling;
   sidecar=<name>.json`.
 
 A standalone ABF therefore cannot be mistaken for a raw-intensity export,
@@ -97,7 +97,7 @@ values.
 
 | Case | Error | Rationale |
 | --- | --- | --- |
-| A spectrum object (`mz_array`-bearing) is passed | `UnsupportedFormatError` | ABF has no variable-length m/z–intensity representation. Lossless spectrum export must use mzML (`agilent_raw.writers.mzml.write_mzml`). |
+| A spectrum object (`mz_array`-bearing) is passed | `UnsupportedFormatError` | ABF has no variable-length m/z–intensity representation. Lossless spectrum export must use mzML (`uniconvert.writers.mzml.write_mzml`). |
 | Empty channel list | `FormatError` | No silent empty acquisitions. |
 | Mismatched times/intensities length, non-finite values, non-1-D arrays | `FormatError` | Corrupt channel data. |
 | Non-uniform or non-increasing time grid, single-point trace | `FormatError` | ABF1 stores one fixed sample interval per channel. |
@@ -107,7 +107,7 @@ values.
 | `sampling_rate` and `num_points` disagree on the span | `FormatError` | Target parameters must be consistent. |
 | More than 16 channels | `FormatError` | ABF1 header channel capacity. |
 
-The high-level `agilent_raw.convert` route never hands spectra to this
+The high-level `uniconvert.convert` route never hands spectra to this
 writer: ABF receives native chromatograms, or a TIC derived from summed
 spectra only when no chromatograms exist.
 

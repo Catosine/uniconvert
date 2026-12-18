@@ -1,7 +1,7 @@
 """Tests for the legacy ChemStation GC/LC-MS ``.ms`` decoder.
 
 The synthetic fixtures below are built from the real byte layout documented in
-``src/agilent_raw/readers/chemstation_ms.py`` (big-endian 18-byte segment
+``src/uniconvert/readers/chemstation_ms.py`` (big-endian 18-byte segment
 header, 4-byte m/z-intensity pairs, 10-byte segment footer, 12-byte footer
 scan summaries). They exercise both decode paths (footer scan index and
 sequential walk), encoding boundaries, corrupt/truncated data and directory
@@ -24,11 +24,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw.exceptions import (  # noqa: E402
+from uniconvert.exceptions import (  # noqa: E402
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.readers.chemstation_ms import ChemStationMSReader  # noqa: E402
+from uniconvert.readers.chemstation_ms import ChemStationMSReader  # noqa: E402
 
 # --------------------------------------------------------------------------- #
 # Synthetic fixture builder

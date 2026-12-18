@@ -1,5 +1,5 @@
 """CLI coverage for explicitly lossy ABF resampling options."""
-from agilent_raw.cli import build_parser, _writer_options
+from uniconvert.cli import build_parser, _writer_options
 
 
 def test_abf_resampling_options_are_explicitly_forwarded():

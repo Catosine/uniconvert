@@ -1,4 +1,4 @@
-"""Static macOS/Linux portability and CI audit for agilent-raw.
+"""Static macOS/Linux portability and CI audit for uniconvert.
 
 Ownership: this file is the platform-static audit worker's only test module.
 It reads the checked-out source, ``pyproject.toml`` and the CI workflow; it
@@ -32,7 +32,7 @@ from typing import Any
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "src" / "agilent_raw"
+SRC = ROOT / "src" / "uniconvert"
 WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 PYPROJECT = ROOT / "pyproject.toml"
 AUDIT_DOC = ROOT / "docs" / "PORTABILITY_AUDIT.md"
@@ -281,11 +281,11 @@ def test_packaging_declares_python_floor_and_core_dependency() -> None:
 
 
 def test_console_script_entry_is_declared() -> None:
-    """The CLI smoke fallback ``agilent-raw`` must exist as a packaged script."""
+    """The CLI smoke fallback ``uniconvert`` must exist as a packaged script."""
     text = _pyproject_text()
     scripts = _pyproject_section(text, "project.scripts")
-    assert "agilent-raw" in scripts, "console script agilent-raw not declared"
-    assert "agilent_raw.cli:main" in scripts
+    assert "uniconvert" in scripts, "console script uniconvert not declared"
+    assert "uniconvert.cli:main" in scripts
 
 
 def test_rainbow_extra_carries_python_version_marker() -> None:
@@ -348,7 +348,7 @@ def test_ci_routine_steps_cover_install_test_build_wheel_cli() -> None:
     assert "python -m pytest" in blob, "test step missing"
     assert "python -m build" in blob, "wheel/sdist build step missing"
     assert "dist/*.whl" in blob and "venv" in blob, "isolated wheel install missing"
-    assert "import agilent_raw" in blob, "wheel smoke must import the package"
+    assert "import uniconvert" in blob, "wheel smoke must import the package"
     assert "--help" in blob, "CLI smoke missing"
 
 

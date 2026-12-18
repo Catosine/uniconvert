@@ -20,9 +20,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import agilent_raw  # noqa: E402
-from agilent_raw import (  # noqa: E402
-    AgilentRawError,
+import uniconvert  # noqa: E402
+from uniconvert import (  # noqa: E402
+    UniConvertError,
     Chromatogram,
     ConversionResult,
     DependencyError,
@@ -33,7 +33,7 @@ from agilent_raw import (  # noqa: E402
     UnsupportedFormatError,
     open_raw,
 )
-from agilent_raw import registry  # noqa: E402
+from uniconvert import registry  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
@@ -321,7 +321,7 @@ def test_detect_standalone_ch_file_routes_to_auxiliary(tmp_path: Path) -> None:
 
 
 def test_detect_missing_path_raises() -> None:
-    with pytest.raises(AgilentRawError, match="does not exist"):
+    with pytest.raises(UniConvertError, match="does not exist"):
         registry.detect_reader("/no/such/place/run.d")
 
 
@@ -435,7 +435,7 @@ def test_open_raw_missing_path_never_loads_reader(
         pytest.fail("reader loader must not be reached for a missing path")
 
     monkeypatch.setattr(registry, "load_reader_class", boom)
-    with pytest.raises(AgilentRawError):
+    with pytest.raises(UniConvertError):
         open_raw(tmp_path / "missing.d")
 
 
@@ -453,7 +453,7 @@ def test_load_reader_class_missing_class_raises_dependency_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setitem(
-        registry.READER_ENTRY_POINTS, "ghost", ("agilent_raw", "DoesNotExist")
+        registry.READER_ENTRY_POINTS, "ghost", ("uniconvert", "DoesNotExist")
     )
     with pytest.raises(DependencyError, match="does not expose"):
         registry.load_reader_class("ghost")
@@ -490,11 +490,11 @@ def test_convert_is_lazy_delegation(monkeypatch: pytest.MonkeyPatch) -> None:
         assert writer_options == {"precision": 32}
         return sentinel
 
-    fake_module = types.ModuleType("agilent_raw.convert")
+    fake_module = types.ModuleType("uniconvert.convert")
     fake_module.convert = fake_convert
-    monkeypatch.setitem(sys.modules, "agilent_raw.convert", fake_module)
+    monkeypatch.setitem(sys.modules, "uniconvert.convert", fake_module)
 
-    result = agilent_raw.convert(
+    result = uniconvert.convert(
         "a.d",
         "a.mzml",
         "mzml",
@@ -509,9 +509,9 @@ def test_core_import_does_not_load_parallel_modules() -> None:
     # already imported reader/writer/convert modules on their own behalf.
     code = (
         "import sys; sys.path.insert(0, %r);"
-        "import agilent_raw;"
+        "import uniconvert;"
         "leaked = [k for k in sys.modules"
-        " if k.startswith(('agilent_raw.readers.', 'agilent_raw.writers.'))];"
+        " if k.startswith(('uniconvert.readers.', 'uniconvert.writers.'))];"
         "print('convert' in sys.modules, leaked)"
         % str(ROOT / "src")
     )
@@ -530,7 +530,7 @@ def test_core_import_does_not_load_parallel_modules() -> None:
 
 
 def test_exception_hierarchy() -> None:
-    assert issubclass(UnsupportedFormatError, AgilentRawError)
-    assert issubclass(FormatError, AgilentRawError)
-    assert issubclass(DependencyError, AgilentRawError)
+    assert issubclass(UnsupportedFormatError, UniConvertError)
+    assert issubclass(FormatError, UniConvertError)
+    assert issubclass(DependencyError, UniConvertError)
     assert issubclass(DependencyError, ImportError)

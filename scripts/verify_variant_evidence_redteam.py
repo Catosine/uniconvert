@@ -52,9 +52,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw import convert, open_raw  # noqa: E402
-from agilent_raw.exceptions import FormatError  # noqa: E402
-from agilent_raw.registry import detect_reader  # noqa: E402
+from uniconvert import convert, open_raw  # noqa: E402
+from uniconvert.exceptions import FormatError  # noqa: E402
+from uniconvert.registry import detect_reader  # noqa: E402
 
 FIXTURE_DIR = ROOT / "tests" / "fixtures"
 SAMPLE_DIR = ROOT.parent / "artifacts" / "samples"

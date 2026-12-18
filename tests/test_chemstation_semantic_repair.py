@@ -37,12 +37,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw.exceptions import (  # noqa: E402
-    AgilentRawError,
+from uniconvert.exceptions import (  # noqa: E402
+    UniConvertError,
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.readers.chemstation_ms import ChemStationMSReader  # noqa: E402
+from uniconvert.readers.chemstation_ms import ChemStationMSReader  # noqa: E402
 
 MAGIC = 0x01320000
 _LC_TYPE = "MSD Spectral File"
@@ -444,8 +444,8 @@ def test_unknown_constructor_option_raises_unsupported_not_typeerror() -> None:
     try:
         with pytest.raises(UnsupportedFormatError) as exc:
             ChemStationMSReader(path, backend="rainbow")
-        # Public AgilentRawError family, not a bare TypeError.
-        assert isinstance(exc.value, AgilentRawError)
+        # Public UniConvertError family, not a bare TypeError.
+        assert isinstance(exc.value, UniConvertError)
         assert "backend" in str(exc.value)
 
         with pytest.raises(UnsupportedFormatError):
@@ -455,11 +455,11 @@ def test_unknown_constructor_option_raises_unsupported_not_typeerror() -> None:
 
 
 def test_open_raw_unknown_option_stays_in_error_family() -> None:
-    from agilent_raw import open_raw  # noqa: WPS433
+    from uniconvert import open_raw  # noqa: WPS433
 
     path = _valid_single_file()
     try:
-        with pytest.raises(AgilentRawError) as exc:
+        with pytest.raises(UniConvertError) as exc:
             open_raw(str(path), backend="rainbow")
         assert not isinstance(exc.value, TypeError)
     finally:

@@ -39,11 +39,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw.exceptions import (  # noqa: E402
+from uniconvert.exceptions import (  # noqa: E402
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.readers.chemstation_ms import ChemStationMSReader  # noqa: E402
+from uniconvert.readers.chemstation_ms import ChemStationMSReader  # noqa: E402
 
 MAGIC = 0x01320000
 _LC_TYPE = "MSD Spectral File"
@@ -692,7 +692,7 @@ def test_open_raw_directory_reaches_chemstation_legacy_reader() -> None:
     # A bundle that carries both an AcqData/ copy and legacy .ms recordings
     # must still open through the ChemStation path when the native .ms files
     # are present; the two recordings stay reachable through one reader.
-    from agilent_raw import open_raw  # noqa: WPS433
+    from uniconvert import open_raw  # noqa: WPS433
 
     bundle = _require_yellow()
     reader = open_raw(str(bundle))

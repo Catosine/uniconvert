@@ -25,7 +25,7 @@ Design rules (no fake speed-up)
 
 Backends
 --------
-* ``agilent``  — public :func:`agilent_raw.open_raw` reader (contract API).
+* ``agilent``  — public :func:`uniconvert.open_raw` reader (contract API).
 * ``rainbow``  — ``rainbow-api`` reference reader (optional dependency).
 * ``openaraw`` — ``openaraw`` wheel reader (AcqData only; only samples it can
   actually decode are counted as comparable).
@@ -469,7 +469,7 @@ def _run_agilent(path: Path) -> tuple[list[BenchSpectrum], float, float, bool]:
     :func:`run_decode_backend` can record it on the result.
     """
     ensure_src_on_path()
-    from agilent_raw import open_raw  # type: ignore[import-not-found]
+    from uniconvert import open_raw  # type: ignore[import-not-found]
 
     open_start = time.perf_counter()
     reader = open_raw(str(path))
@@ -1054,7 +1054,7 @@ def build_report(
     """Assemble the JSON report; synthetic and real results stay in separate
     top-level sections."""
     report: dict[str, Any] = {
-        "schema": "agilent-raw-bench-decode/1",
+        "schema": "uniconvert-bench-decode/1",
         "environment": environment_info(),
         "fairness_notes": [
             "Same fixture and same machine for every backend in one report.",

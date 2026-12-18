@@ -2,7 +2,7 @@
 
 Scope and rules
 ---------------
-- These exercises validate the project reader (``agilent_raw``) against public
+- These exercises validate the project reader (``uniconvert``) against public
   real-sample bundles listed in ``golden_manifest.json``. Reference numbers
   (scan count, RT range, first peak, TIC) were captured from the independent
   rainbow reader on 2026-12-17 and pinned in the manifest.
@@ -182,7 +182,7 @@ def _cache_dir() -> Path:
     return Path(
         os.environ.get(
             "AGILENT_RAW_SAMPLE_CACHE",
-            str(Path.home() / ".cache" / "agilent-raw-samples"),
+            str(Path.home() / ".cache" / "uniconvert-samples"),
         )
     )
 
@@ -275,32 +275,32 @@ def _include_default(entry: dict[str, Any]) -> None:
 
 def _import_project() -> Any:
     try:
-        import agilent_raw  # type: ignore
-        return agilent_raw
+        import uniconvert  # type: ignore
+        return uniconvert
     except ImportError as exc:
-        pytest.skip(f"project reader agilent_raw not importable: {exc}")
+        pytest.skip(f"project reader uniconvert not importable: {exc}")
 
 
-def _exceptions(agilent_raw: Any) -> Any:
+def _exceptions(uniconvert: Any) -> Any:
     try:
-        return agilent_raw.exceptions
+        return uniconvert.exceptions
     except AttributeError:
         return None
 
 
-def _converter(agilent_raw: Any) -> Any:
+def _converter(uniconvert: Any) -> Any:
     """Resolve the converter whether exported as a function or the module.
 
-    The integrator may expose ``agilent_raw.convert`` either as the callable
-    itself or as the :mod:`agilent_raw.convert` submodule; the callable lives
+    The integrator may expose ``uniconvert.convert`` either as the callable
+    itself or as the :mod:`uniconvert.convert` submodule; the callable lives
     at ``module.convert`` in that case.
     """
-    conv = getattr(agilent_raw, "convert", None)
+    conv = getattr(uniconvert, "convert", None)
     if callable(conv):
         return conv
     if conv is not None and callable(getattr(conv, "convert", None)):
         return conv.convert
-    pytest.skip("agilent_raw.convert not provided by this build")
+    pytest.skip("uniconvert.convert not provided by this build")
 
 
 def _read_spectra(reader: Any) -> list[Any]:
@@ -515,13 +515,13 @@ def test_real_sample_read_and_invariants(case: dict[str, Any]) -> None:
                      f"({entry['backend_status']['rainbow']['detail']})")
 
     path = _locate(entry)
-    agilent_raw = _import_project()
-    exc = _exceptions(agilent_raw)
+    uniconvert = _import_project()
+    exc = _exceptions(uniconvert)
 
     try:
         # Reader handle, spectra, chromatograms and metadata are all read
         # inside the context manager; nothing touches a closed reader.
-        with agilent_raw.open_raw(str(path)) as reader:
+        with uniconvert.open_raw(str(path)) as reader:
             spectra = _read_spectra(reader)
             chromatograms = list(reader.iter_chromatograms())
             metadata = reader.metadata
@@ -567,11 +567,11 @@ def test_mzml_roundtrip_readback(case: dict[str, Any], tmp_path: Path) -> None:
     _include_default(entry)
     reference = recording["reference"]
     path = _locate(entry)
-    agilent_raw = _import_project()
+    uniconvert = _import_project()
 
-    convert = _converter(agilent_raw)
+    convert = _converter(uniconvert)
 
-    with agilent_raw.open_raw(str(path)) as reader:
+    with uniconvert.open_raw(str(path)) as reader:
         source_spectra = _read_spectra(reader)
 
     out_mzml = tmp_path / f"{entry['id']}.mzML"

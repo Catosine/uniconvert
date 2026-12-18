@@ -9,7 +9,7 @@
 
 Read ChemStation and MassHunter acquisitions, and convert supported data to mzML, common peak-list formats, CSV, or explicitly lossy ABF1 chromatographic channels.
 
-UniConvert is the project name. The current Python distribution and CLI are named `agilent-raw`, and the import package is `agilent_raw`.
+The Python distribution, import package, and command-line executable share one name: `uniconvert`.
 
 > **Project status:** Alpha. The public API and format coverage may change. This is a focused reader/converter, not a universal converter for every Agilent instrument, firmware version, or acquisition layout.
 
@@ -67,23 +67,23 @@ The project targets Linux and macOS. Refer to the [platform and troubleshooting 
 Inspect an acquisition and list the formats available in the current installation:
 
 ```bash
-agilent-raw info path/to/sample.D
-agilent-raw formats
+uniconvert info path/to/sample.D
+uniconvert formats
 ```
 
 Convert spectra to mzML or MGF:
 
 ```bash
-agilent-raw convert path/to/sample.D sample.mzml --progress
-agilent-raw convert path/to/sample.D sample.mgf
+uniconvert convert path/to/sample.D sample.mzml --progress
+uniconvert convert path/to/sample.D sample.mgf
 ```
 
-The output format is inferred from the filename extension. It can also be set explicitly with `--format`; run `agilent-raw convert --help` for writer-specific options.
+The output format is inferred from the filename extension. It can also be set explicitly with `--format`; run `uniconvert convert --help` for writer-specific options.
 
 ### Python
 
 ```python
-from agilent_raw import convert, open_raw
+from uniconvert import convert, open_raw
 
 # Stream spectra without loading the full acquisition into memory.
 with open_raw("path/to/sample.D") as reader:
@@ -116,6 +116,10 @@ Spectrum arrays are NumPy arrays, and retention times are expressed in seconds i
 - [CLI and testing guide](docs/CLI_TESTING.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Quickstart notebook](notebooks/quickstart.ipynb)
+- [Validation layers and real-sample setup](docs/VALIDATION.md)
+- [Acceptance summary](docs/ACCEPTANCE.md)
+- [Packaging and release guide](docs/RELEASE.md)
+- [Changelog](CHANGELOG.md)
 
 ## Testing
 
@@ -137,7 +141,7 @@ Independent readback dependencies, real-sample provenance, and the distinction b
 
 ## Contributing
 
-Issues and focused pull requests are welcome. Please include:
+See the [contributing guide](CONTRIBUTING.md) for development setup and data-safety rules. Issues and focused pull requests are welcome. Please include:
 
 - the acquisition family and relevant layout information;
 - a minimal reproduction using synthetic or redistribution-cleared data;

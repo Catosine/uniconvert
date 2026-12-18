@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 
-from agilent_raw.exceptions import FormatError
-from agilent_raw.models import Spectrum
-from agilent_raw.writers.mzml import write_mzml
+from uniconvert.exceptions import FormatError
+from uniconvert.models import Spectrum
+from uniconvert.writers.mzml import write_mzml
 
 NS = "{http://psi.hupo.org/ms/mzml}"
 

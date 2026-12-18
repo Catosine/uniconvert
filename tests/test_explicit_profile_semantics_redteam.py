@@ -13,7 +13,7 @@ This file locks the six contracts below:
    profile request — classification (rainbow datafile type), not filename,
    drives the gate.
 3. An explicit profile request whose profile decoder needs the missing
-   ``python-lzf`` extra raises :class:`~agilent_raw.exceptions.DependencyError`;
+   ``python-lzf`` extra raises :class:`~uniconvert.exceptions.DependencyError`;
    it must not retry with centroid enabled or silently serve centroid-only data.
 4. An explicit profile request must never be silently served a centroid-only
    stream: if no profile channel decoded, the reader fails loudly.
@@ -49,9 +49,9 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.exceptions import DependencyError, FormatError  # noqa: E402
-from agilent_raw.readers import masshunter_rainbow as mr  # noqa: E402
-from agilent_raw.readers.masshunter_openaraw import MassHunterReader  # noqa: E402
+from uniconvert.exceptions import DependencyError, FormatError  # noqa: E402
+from uniconvert.readers import masshunter_rainbow as mr  # noqa: E402
+from uniconvert.readers.masshunter_openaraw import MassHunterReader  # noqa: E402
 
 RAINBOW_AVAILABLE = importlib.util.find_spec("rainbow") is not None
 FIX = ROOT / "tests" / "fixtures"

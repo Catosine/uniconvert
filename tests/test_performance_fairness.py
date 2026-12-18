@@ -91,8 +91,8 @@ def _present_bundle(entry: dict[str, Any]) -> Optional[Path]:
 
 def _import_project() -> Any:
     try:
-        import agilent_raw  # type: ignore
-        return agilent_raw
+        import uniconvert  # type: ignore
+        return uniconvert
     except ImportError as exc:
         pytest.skip(f"project reader not importable: {exc}")
 
@@ -639,22 +639,22 @@ def test_rss_note_and_release_semantics_align() -> None:
 
 
 def test_empty_and_truncated_inputs_raise_loudly(tmp_path: Path) -> None:
-    agilent_raw = _import_project()
+    uniconvert = _import_project()
 
     empty_dir = tmp_path / "empty.D"
     empty_dir.mkdir()
-    with pytest.raises(agilent_raw.AgilentRawError):
-        agilent_raw.open_raw(str(empty_dir))
+    with pytest.raises(uniconvert.UniConvertError):
+        uniconvert.open_raw(str(empty_dir))
 
     zero_byte = tmp_path / "zero.MS"
     zero_byte.write_bytes(b"")
-    with pytest.raises(agilent_raw.AgilentRawError):
-        agilent_raw.open_raw(str(zero_byte))
+    with pytest.raises(uniconvert.UniConvertError):
+        uniconvert.open_raw(str(zero_byte))
 
     truncated = tmp_path / "trunc.MS"
     truncated.write_bytes(b"\x00" * 16)
-    with pytest.raises(agilent_raw.AgilentRawError):
-        agilent_raw.open_raw(str(truncated))
+    with pytest.raises(uniconvert.UniConvertError):
+        uniconvert.open_raw(str(truncated))
 
 
 def test_bench_records_malformed_fixture_as_error_not_ok(tmp_path: Path) -> None:
@@ -724,8 +724,8 @@ def test_decode_arrays_are_float64() -> None:
     orange = FIXTURES / "orange.D"
     if not orange.exists():
         pytest.skip("orange fixture absent")
-    agilent_raw = _import_project()
-    with agilent_raw.open_raw(str(orange)) as reader:
+    uniconvert = _import_project()
+    with uniconvert.open_raw(str(orange)) as reader:
         for spec in reader.iter_spectra():
             assert spec.mz_array.dtype == np.float64
             assert spec.intensity_array.dtype == np.float64

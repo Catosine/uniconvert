@@ -43,9 +43,9 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw import open_raw, registry  # noqa: E402
-from agilent_raw.exceptions import UnsupportedFormatError  # noqa: E402
-from agilent_raw.readers import auxiliary as aux  # noqa: E402
+from uniconvert import open_raw, registry  # noqa: E402
+from uniconvert.exceptions import UnsupportedFormatError  # noqa: E402
+from uniconvert.readers import auxiliary as aux  # noqa: E402
 
 REPO_FIXTURES = ROOT / "tests" / "fixtures"
 SAMPLE_ROOT = Path(

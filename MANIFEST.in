@@ -1,4 +1,4 @@
-# Source-distribution manifest for agilent-raw (PEP 517 / setuptools).
+# Source-distribution manifest for uniconvert (PEP 517 / setuptools).
 #
 # This file controls extra files added to the sdist beyond the Python package
 # found under src/. Wheel content is driven by the package layout and
@@ -10,6 +10,7 @@ include LICENSE
 include NOTICE.md
 include README.md
 include CHANGELOG.md
+include CONTRIBUTING.md
 include pyproject.toml
 
 # --- Documentation, notebooks and test harness -------------------------------

@@ -15,7 +15,7 @@ Attack surface:
   lossy/non-raw because of signed-int16 quantization; resampled exports
   additionally carry the linear interpolation marker. The ABF1 header
   comment carries the mode marker.
-* **Convert pipeline** — through :func:`agilent_raw.convert` the final ABF and
+* **Convert pipeline** — through :func:`uniconvert.convert` the final ABF and
   its sidecar JSON land as a pair; failures leave neither a staged main file,
   nor a staged sidecar, nor a promoted-but-orphaned report.
 * **Readback** — pyabf reads the written traces back; quantization deviation
@@ -50,20 +50,20 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.exceptions import FormatError  # noqa: E402
-from agilent_raw.models import (  # noqa: E402
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.exceptions import FormatError  # noqa: E402
+from uniconvert.models import (  # noqa: E402
     Chromatogram,
     RunMetadata,
     Spectrum,
 )
-from agilent_raw import registry  # noqa: E402
+from uniconvert import registry  # noqa: E402
 
-convert_mod = import_module("agilent_raw.convert")  # noqa: E402
-from agilent_raw.writers import abf as abf_writer  # noqa: E402
-from agilent_raw.writers.abf import write_abf  # noqa: E402
+convert_mod = import_module("uniconvert.convert")  # noqa: E402
+from uniconvert.writers import abf as abf_writer  # noqa: E402
+from uniconvert.writers.abf import write_abf  # noqa: E402
 
-# ABF1 fixed-header offsets (mirrored from src/agilent_raw/writers/abf.py).
+# ABF1 fixed-header offsets (mirrored from src/uniconvert/writers/abf.py).
 _OFF_NUM_CHANNELS = 120
 _OFF_SAMPLES_PER_EPISODE = 138
 _OFF_FILE_COMMENT_NEW = 5154

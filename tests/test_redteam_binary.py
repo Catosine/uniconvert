@@ -3,14 +3,14 @@
 Scope (second independent review, kept separate from the implementer):
 
 * Registry wiring: registered reader class names must resolve to concrete
-  :class:`~agilent_raw.base.RawReader` subclasses, and ``open_raw`` must return
+  :class:`~uniconvert.base.RawReader` subclasses, and ``open_raw`` must return
   a ``RawReader`` instance.
 * Real checked-in acquisitions under ``tests/fixtures``: MassHunter bundles
   (``copper.D``, ``gold.D``, ``amber.D``) and the legacy ChemStation bundle
   (``orange.D``).
 * Backend fallback: when OpenARaw rejects a bundle, the ``auto`` backend must
   try rainbow; forced backends must not silently switch; a total failure must
-  surface an aggregated :class:`AgilentRawError`, never an empty acquisition.
+  surface an aggregated :class:`UniConvertError`, never an empty acquisition.
 * Decoded-spectrum invariants: per-scan m/z axis, dtype/shape, finiteness,
   polarity/ms-level vocabulary, acquisition order, seconds-based retention time.
 * Binary decoding invariants: little-endian MassHunter tags, big-endian legacy
@@ -50,21 +50,21 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw import registry  # noqa: E402
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.exceptions import (  # noqa: E402
-    AgilentRawError,
+from uniconvert import registry  # noqa: E402
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.exceptions import (  # noqa: E402
+    UniConvertError,
     DependencyError,
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.models import (  # noqa: E402
+from uniconvert.models import (  # noqa: E402
     Chromatogram,
     RunMetadata,
     Spectrum,
 )
-from agilent_raw.readers import masshunter_openaraw as mh_adapter  # noqa: E402
-from agilent_raw.registry import open_raw  # noqa: E402
+from uniconvert.readers import masshunter_openaraw as mh_adapter  # noqa: E402
+from uniconvert.registry import open_raw  # noqa: E402
 
 FIX = ROOT / "tests" / "fixtures"
 
@@ -191,15 +191,15 @@ def test_registry_entry_points_declare_known_reader_classes() -> None:
         "auxiliary",
     }
     assert registry.READER_ENTRY_POINTS["masshunter_openaraw"] == (
-        "agilent_raw.readers.masshunter_openaraw",
+        "uniconvert.readers.masshunter_openaraw",
         "MassHunterReader",
     )
     assert registry.READER_ENTRY_POINTS["chemstation_ms"] == (
-        "agilent_raw.readers.chemstation_ms",
+        "uniconvert.readers.chemstation_ms",
         "ChemStationMSReader",
     )
     assert registry.READER_ENTRY_POINTS["auxiliary"] == (
-        "agilent_raw.readers.auxiliary",
+        "uniconvert.readers.auxiliary",
         "AgilentChromatographyReader",
     )
 
@@ -351,7 +351,7 @@ def test_detect_rejects_empty_file_and_directory_and_unknown(tmp_path: Path) -> 
 
 
 def test_detect_missing_path_raises() -> None:
-    with pytest.raises(AgilentRawError, match="does not exist"):
+    with pytest.raises(UniConvertError, match="does not exist"):
         registry.detect_reader("/no/such/place/run.d")
 
 
@@ -513,9 +513,9 @@ class _FakeRainbowReader(RawReader):
 
 
 def _install_fake_rainbow_module(monkeypatch: pytest.MonkeyPatch, reader_cls: type) -> None:
-    module = types.ModuleType("agilent_raw.readers.masshunter_rainbow")
+    module = types.ModuleType("uniconvert.readers.masshunter_rainbow")
     module.MassHunterRainbowReader = reader_cls
-    monkeypatch.setitem(sys.modules, "agilent_raw.readers.masshunter_rainbow", module)
+    monkeypatch.setitem(sys.modules, "uniconvert.readers.masshunter_rainbow", module)
 
 
 @pytest.mark.real
@@ -523,7 +523,7 @@ def test_forced_openaraw_rejects_unsupported_stride_fixtures() -> None:
     # Documented trigger condition: OpenARaw 2.0.0 cannot determine a record
     # stride for these public fixtures, so the auto path must fall back rather
     # than report a decoded-but-empty acquisition.
-    with pytest.raises((AgilentRawError, FormatError, RuntimeError)):
+    with pytest.raises((UniConvertError, FormatError, RuntimeError)):
         open_raw(COPPER, backend="openaraw")
 
 
@@ -581,7 +581,7 @@ def test_forced_openaraw_does_not_silently_fallback(
     monkeypatch.setattr(mh_adapter, "MassHunterOpenArawReader", _BoomOpenAraw)
     _install_fake_rainbow_module(monkeypatch, _SpyRainbow)
 
-    with pytest.raises((AgilentRawError, FormatError)):
+    with pytest.raises((UniConvertError, FormatError)):
         mh_adapter.MassHunterReader(bundle, backend="openaraw")
     assert rainbow_called is False, "forced openaraw must not switch to rainbow"
 
@@ -602,7 +602,7 @@ def test_both_backends_failing_raises_aggregated_error(
     monkeypatch.setattr(mh_adapter, "MassHunterOpenArawReader", _BoomOpenAraw)
     _install_fake_rainbow_module(monkeypatch, _BoomRainbow)
 
-    with pytest.raises(AgilentRawError, match="openaraw") as excinfo:
+    with pytest.raises(UniConvertError, match="openaraw") as excinfo:
         mh_adapter.MassHunterReader(bundle, backend="auto")
     assert "rainbow" in str(excinfo.value)
 
@@ -690,7 +690,7 @@ def test_bad_magic_tag_is_rejected(tmp_path: Path) -> None:
     raw = bytearray(scan.read_bytes())
     raw[0:4] = b"\xFF\xFF\x00\x00"
     scan.write_bytes(raw)
-    with pytest.raises((FormatError, UnsupportedFormatError, AgilentRawError)):
+    with pytest.raises((FormatError, UnsupportedFormatError, UniConvertError)):
         open_raw(bundle)
 
 
@@ -701,7 +701,7 @@ def test_truncated_msscan_bin_raises_promptly(tmp_path: Path) -> None:
     scan.write_bytes(scan.read_bytes()[:120])
 
     started = time.monotonic()
-    with pytest.raises((FormatError, AgilentRawError)):
+    with pytest.raises((FormatError, UniConvertError)):
         reader = open_raw(bundle)
         _records(reader)
     assert time.monotonic() - started < PROMPT_BOUND_SECONDS
@@ -718,7 +718,7 @@ def test_truncated_mspeak_bin_raises(tmp_path: Path) -> None:
     peak = bundle / "AcqData" / "MSPeak.bin"
     peak.write_bytes(peak.read_bytes()[:20])
 
-    with pytest.raises((FormatError, AgilentRawError)):
+    with pytest.raises((FormatError, UniConvertError)):
         reader = open_raw(bundle)
         _records(reader)
 
@@ -727,7 +727,7 @@ def test_truncated_mspeak_bin_raises(tmp_path: Path) -> None:
 def test_missing_msscan_index_file_rejected(tmp_path: Path) -> None:
     bundle = _copy_bundle(tmp_path, COPPER)
     (bundle / "AcqData" / "MSScan.bin").unlink()
-    with pytest.raises((FormatError, UnsupportedFormatError, AgilentRawError)):
+    with pytest.raises((FormatError, UnsupportedFormatError, UniConvertError)):
         open_raw(bundle)
 
 
@@ -764,7 +764,7 @@ def test_oversized_declared_point_count_does_not_allocate(
     shutil.copy(COPPER / "AcqData" / "MSScan.xsd", acq / "MSScan.xsd")
 
     started = time.monotonic()
-    with pytest.raises((FormatError, AgilentRawError, DependencyError)):
+    with pytest.raises((FormatError, UniConvertError, DependencyError)):
         reader = open_raw(bundle, backend="openaraw")
         _records(reader)
     elapsed = time.monotonic() - started

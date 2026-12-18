@@ -8,7 +8,7 @@ Scope (independent review, kept separate from the ABF implementer):
   header comment and sidecar flags agree, and pyabf reads channel names,
   units, point count and intensities back within int16 tolerance.
 * Per-channel provenance carried on the reader-side
-  :class:`~agilent_raw.models.Chromatogram` (``detector``, ``signal``,
+  :class:`~uniconvert.models.Chromatogram` (``detector``, ``signal``,
   ``wavelength`` / ``wavelengths``, ``native_file``, ``method``, ``source``,
   ``channel_label``) must be serialized into the ABF sidecar ``channels[]``
   block so a standalone ABF can still be traced back to its vendor channel.
@@ -40,8 +40,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.models import Chromatogram  # noqa: E402
-from agilent_raw.writers.abf import write_abf  # noqa: E402
+from uniconvert.models import Chromatogram  # noqa: E402
+from uniconvert.writers.abf import write_abf  # noqa: E402
 
 _OFF_FILE_COMMENT_NEW = 5154
 _COMMENT_BYTES = 128

@@ -11,7 +11,7 @@ readback was *not* completed in that session. This script:
 
   1. Locates an existing derived mzML (``GREEN_MZML_PATH`` override, else the
      gitignored work directory below); if none is found, regenerates it with
-     the current project writer via :func:`agilent_raw.convert`.
+     the current project writer via :func:`uniconvert.convert`.
   2. Re-opens the source bundle with the project reader as the local baseline
      (per-channel scan/peak counts, RT ranges, and a deterministic sample of
      source values).
@@ -215,7 +215,7 @@ def _is_gitignored(path: Path) -> bool:
 
 
 def read_source_baseline(source: Path, proc: Any) -> dict[str, Any]:
-    from agilent_raw import open_raw
+    from uniconvert import open_raw
 
     per_channel: dict[str, dict[str, Any]] = {}
     samples: dict[int, dict[str, Any]] = {}
@@ -321,7 +321,7 @@ def ensure_mzml(source: Path, proc: Any) -> dict[str, Any]:
         info["bytes"] = candidate.stat().st_size
         return info
 
-    from agilent_raw import convert
+    from uniconvert import convert
 
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     rss_before = _rss_mib(proc)

@@ -14,8 +14,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.readers import masshunter_openaraw as adapter  # noqa: E402
-from agilent_raw.writers.mzml import write_mzml  # noqa: E402
+from uniconvert.readers import masshunter_openaraw as adapter  # noqa: E402
+from uniconvert.writers.mzml import write_mzml  # noqa: E402
 
 
 def _section(identifier: str, value: str, parent: str = "TS_1_AcqAutoMS2_CollisionEnergyRampTable") -> str:

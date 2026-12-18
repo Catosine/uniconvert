@@ -117,7 +117,7 @@ def _fixture_present(label: str) -> bool:
 
 def _fresh_fixture_stats() -> dict[str, tuple[int, int]]:
     """Independent read of the local real fixtures; skip if any absent."""
-    from agilent_raw import open_raw
+    from uniconvert import open_raw
 
     missing = [l for l in FIXTURE_READER_OPTIONS if not _fixture_present(l)]
     if missing:
@@ -454,7 +454,7 @@ def test_notebook_reexecutes_in_fresh_kernel() -> None:
 
 
 def _writer_exposes_resample() -> bool:
-    from agilent_raw.writers.abf import write_abf
+    from uniconvert.writers.abf import write_abf
 
     return "resample" in inspect.signature(write_abf).parameters
 
@@ -561,12 +561,12 @@ def test_writer_resample_smoke_independent(tmp_path: Path) -> None:
     if not _fixture_present("orange"):
         pytest.skip("real orange fixture absent locally")
 
-    from agilent_raw.models import Chromatogram
-    from agilent_raw.writers.abf import write_abf
+    from uniconvert.models import Chromatogram
+    from uniconvert.writers.abf import write_abf
 
     pyabf = pytest.importorskip("pyabf", reason="pyabf optional reader not installed")
 
-    from agilent_raw import open_raw
+    from uniconvert import open_raw
 
     with open_raw(ROOT / "tests" / "fixtures" / "orange.D") as reader:
         spectra = list(reader.iter_spectra())
@@ -628,7 +628,7 @@ def test_convert_resample_sidecar_lands_next_to_final_abf(tmp_path: Path) -> Non
     if not _fixture_present("orange"):
         pytest.skip("real orange fixture absent locally")
 
-    from agilent_raw import convert
+    from uniconvert import convert
 
     out = tmp_path / "via-convert.abf"
     convert(

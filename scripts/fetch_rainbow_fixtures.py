@@ -149,7 +149,7 @@ def _classify(fixture: str, root: Path) -> tuple[list[tuple[str, str]], list[tup
 
 
 def _download_tarball(dest: Path) -> None:
-    request = urllib.request.Request(CODELOAD_URL, headers={"User-Agent": "agilent-raw-fixture-fetch"})
+    request = urllib.request.Request(CODELOAD_URL, headers={"User-Agent": "uniconvert-fixture-fetch"})
     with urllib.request.urlopen(request, timeout=120) as response, dest.open("wb") as out:
         shutil.copyfileobj(response, out)
 

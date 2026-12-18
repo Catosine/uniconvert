@@ -1,6 +1,6 @@
 # Third-party notices
 
-agilent-raw's original source code is MIT licensed. Optional dependencies and
+uniconvert's original source code is MIT licensed. Optional dependencies and
 redistributed test fixtures retain their own licenses.
 
 ## OpenARaw (optional MassHunter acceleration backend)
@@ -8,7 +8,7 @@ redistributed test fixtures retain their own licenses.
 - Project: https://github.com/Sigilweaver/OpenARaw
 - Copyright 2026 Sigilweaver Holdings LLC
 - License: Apache-2.0, https://www.apache.org/licenses/LICENSE-2.0
-- agilent-raw uses the published Python API and does not copy or relicense its Rust code.
+- uniconvert uses the published Python API and does not copy or relicense its Rust code.
 
 ## rainbow-api (legacy and fallback decoding backend)
 

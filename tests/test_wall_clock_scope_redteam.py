@@ -2,7 +2,7 @@
 
 Scope and boundary
 -------------------
-This standalone suite pins the clock boundary for ``src/agilent_raw``:
+This standalone suite pins the clock boundary for ``src/uniconvert``:
 
 * Conversion **elapsed** time must come from ``time.perf_counter()`` (a
   monotonic-ish performance counter), never from a wall clock.
@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "src" / "agilent_raw"
+SRC = ROOT / "src" / "uniconvert"
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
@@ -299,7 +299,7 @@ def test_acquisition_time_stays_a_string_passthrough() -> None:
 
 
 def test_scan_root_is_the_package_source_only() -> None:
-    """The guard walks ``src/agilent_raw``; test/script trees are out of scope."""
+    """The guard walks ``src/uniconvert``; test/script trees are out of scope."""
     assert all(path.is_relative_to(SRC) for path in _source_files())
     # Counter-evidence: helper / script trees outside SRC do read wall clock
     # and are intentionally not asserted clean by this suite.

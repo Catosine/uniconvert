@@ -15,7 +15,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-import agilent_raw  # noqa: E402
+import uniconvert  # noqa: E402
 
 
 def _sample() -> tuple[Path, Path]:
@@ -37,7 +37,7 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
     assert hashlib.md5(reference_path.read_bytes()).hexdigest() == (
         "2a9c63688012437ccccf66ec955588a2"
     )
-    with agilent_raw.open_raw(raw_path) as reader:
+    with uniconvert.open_raw(raw_path) as reader:
         source = list(reader.iter_spectra())
     source_ms1 = [spectrum for spectrum in source if spectrum.ms_level == 1]
     source_ms2 = [spectrum for spectrum in source if spectrum.ms_level == 2]
@@ -76,7 +76,7 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
         )
 
     mzml_path = tmp_path / "real.mzML"
-    agilent_raw.convert(raw_path, mzml_path, "mzml")
+    uniconvert.convert(raw_path, mzml_path, "mzml")
     with mzml.read(str(mzml_path)) as handle:
         mzml_rows = list(handle)
     assert len(mzml_rows) == len(source)
@@ -110,7 +110,7 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
 
     for fmt, module, expected in ((("ms1"), ms1, source_ms1), (("ms2"), ms2, source_ms2)):
         output = tmp_path / f"real.{fmt}"
-        result = agilent_raw.convert(raw_path, output, fmt)
+        result = uniconvert.convert(raw_path, output, fmt)
         assert result.spectra_written == len(expected)
         with module.read(str(output)) as handle:
             rows = list(handle)
@@ -120,7 +120,7 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
         )
 
     mgf_path = tmp_path / "real.mgf"
-    agilent_raw.convert(raw_path, mgf_path, "mgf")
+    uniconvert.convert(raw_path, mgf_path, "mgf")
     with mgf.read(str(mgf_path)) as handle:
         mgf_rows = list(handle)
     assert len(mgf_rows) == len(source)
@@ -135,9 +135,9 @@ def test_real_qtof_rainbow_normalized_layout_matches_openaraw(tmp_path: Path) ->
     protected = [raw_path / "AcqData" / name for name in ("MSScan.xsd", "MSScan.bin")]
     hashes_before = [hashlib.sha256(path.read_bytes()).hexdigest() for path in protected]
 
-    with agilent_raw.open_raw(raw_path) as reader:
+    with uniconvert.open_raw(raw_path) as reader:
         expected = list(reader.iter_spectra())
-    with agilent_raw.open_raw(raw_path, backend="rainbow") as reader:
+    with uniconvert.open_raw(raw_path, backend="rainbow") as reader:
         actual = list(reader.iter_spectra())
         assert reader.metadata.extra["msscan_xsd_normalization"] == (
             "temporary XSD omits NumOfActualsPerScan; original acquisition is unchanged"
@@ -158,7 +158,7 @@ def test_real_qtof_rainbow_normalized_layout_matches_openaraw(tmp_path: Path) ->
             assert parent.ms_level == 1 and parent.index < spectrum.index
 
     output = tmp_path / "rainbow-normalized.mzML"
-    agilent_raw.convert(
+    uniconvert.convert(
         raw_path,
         output,
         "mzml",

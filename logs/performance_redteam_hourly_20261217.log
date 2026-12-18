@@ -1,9 +1,0 @@
-command: PYTHONPATH=src python3 -m pytest tests/test_performance_fairness.py tests/test_bench_write_active.py -q
-start: 2026-12-17T21:02:57+08:00
-HEAD: 9fa36432d8371f55f9acd6475d8d56620b9725ad
-..............................s................                          [100%]
-=========================== short test summary info ============================
-SKIPPED [1] tests/test_performance_fairness.py:678: large multi-recording bundle; set AGILENT_RAW_INCLUDE_ALL=1
-46 passed, 1 skipped in 21.01s
-end: 2026-12-17T21:03:21+08:00
-exit: 0

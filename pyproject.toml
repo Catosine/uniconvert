@@ -1,4 +1,4 @@
-# agilent-raw packaging configuration (PEP 517 / PEP 621, src-layout).
+# uniconvert packaging configuration (PEP 517 / PEP 621, src-layout).
 #
 # Owned by the packaging/release worker. Runtime source, CI workflow and other
 # documentation are owned elsewhere and must not be edited from here.
@@ -15,14 +15,14 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agilent-raw"
-# Keep this in sync with ``src/agilent_raw/__init__.py`` ``__version__``.
+name = "uniconvert"
+# Keep this in sync with ``src/uniconvert/__init__.py`` ``__version__``.
 version = "0.1.0"
 description = "Read and convert Agilent/MassHunter and ChemStation raw acquisitions (mzML, text peak lists, ABF)."
 readme = "README.md"
 license = "MIT"
-authors = [{ name = "agilent-raw contributors" }]
-maintainers = [{ name = "agilent-raw contributors" }]
+authors = [{ name = "UniConvert contributors" }]
+maintainers = [{ name = "UniConvert contributors" }]
 keywords = ["mass-spectrometry", "agilent", "masshunter", "chemstation", "raw-data", "mzml", "proteomics"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -47,7 +47,7 @@ dependencies = [
 # --- Optional extras ---------------------------------------------------------
 #
 # Backends are imported lazily; a missing optional dependency must not break
-# ``import agilent_raw``. Each extra below maps to a reader/writer path or a
+# ``import uniconvert``. Each extra below maps to a reader/writer path or a
 # validation toolchain. License provenance lives in NOTICE.md and is preserved
 # in the source distribution.
 [project.optional-dependencies]
@@ -92,11 +92,17 @@ validation = [
     "psims>=1.4",
 ]
 
+# Test runner for contributors. Reference parsers and notebook tooling remain
+# separate so contributors can run the synthetic suite without the full stack.
+dev = [
+    "pytest>=8",
+]
+
 # Notebooks and interactive validation (rendering, execution, document
 # conversion). Pulls in the validation reference parsers plus matplotlib for
 # the quickstart notebook under ``notebooks/``.
 notebook = [
-    "agilent-raw[validation]",
+    "uniconvert[validation]",
     "jupyter>=1.0",
     "nbconvert>=7.0",
     "matplotlib>=3.6",
@@ -105,11 +111,11 @@ notebook = [
 # Convenience aggregate. Does not pin a higher Python floor than the core; the
 # rainbow constraint is re-applied through its own marker.
 all = [
-    "agilent-raw[masshunter,rainbow,lzf,validation,notebook]",
+    "uniconvert[masshunter,rainbow,lzf,validation,notebook]",
 ]
 
 [project.scripts]
-agilent-raw = "agilent_raw.cli:main"
+uniconvert = "uniconvert.cli:main"
 
 # --- setuptools layout and included files ------------------------------------
 

@@ -5,7 +5,7 @@ Scope
 -----
 Real committed fixtures ``orange.D`` / ``copper.D`` / ``gold.D`` /
 ``amber.D`` plus the external ``silver.D`` ICP-MS bundle are converted
-through the project :func:`agilent_raw.convert` entry point, then every
+through the project :func:`uniconvert.convert` entry point, then every
 produced export is read back by **independent** parsers that do not reuse
 the project writers:
 
@@ -204,7 +204,7 @@ def read_source(path: Path) -> dict[str, Any]:
     of raised, so the audit can list it as a blocker.
     """
     try:
-        from agilent_raw import open_raw
+        from uniconvert import open_raw
     except ImportError as exc:  # pragma: no cover - environment dependent
         return {"status": "blocked", "error": {"type": "ImportError", "message": str(exc)},
                 "spectra": [], "metadata": {}, "backend": None}
@@ -879,7 +879,7 @@ def audit_metadata(
                 })
     elif reader == "unified":
         headers = meta.get("headers", {})
-        checks["extractor"] = headers.get("Extractor") == "agilent-raw"
+        checks["extractor"] = headers.get("Extractor") == "uniconvert"
         checks["extractor_version"] = headers.get("ExtractorVersion") == "0.1.0"
         source_instrument = source_meta.get("instrument")
         if source_instrument:
@@ -952,7 +952,7 @@ def audit_export(
     }
 
     try:
-        from agilent_raw import convert
+        from uniconvert import convert
     except ImportError as exc:  # pragma: no cover - environment dependent
         result["error"] = {"type": "ImportError", "message": str(exc), "stage": "import",
                            "classification": "unexpected_failure"}
@@ -1202,7 +1202,7 @@ def run_audit(work_dir: Path | None = None) -> dict[str, Any]:
     )
 
     evidence = {
-        "schema": "agilent-raw-real-output-readback/1",
+        "schema": "uniconvert-real-output-readback/1",
         "generated_at": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
         "platform": platform.platform(),
         "python": platform.python_version(),

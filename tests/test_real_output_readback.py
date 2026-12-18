@@ -46,7 +46,7 @@ pytestmark = pytest.mark.real
 
 def _agilent_importable() -> bool:
     try:
-        import agilent_raw  # noqa: F401
+        import uniconvert  # noqa: F401
         return True
     except ImportError:
         return False
@@ -61,7 +61,7 @@ def _committed_fixtures_present() -> bool:
 
 
 if not _agilent_importable():
-    pytest.skip("agilent_raw reader package not importable", allow_module_level=True)
+    pytest.skip("uniconvert reader package not importable", allow_module_level=True)
 if not _committed_fixtures_present():
     pytest.skip("committed real fixtures are not present", allow_module_level=True)
 
@@ -255,7 +255,7 @@ def test_negative_intensity_is_parsed_and_preserved(tmp_path: Path) -> None:
 
     unified = tmp_path / "neg.ms1"
     unified.write_text(
-        "H Extractor agilent-raw\nS 1 1\nI ScanId scan-neg\nI RTimeSec 1.5\n"
+        "H Extractor uniconvert\nS 1 1\nI ScanId scan-neg\nI RTimeSec 1.5\n"
         "100.0 -1.0\n",
         encoding="utf-8",
     )
@@ -316,12 +316,21 @@ def test_yellow_scan_and_sim_both_retained(audit_result: dict) -> None:
     assert guard["scan_plus_sim_equals_total"] is True
 
 
+def test_fresh_audit_uses_uniconvert_schema(audit_result: dict) -> None:
+    assert audit_result["schema"] == "uniconvert-real-output-readback/1"
+
+
 def test_evidence_file_schema_when_present() -> None:
     """The committed evidence JSON (if written) carries the audit schema."""
     if not audit.EVIDENCE_PATH.exists():
         pytest.skip("evidence JSON not written yet; run scripts/verify_real_outputs.py")
     evidence = json.loads(audit.EVIDENCE_PATH.read_text(encoding="utf-8"))
-    assert evidence["schema"] == "agilent-raw-real-output-readback/1"
+    # This committed evidence predates the rename. Fresh runs of
+    # scripts/verify_real_outputs.py write the UniConvert schema.
+    assert evidence["schema"] in {
+        "agilent-raw-real-output-readback/1",
+        "uniconvert-real-output-readback/1",
+    }
     for key in ("samples", "blockers", "expected_boundaries", "findings",
                 "summary", "policy", "yellow_guard"):
         assert key in evidence

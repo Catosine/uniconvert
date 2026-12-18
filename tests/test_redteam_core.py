@@ -4,14 +4,14 @@ Scope (kept separate from the implementer and from the binary reader attack
 suite in ``test_redteam_binary.py``):
 
 * Registry contract: the three registered reader keys resolve to concrete
-  :class:`~agilent_raw.base.RawReader` subclasses; the historical alias
+  :class:`~uniconvert.base.RawReader` subclasses; the historical alias
   ``AuxiliaryAgilentReader`` must stay identical to the canonical class;
-  :func:`agilent_raw.open_raw` returns a ``RawReader`` instance.
+  :func:`uniconvert.open_raw` returns a ``RawReader`` instance.
 * Container auto-detection against the checked-in real acquisitions:
   MassHunter ``AcqData`` bundles, legacy ChemStation ``.ms`` bundles, the
   auxiliary ``.ch`` channel; case-insensitivity, detection priority, and the
   backend fallback ordering inside the MassHunter reader.
-* Conversion pipeline (:func:`agilent_raw.convert`): atomic staged write,
+* Conversion pipeline (:func:`uniconvert.convert`): atomic staged write,
   overwrite protection, partial-file cleanup on failure, progress callback,
   empty-acquisition rejection, reader lifecycle (closed on success and on
   failure), option forwarding, and the ABF native-chromatogram / derived-TIC
@@ -42,26 +42,26 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw import open_raw, registry  # noqa: E402
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.exceptions import (  # noqa: E402
-    AgilentRawError,
+from uniconvert import open_raw, registry  # noqa: E402
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.exceptions import (  # noqa: E402
+    UniConvertError,
     DependencyError,
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.models import (  # noqa: E402
+from uniconvert.models import (  # noqa: E402
     Chromatogram,
     RunMetadata,
     Spectrum,
 )
-from agilent_raw.readers.auxiliary import (  # noqa: E402
+from uniconvert.readers.auxiliary import (  # noqa: E402
     AgilentChromatographyReader,
     AuxiliaryAgilentReader,
 )
-from agilent_raw.readers.masshunter_openaraw import MassHunterReader  # noqa: E402
+from uniconvert.readers.masshunter_openaraw import MassHunterReader  # noqa: E402
 
-convert_mod = import_module("agilent_raw.convert")
+convert_mod = import_module("uniconvert.convert")
 
 FIX = ROOT / "tests" / "fixtures"
 COPPER = FIX / "copper.D"
@@ -276,7 +276,7 @@ def test_real_masshunter_auto_either_opens_or_aggregates_backend_failure(
 
     * the rainbow fallback opens the bundle and yields a non-empty spectrum
       stream; or
-    * every backend rejected it, and one aggregated :class:`AgilentRawError`
+    * every backend rejected it, and one aggregated :class:`UniConvertError`
       names both backends.
 
     A silent empty acquisition or an unclassified crash is not acceptable.
@@ -288,7 +288,7 @@ def test_real_masshunter_auto_either_opens_or_aggregates_backend_failure(
         reader = open_raw(bundle, backend="auto")
     except DependencyError as exc:
         pytest.skip(f"optional backend unavailable: {exc}")
-    except AgilentRawError as exc:
+    except UniConvertError as exc:
         message = str(exc)
         assert "openaraw" in message
         assert "rainbow" in message
@@ -309,7 +309,7 @@ def test_forced_openaraw_does_not_silently_fallback(bundle: Path) -> None:
         reader = open_raw(bundle, backend="openaraw")
     except DependencyError as exc:
         pytest.skip(f"optional backend unavailable: {exc}")
-    except (FormatError, AgilentRawError):
+    except (FormatError, UniConvertError):
         return  # forced openaraw rejected the bundle; no fallback occurred
     reader.close()
     pytest.fail("forced openaraw unexpectedly opened the bundle")
@@ -351,7 +351,7 @@ def test_chemstation_takes_priority_over_auxiliary_channel(tmp_path: Path) -> No
 
 
 def test_detect_missing_path_raises() -> None:
-    with pytest.raises(AgilentRawError, match="does not exist"):
+    with pytest.raises(UniConvertError, match="does not exist"):
         registry.detect_reader("/no/such/place/run.d")
 
 
@@ -593,7 +593,7 @@ def test_writer_options_passed_through_overwrite_popped(
 
 
 def test_convert_missing_input_raises(tmp_path: Path) -> None:
-    with pytest.raises(AgilentRawError, match="does not exist"):
+    with pytest.raises(UniConvertError, match="does not exist"):
         convert_mod.convert(tmp_path / "ghost.d", tmp_path / "out.mzml")
 
 
@@ -684,7 +684,7 @@ def test_abf_derived_tic_missing_retention_time_raises_typed_error(
 ) -> None:
     """Missing RT in the derived TIC must raise a contract ``FormatError``.
 
-    The error belongs to the :class:`AgilentRawError` family; on failure the
+    The error belongs to the :class:`UniConvertError` family; on failure the
     partial stage is cleaned up, no destination is written, and the reader
     is closed.
     """
@@ -700,7 +700,7 @@ def test_abf_derived_tic_missing_retention_time_raises_typed_error(
     with pytest.raises(FormatError, match="retention time") as exc_info:
         convert_mod.convert("fake.d", destination, output_format="abf")
 
-    assert isinstance(exc_info.value, AgilentRawError)
+    assert isinstance(exc_info.value, UniConvertError)
     assert reader.closed
     assert not destination.exists()
     assert not list(tmp_path.glob(".*.partial"))
@@ -853,13 +853,13 @@ def test_chemstation_reader_post_close_rejected_with_contract_error() -> None:
     """A closed ChemStation reader must raise a contract ``FormatError``.
 
     The reader must not yield spectra after close; the exception belongs to
-    the :class:`AgilentRawError` family rather than a bare mmap ``ValueError``.
+    the :class:`UniConvertError` family rather than a bare mmap ``ValueError``.
     """
     reader = open_raw(ORANGE)
     reader.close()
     with pytest.raises(FormatError) as exc_info:
         list(reader.iter_spectra())
-    assert isinstance(exc_info.value, AgilentRawError)
+    assert isinstance(exc_info.value, UniConvertError)
 
 
 @pytest.mark.real
@@ -869,7 +869,7 @@ def test_chemstation_rejects_unsupported_option_as_classified_error() -> None:
     """
     with pytest.raises(UnsupportedFormatError) as exc_info:
         open_raw(ORANGE, backend="auto")
-    assert isinstance(exc_info.value, AgilentRawError)
+    assert isinstance(exc_info.value, UniConvertError)
     assert "backend" in str(exc_info.value)
 
 

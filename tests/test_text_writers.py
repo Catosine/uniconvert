@@ -3,7 +3,7 @@
 Covers exact dialect text (MS1/MS2 unified format, MGF, MSP, CSV), numeric
 precision, spectrum / peak counts, empty spectra, precursor and retention-time
 handling, special-character escaping, caller-owned stream lifecycle, and the
-loud-failure validation paths. Real :class:`~agilent_raw.models.Spectrum`
+loud-failure validation paths. Real :class:`~uniconvert.models.Spectrum`
 objects are used where possible; a duck-typed fake exercises writer-level
 validation that the model constructor already rejects first.
 """
@@ -21,13 +21,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw.exceptions import (  # noqa: E402
-    AgilentRawError,
+from uniconvert.exceptions import (  # noqa: E402
+    UniConvertError,
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.models import Spectrum  # noqa: E402
-from agilent_raw.writers import text  # noqa: E402
+from uniconvert.models import Spectrum  # noqa: E402
+from uniconvert.writers import text  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
@@ -118,7 +118,7 @@ def test_write_ms1_exact_text_and_count() -> None:
     assert count == 2
     assert text_out == (
         "H CreationDate unknown\n"
-        "H Extractor agilent-raw\n"
+        "H Extractor uniconvert\n"
         "H ExtractorVersion 0.1.0\n"
         "H ExtractorOptions ms1 text export\n"
         "S 1 1\n"
@@ -191,7 +191,7 @@ def test_write_ms2_exact_text_and_count() -> None:
     assert count == 2
     assert text_out == (
         "H CreationDate unknown\n"
-        "H Extractor agilent-raw\n"
+        "H Extractor uniconvert\n"
         "H ExtractorVersion 0.1.0\n"
         "H ExtractorOptions ms2 text export\n"
         "S 2 2 534.040000\n"
@@ -574,7 +574,7 @@ def test_empty_input_writes_header_only_and_returns_zero() -> None:
 
     buf = io.StringIO()
     assert text.write_ms1([], buf) == 0
-    assert "H Extractor agilent-raw" in buf.getvalue()
+    assert "H Extractor uniconvert" in buf.getvalue()
 
 
 # --------------------------------------------------------------------------- #
@@ -618,6 +618,6 @@ def test_rejects_output_neither_path_nor_stream() -> None:
         text.write_mgf([fake], 12345)  # type: ignore[arg-type]
 
 
-def test_writer_errors_are_agilent_raw_errors() -> None:
-    assert issubclass(FormatError, AgilentRawError)
-    assert issubclass(UnsupportedFormatError, AgilentRawError)
+def test_writer_errors_are_uniconvert_errors() -> None:
+    assert issubclass(FormatError, UniConvertError)
+    assert issubclass(UnsupportedFormatError, UniConvertError)

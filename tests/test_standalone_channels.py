@@ -37,13 +37,13 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw import open_raw, registry  # noqa: E402
-from agilent_raw.exceptions import (  # noqa: E402
-    AgilentRawError,
+from uniconvert import open_raw, registry  # noqa: E402
+from uniconvert.exceptions import (  # noqa: E402
+    UniConvertError,
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.readers import auxiliary as aux  # noqa: E402
+from uniconvert.readers import auxiliary as aux  # noqa: E402
 
 REPO_FIXTURES = ROOT / "tests" / "fixtures"
 SAMPLE_ROOT = Path(
@@ -289,9 +289,9 @@ def test_forged_two_byte_channel_classified_error(tmp_path: Path) -> None:
     forged.write_bytes(b"\x00\x01")
 
     assert registry.detect_reader(forged) == "auxiliary"
-    # Any decode failure must stay inside the AgilentRawError family; a bare
+    # Any decode failure must stay inside the UniConvertError family; a bare
     # ValueError / OSError leaking out is a contract violation.
-    with pytest.raises(AgilentRawError):
+    with pytest.raises(UniConvertError):
         open_raw(forged)
 
 

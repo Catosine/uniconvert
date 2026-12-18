@@ -52,7 +52,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw import open_raw  # noqa: E402
+from uniconvert import open_raw  # noqa: E402
 
 SAMPLES_DIR = ROOT.parent / "artifacts" / "samples"
 GROUND_TRUTH_DIR = SAMPLES_DIR / "ground_truth"

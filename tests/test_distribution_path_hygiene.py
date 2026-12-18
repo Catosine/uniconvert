@@ -64,7 +64,7 @@ _REAL_CHECKOUT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 #: only for the real checkout-root composite; the synthetic rule examples
 #: must stay readable as test specifications. If a new internal redteam report
 #: is added here, review that it quotes only synthetic examples.
-_FIXTURE_SPEC_DOCS = frozenset({"docs/EVIDENCE_SANITIZER_ADVERSARIAL.md"})
+_FIXTURE_SPEC_DOCS = frozenset()
 
 #: Placeholder tokens such as ``<repo-root>`` / ``<scratch>/venv``.
 _PLACEHOLDER = re.compile(r"<[^>\s]+>")
@@ -148,7 +148,7 @@ def test_placeholder_tokens_do_not_match_leak_patterns() -> None:
     sample = (
         "cd <repo-root>; root=<workspace-root>; home=<home>; "
         "session=<session-id>; venv=<scratch>/venv; "
-        "site=<site-packages>/agilent_raw"
+        "site=<site-packages>/uniconvert"
     )
     assert _find_leaks(sample) == []
     # A `/tmp/...` segment inside a public URL is not a scratch leak.

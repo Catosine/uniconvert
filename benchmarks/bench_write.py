@@ -172,7 +172,7 @@ def _fixture_spectra(path: Path) -> list[BenchSpectrum]:
     decode stage itself is not timed here (see bench_decode.py).
     """
     ensure_src_on_path()
-    from agilent_raw import open_raw  # type: ignore[import-not-found]
+    from uniconvert import open_raw  # type: ignore[import-not-found]
 
     summaries: list[BenchSpectrum] = []
     with open_raw(str(path)) as reader:
@@ -354,12 +354,12 @@ def _check_readback(
 def _load_writer_internals() -> tuple[Any, Any]:
     """Return the writer factory internals used for stage decomposition.
 
-    Measurement-only: the public :func:`agilent_raw.writers.mzml.write_mzml`
+    Measurement-only: the public :func:`uniconvert.writers.mzml.write_mzml`
     contract path wraps the same ``_MzmlWriter``. No writer code is modified
     here.
     """
     ensure_src_on_path()
-    from agilent_raw.writers import mzml as writer_mod  # type: ignore[import-not-found]
+    from uniconvert.writers import mzml as writer_mod  # type: ignore[import-not-found]
 
     return writer_mod._open_output, writer_mod._MzmlWriter
 
@@ -666,7 +666,7 @@ def build_write_report(
     cache: str = "warm",
 ) -> dict[str, Any]:
     report: dict[str, Any] = {
-        "schema": "agilent-raw-bench-write/1",
+        "schema": "uniconvert-bench-write/1",
         "environment": environment_info(),
         "writer_status": "suspended" if WRITER_SUSPENDED and not allow_experimental
                          else "experimental",

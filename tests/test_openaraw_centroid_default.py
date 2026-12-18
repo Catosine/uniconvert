@@ -40,17 +40,17 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.exceptions import FormatError  # noqa: E402
-from agilent_raw.models import (  # noqa: E402
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.exceptions import FormatError  # noqa: E402
+from uniconvert.models import (  # noqa: E402
     Chromatogram,
     RunMetadata,
     Spectrum,
 )
-from agilent_raw.readers import masshunter_openaraw as mh  # noqa: E402
-from agilent_raw.readers import masshunter_rainbow as mr  # noqa: E402
+from uniconvert.readers import masshunter_openaraw as mh  # noqa: E402
+from uniconvert.readers import masshunter_rainbow as mr  # noqa: E402
 
-SOURCE_FILE = SRC / "agilent_raw" / "readers" / "masshunter_openaraw.py"
+SOURCE_FILE = SRC / "uniconvert" / "readers" / "masshunter_openaraw.py"
 DOC_FILE = ROOT / "docs" / "OPENARAW_CENTROID_DEFAULT.md"
 
 
@@ -209,10 +209,10 @@ class _RecordingRainbow(RawReader):
 
 
 def _install_fake_rainbow(monkeypatch: pytest.MonkeyPatch) -> None:
-    module = types.ModuleType("agilent_raw.readers.masshunter_rainbow")
+    module = types.ModuleType("uniconvert.readers.masshunter_rainbow")
     module.MassHunterRainbowReader = _RecordingRainbow
     monkeypatch.setitem(
-        sys.modules, "agilent_raw.readers.masshunter_rainbow", module
+        sys.modules, "uniconvert.readers.masshunter_rainbow", module
     )
 
 

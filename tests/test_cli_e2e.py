@@ -1,7 +1,7 @@
 """CLI 端到端反向测试。
 
 依据 INTERFACE_CONTRACT.md v0.1，从 CLI 外部观察行为：退出码、stdout/stderr 分流、
-文件系统结果。测试不修改 src/agilent_raw/cli.py；vendor reader/writer 接缝在测试内
+文件系统结果。测试不修改 src/uniconvert/cli.py；vendor reader/writer 接缝在测试内
 通过 CLI 自带的 ``_API`` 注入字典打桩，详见 docs/CLI_TESTING.md。
 
 本文件只依赖标准库 + numpy + pytest。fake 数据类在文件内定义，避免在
@@ -34,22 +34,22 @@ if str(SRC) not in sys.path:
 def _load_cli():
     """加载 CLI 模块并取出 main 入口；缺失时给出具体失败信息。"""
     try:
-        cli = importlib.import_module("agilent_raw.cli")
+        cli = importlib.import_module("uniconvert.cli")
     except ImportError as exc:  # pragma: no cover - 取决于实现是否落地
         pytest.fail(
-            f"CLI 入口模块缺失：{exc}；预期 src/agilent_raw/cli.py 提供 main(argv) 入口。"
+            f"CLI 入口模块缺失：{exc}；预期 src/uniconvert/cli.py 提供 main(argv) 入口。"
         )
     main = getattr(cli, "main", None)
     if not callable(main):
-        pytest.fail("agilent_raw.cli 未暴露可调用的 main(argv) 入口。")
+        pytest.fail("uniconvert.cli 未暴露可调用的 main(argv) 入口。")
     return cli, main
 
 
 def _load_exceptions():
     try:
-        return importlib.import_module("agilent_raw.exceptions")
+        return importlib.import_module("uniconvert.exceptions")
     except ImportError as exc:  # pragma: no cover
-        pytest.fail(f"异常模块缺失：{exc}；预期 agilent_raw.exceptions 提供契约异常类型。")
+        pytest.fail(f"异常模块缺失：{exc}；预期 uniconvert.exceptions 提供契约异常类型。")
 
 
 def _invoke(main, argv: list[str], capsys) -> tuple[int, str, str]:
@@ -572,7 +572,7 @@ def test_domain_error_not_leaked_as_traceback(
     exc_mod = _load_exceptions()
 
     def _raise(*args: Any, **kwargs: Any) -> Any:
-        raise exc_mod.AgilentRawError("generic domain failure")
+        raise exc_mod.UniConvertError("generic domain failure")
 
     _inject_api(monkeypatch, cli, convert=_raise)
     out = tmp_path / "out.mzml"
@@ -587,7 +587,7 @@ def test_domain_error_not_leaked_as_traceback(
     if rc is None:
         rc = 0
     captured = capsys.readouterr()
-    assert int(rc) != 0, "AgilentRawError 子类应映射为非零退出码"
+    assert int(rc) != 0, "UniConvertError 子类应映射为非零退出码"
     assert captured.err.strip()
     assert not out.exists()
 
@@ -598,11 +598,11 @@ def test_domain_error_not_leaked_as_traceback(
 
 
 def test_module_entry_help_subprocess() -> None:
-    """验证包入口可通过 ``python -m agilent_raw`` 启动（__main__.py 接线）。"""
+    """验证包入口可通过 ``python -m uniconvert`` 启动（__main__.py 接线）。"""
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC) + os.pathsep + env.get("PYTHONPATH", "")
     proc = subprocess.run(
-        [sys.executable, "-m", "agilent_raw", "--help"],
+        [sys.executable, "-m", "uniconvert", "--help"],
         cwd=ROOT,
         env=env,
         capture_output=True,

@@ -1,45 +1,66 @@
-# agilent-raw integration contract v0.1
+# UniConvert interface contract v0.1
 
-Repository root: `/home/user/Doubao/chats/38461044007572994/agilent-raw`
+UniConvert supports Python 3.10+ and targets Linux and macOS. The distribution,
+import package, and CLI are named `uniconvert`. NumPy is the only core runtime
+dependency; optional backends are loaded lazily.
 
-The organizer is the sole integrator. Each worker owns only the files explicitly assigned in its task. Do not edit shared files, another worker's files, or `.research/` sources.
+## Data model
 
-## Public data model (NumPy 1.26+)
+`Spectrum` contains `scan_id`, zero-based `index`, `retention_time` in seconds,
+one-dimensional float64 `mz_array` and `intensity_array`, `ms_level`, polarity,
+centroid state, optional precursor and isolation/collision fields, and native
+metadata. m/z and intensity arrays must have equal lengths and finite values.
 
-`Spectrum` is a mutable/slotted dataclass with:
-- `scan_id: str`
-- `index: int` (zero-based acquisition order)
-- `retention_time: float | None` (**seconds**, not minutes)
-- `mz_array: numpy.ndarray` (float64, one-dimensional)
-- `intensity_array: numpy.ndarray` (float64, same length)
-- `ms_level: int = 1`
-- `polarity: str = "unknown"` (`positive`, `negative`, `unknown`)
-- `centroid: bool = True`
-- `precursor_mz: float | None = None`
-- `precursor_charge: int | None = None`
-- `metadata: dict[str, Any]` (TIC/BPC and native fields may live here)
+`Chromatogram` contains an identifier, float64 time and intensity arrays,
+channel kind (`TIC`, `BPC`, `UV`, `FLD`, `FID`, `XIC`, or `other`), optional
+wavelength, and metadata. Times use seconds.
 
-`Chromatogram` is a slotted dataclass with `id: str`, `times: ndarray` (float64 seconds), `intensities: ndarray` (float64), `kind: str = "other"` (`TIC`, `BPC`, `UV`, `FLD`, `FID`, `XIC`, `other`), `wavelength: float | None = None`, `metadata: dict = ...`.
+`RunMetadata` records source, format, instrument, acquisition time, optional
+scan count, and native extra fields. `ConversionResult` records input/output
+paths, output format, spectrum and chromatogram counts, and elapsed seconds.
 
-`RunMetadata`: `source: Path`, `format_name: str`, `instrument: str|None`, `acquisition_time: str|None`, `scan_count: int|None`, `extra: dict`.
+## Reader API
 
-Readers implement context manager and iterable protocol:
+Readers implement the context-manager and iterator protocols:
+
 - `metadata: RunMetadata`
-- `iter_spectra() -> Iterator[Spectrum]`; `__iter__` aliases it
-- `iter_chromatograms() -> Iterator[Chromatogram]` (may be empty)
+- `iter_spectra() -> Iterator[Spectrum]`; `__iter__` aliases this method
+- `iter_chromatograms() -> Iterator[Chromatogram]`
 - `close() -> None`
 
-`agilent_raw.open_raw(path: str|Path, **options) -> RawReader` auto-detects a `.d` directory or a supported raw file. `agilent_raw.convert(input_path, output_path, output_format=None, *, reader_options=None, writer_options=None, progress=None) -> ConversionResult` is provided by the integrator. `ConversionResult` has `input_path`, `output_path`, `output_format`, `spectra_written`, `chromatograms_written`, `elapsed_seconds`.
+`uniconvert.open_raw(path, **options)` detects a supported `.D` layout or raw
+file. `uniconvert.convert(...)` streams reader output through the selected writer
+and returns `ConversionResult`. Readers and writers must not silently replace an
+unsupported or corrupt acquisition with an empty result.
 
-## Writers
+## Writer API
 
-- `write_mzml(spectra, output, *, source=None, metadata=None, compression="zlib", precision=64) -> int` returns spectra count. `compression`: `zlib` or `none`; `precision`: 32 or 64. Must stream one spectrum at a time and emit PSI-MS CV terms.
-- Text writers use `write_ms1(spectra, output, ...)`, `write_ms2`, `write_mgf`, `write_msp`, `write_csv`, returning spectra count (CSV may return point count if documented).
-- `write_abf(chromatograms, output, *, sampling_rate=None) -> int` exports equally sampled chromatographic channels. ABF is not an m/z spectrum container; lossless spectrum-to-ABF conversion must be rejected.
-- Writers accept a filesystem path or text/binary file object where practical, never close a caller-owned stream.
+- `write_mzml` streams spectra with PSI-MS terms, selectable precision, and
+  optional zlib compression.
+- `write_ms1`, `write_ms2`, `write_mgf`, `write_msp`, and `write_csv` provide
+  documented text/peak-table exports.
+- `write_abf` exports chromatographic channels to ABF1 with signed-int16
+  quantization. It is lossy and never accepts spectra as an m/z container.
+- Writers accept paths or file objects where documented and never close a
+  caller-owned stream.
 
-## Errors and quality
+Output is staged and promoted atomically. Failed conversions must not leave a
+partial destination or orphaned ABF sidecar.
 
-Use `AgilentRawError`, `UnsupportedFormatError`, `FormatError`, `DependencyError` from `agilent_raw.exceptions` (integrator owns it). Fail loudly on truncation, inconsistent array lengths, unsupported variants, or unmet optional dependencies. No silent empty acquisitions.
+## Errors
 
-All code must support Python 3.10+, Linux and macOS, use only documented/public Python APIs, and include focused tests under a unique assigned test filename. Do not execute downloaded vendor binaries. Add exact evidence URLs in source comments/docs for binary-format behavior. Preserve third-party notices and licenses.
+Public errors derive from `uniconvert.UniConvertError`:
+
+- `UnsupportedFormatError`: unknown container, layout, or output format
+- `FormatError`: truncation, inconsistent arrays, invalid grids, or empty output
+- `DependencyError`: an optional backend or codec is unavailable; also an
+  `ImportError`
+
+Callers may catch `UniConvertError` for the complete public failure family.
+
+## Compatibility and evidence
+
+Only documented Python APIs and redistribution-cleared dependencies are used.
+Downloaded vendor executables are never run. Changes to binary-format behavior
+require focused tests and a clear statement of acquisition layout, units,
+quantization, and unsupported variants. Third-party notices must be preserved.

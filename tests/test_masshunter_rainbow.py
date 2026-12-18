@@ -22,12 +22,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw.exceptions import (  # noqa: E402
+from uniconvert.exceptions import (  # noqa: E402
     DependencyError,
     FormatError,
     UnsupportedFormatError,
 )
-from agilent_raw.readers import masshunter_rainbow as mr  # noqa: E402
+from uniconvert.readers import masshunter_rainbow as mr  # noqa: E402
 
 FIXTURE_DIR = ROOT / "tests" / "fixtures"
 HAS_RAINBOW = importlib.util.find_spec("rainbow") is not None

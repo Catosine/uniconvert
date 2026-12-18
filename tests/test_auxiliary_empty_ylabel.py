@@ -13,7 +13,7 @@ Contracts pinned here:
   detector, signal and unit are kept from vendor metadata.
 * Optical (UV) channels still report a numeric wavelength; a non-empty label
   that does not parse as a number, or an empty label on a UV channel, fails
-  with a classified :class:`FormatError` (``AgilentRawError`` family) rather
+  with a classified :class:`FormatError` (``UniConvertError`` family) rather
   than a bare ``ValueError``.
 * Real checked-in ``orange.D`` ELSD channel and the public ``yellow.D`` FID
   channel are decoded against the rainbow backend when present.
@@ -38,8 +38,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.exceptions import AgilentRawError, FormatError  # noqa: E402
-from agilent_raw.readers import auxiliary as aux  # noqa: E402
+from uniconvert.exceptions import UniConvertError, FormatError  # noqa: E402
+from uniconvert.readers import auxiliary as aux  # noqa: E402
 
 REPO_FIXTURES = ROOT / "tests" / "fixtures"
 SAMPLE_ROOT = Path(
@@ -241,7 +241,7 @@ def test_nonempty_unparseable_ylabel_raises_classified_format_error(
     detector: str,
 ) -> None:
     # A non-empty label that is not a number is a corrupt/inconsistent axis.
-    # The failure must stay inside the AgilentRawError family; a bare
+    # The failure must stay inside the UniConvertError family; a bare
     # ``ValueError: could not convert string to float`` leaking out is a
     # regression even on a non-optical channel.
     df = FakeDataFile(
@@ -252,7 +252,7 @@ def test_nonempty_unparseable_ylabel_raises_classified_format_error(
         metadata={"unit": "mAU"},
     )
     reader = make_reader([df])
-    with pytest.raises(AgilentRawError) as exc_info:
+    with pytest.raises(UniConvertError) as exc_info:
         list(reader.iter_chromatograms())
     assert isinstance(exc_info.value, FormatError)
     assert not isinstance(exc_info.value, ValueError)

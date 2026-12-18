@@ -1,14 +1,14 @@
-"""Error-contract regressions for the :func:`agilent_raw.convert` pipeline.
+"""Error-contract regressions for the :func:`uniconvert.convert` pipeline.
 
 This suite locks the taxonomy and cleanup behaviour fixed after core red-team
 gaps G4 and G7 (see ``docs/RED_TEAM_CORE.md``):
 
 * **G4** — an ABF derived TIC over a spectrum missing its retention time must
-  raise :class:`~agilent_raw.exceptions.FormatError` (the contract family),
+  raise :class:`~uniconvert.exceptions.FormatError` (the contract family),
   not a bare :class:`ValueError`; the reader is released and no partial stage
   or destination file remains.
 * **G7** — when a writer returns without producing the staged file, the
-  pipeline must classify the failure as :class:`~agilent_raw.exceptions.
+  pipeline must classify the failure as :class:`~uniconvert.exceptions.
   FormatError` carrying the writer and staged/destination path context,
   instead of leaking a bare :class:`FileNotFoundError` from ``os.replace``;
   the partial stage is removed and the reader closed.
@@ -25,7 +25,7 @@ Existing contracts preserved:
   release.
 * A missing output *directory* still raises the bare :class:`FileNotFoundError`
   resolved before the reader/writer are opened; it is not reclassified into
-  the ``AgilentRawError`` family.
+  the ``UniConvertError`` family.
 * ``overwrite`` semantics: an existing destination is refused without
   ``writer_options={"overwrite": True}`` and its bytes are untouched; with the
   flag set the destination is replaced.
@@ -48,19 +48,19 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from agilent_raw.base import RawReader  # noqa: E402
-from agilent_raw.exceptions import (  # noqa: E402
-    AgilentRawError,
+from uniconvert.base import RawReader  # noqa: E402
+from uniconvert.exceptions import (  # noqa: E402
+    UniConvertError,
     FormatError,
 )
-from agilent_raw.models import (  # noqa: E402
+from uniconvert.models import (  # noqa: E402
     Chromatogram,
     RunMetadata,
     Spectrum,
 )
-from agilent_raw import registry  # noqa: E402
+from uniconvert import registry  # noqa: E402
 
-convert_mod = import_module("agilent_raw.convert")
+convert_mod = import_module("uniconvert.convert")
 
 _UNSET = object()
 
@@ -230,7 +230,7 @@ def test_writer_without_staging_file_classified_as_format_error(
         convert_mod.convert("fake.d", destination, output_format=output_format)
 
     error = exc_info.value
-    assert isinstance(error, AgilentRawError)
+    assert isinstance(error, UniConvertError)
     assert not isinstance(error, FileNotFoundError)
     message = str(error)
     assert "write_" in message or "writer" in message.lower()
@@ -276,7 +276,7 @@ def test_derived_tic_missing_retention_time_is_format_error(
     with pytest.raises(FormatError) as exc_info:
         convert_mod.convert("fake.d", destination, output_format="abf")
 
-    assert isinstance(exc_info.value, AgilentRawError)
+    assert isinstance(exc_info.value, UniConvertError)
     assert not isinstance(exc_info.value, ValueError)
     assert "retention time" in str(exc_info.value)
     assert reader.closed, "reader must be released on the derived-TIC rejection"
@@ -397,7 +397,7 @@ def test_missing_output_directory_keeps_bare_filenotfounderror(
     with pytest.raises(FileNotFoundError, match="Output directory") as exc_info:
         convert_mod.convert("fake.d", destination, output_format="mzml")
 
-    assert not isinstance(exc_info.value, AgilentRawError)
+    assert not isinstance(exc_info.value, UniConvertError)
     assert reader_opened is False, "reader must not open before the directory check"
     assert writer_loaded is False, "writer must not load before the directory check"
 
@@ -508,7 +508,7 @@ def test_real_resample_sidecar_lands_next_to_final_abf(
     tmp_path: Path, fixture: str
 ) -> None:
     """End-to-end resample through ``convert`` on real checked-in acquisitions."""
-    from agilent_raw.exceptions import DependencyError
+    from uniconvert.exceptions import DependencyError
 
     source = ROOT / "tests" / "fixtures" / fixture
     out = tmp_path / "resampled.abf"

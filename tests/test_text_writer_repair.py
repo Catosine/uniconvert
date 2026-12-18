@@ -1,6 +1,6 @@
 """Repair regressions for the plain-text writers (red-team findings F-TEXT-2/3/4).
 
-This suite pins the corrected behaviour owned by ``src/agilent_raw/writers/text.py``
+This suite pins the corrected behaviour owned by ``src/uniconvert/writers/text.py``
 after the independent red-team pass:
 
 * **F-TEXT-3** — an MS/MS scan with charge but no precursor m/z must not emit a
@@ -34,9 +34,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from agilent_raw.exceptions import FormatError  # noqa: E402
-from agilent_raw.models import Spectrum  # noqa: E402
-from agilent_raw.writers import text as text_writer  # noqa: E402
+from uniconvert.exceptions import FormatError  # noqa: E402
+from uniconvert.models import Spectrum  # noqa: E402
+from uniconvert.writers import text as text_writer  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #

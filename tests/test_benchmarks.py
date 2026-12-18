@@ -231,7 +231,7 @@ def test_orange_reader_reports_no_scan_drop() -> None:
     if not FIXTURE_ORANGE.exists():
         pytest.skip(f"fixture missing: {FIXTURE_ORANGE}")
     bd.ensure_src_on_path()
-    from agilent_raw import open_raw  # type: ignore[import-not-found]
+    from uniconvert import open_raw  # type: ignore[import-not-found]
 
     with open_raw(str(FIXTURE_ORANGE)) as reader:
         declared = reader.metadata.scan_count

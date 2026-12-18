@@ -54,8 +54,8 @@ CLI_DOC = ROOT / "docs" / "CLI_TESTING.md"
 ABF_DOC = ROOT / "docs" / "ABF.md"
 LINUX_DOC = ROOT / "docs" / "LINUX.md"
 CI_DOC = ROOT / "docs" / "CI.md"
-MAIN_MODULE = SRC / "agilent_raw" / "__main__.py"
-ABF_WRITER = SRC / "agilent_raw" / "writers" / "abf.py"
+MAIN_MODULE = SRC / "uniconvert" / "__main__.py"
+ABF_WRITER = SRC / "uniconvert" / "writers" / "abf.py"
 NOTEBOOK = ROOT / "notebooks" / "quickstart.ipynb"
 GITIGNORE = ROOT / ".gitignore"
 
@@ -141,7 +141,7 @@ def test_mit_source_tree_does_not_vendor_third_party_code() -> None:
             offenders.append(path)
     assert not offenders, f"vendored upstream source suspected: {offenders}"
 
-    for path in (SRC / "agilent_raw").rglob("*.py"):
+    for path in (SRC / "uniconvert").rglob("*.py"):
         for lineno, line in enumerate(_read(path).splitlines(), start=1):
             # Optional backend imports are allowed only lazily, inside a
             # function (indented). A column-0 ``import rainbow/openaraw`` would
@@ -289,7 +289,7 @@ def test_abf_writer_rejects_spectrum_payload() -> None:
 
 
 def test_cli_labels_abf_as_chromatogram_only() -> None:
-    from agilent_raw import cli
+    from uniconvert import cli
 
     abf = cli.FORMATS["abf"]
     assert abf["kind"] == "chromatogram"
@@ -302,7 +302,7 @@ def test_cli_labels_abf_as_chromatogram_only() -> None:
 
 
 def test_cli_formats_match_documented_list() -> None:
-    from agilent_raw import cli
+    from uniconvert import cli
 
     documented = _read(CLI_DOC)
     for fmt in cli.FORMATS:
@@ -310,7 +310,7 @@ def test_cli_formats_match_documented_list() -> None:
 
 
 def test_cli_subcommands_match_parser() -> None:
-    from agilent_raw import cli
+    from uniconvert import cli
 
     parser = cli.build_parser()
     subactions = [
@@ -325,11 +325,11 @@ def test_cli_subcommands_match_parser() -> None:
 
 def test_console_script_matches_module_entrypoint() -> None:
     pyproject = _read(PYPROJECT)
-    assert re.search(r'agilent-raw\s*=\s*"agilent_raw\.cli:main"', pyproject), (
-        "console script must map to agilent_raw.cli:main"
+    assert re.search(r'uniconvert\s*=\s*"uniconvert\.cli:main"', pyproject), (
+        "console script must map to uniconvert.cli:main"
     )
     main_text = _read(MAIN_MODULE)
-    assert "from agilent_raw.cli import main" in main_text
+    assert "from uniconvert.cli import main" in main_text
 
 
 def test_notebook_uses_only_public_api_names() -> None:
@@ -342,17 +342,17 @@ def test_notebook_uses_only_public_api_names() -> None:
         for cell in notebook["cells"]
         if cell["cell_type"] == "code"
     )
-    import agilent_raw
+    import uniconvert
 
     referenced = set(
         re.findall(
-            r"\b(open_raw|convert|AgilentRawError|UnsupportedFormatError|"
+            r"\b(open_raw|convert|UniConvertError|UnsupportedFormatError|"
             r"Spectrum|Chromatogram|RunMetadata|ConversionResult|RawReader)\b",
             code,
         )
     )
     for name in referenced:
-        assert name in agilent_raw.__all__, f"notebook references non-exported {name}"
+        assert name in uniconvert.__all__, f"notebook references non-exported {name}"
 
 
 # Blocker B23: a notebook is checked in and packaged in the sdist, but
@@ -388,7 +388,7 @@ def test_packaging_metadata_files_resolve() -> None:
     assert PYPROJECT.is_file(), "pyproject.toml missing"
     assert MANIFEST.is_file(), "MANIFEST.in missing"
     pyproject = _read(PYPROJECT)
-    assert 'name = "agilent-raw"' in pyproject
+    assert 'name = "uniconvert"' in pyproject
     assert "numpy>=1.26" in pyproject
     readme_match = re.search(r'^readme\s*=\s*"([^"]+)"', pyproject, re.M)
     assert readme_match is not None
@@ -396,12 +396,12 @@ def test_packaging_metadata_files_resolve() -> None:
 
 
 def test_pyproject_version_matches_package_runtime() -> None:
-    import agilent_raw
+    import uniconvert
 
     pyproject = _read(PYPROJECT)
     match = re.search(r'^version\s*=\s*"([^"]+)"', pyproject, re.M)
     assert match is not None
-    assert agilent_raw.__version__ == match.group(1)
+    assert uniconvert.__version__ == match.group(1)
 
 
 def test_declared_extras_present() -> None:
@@ -448,10 +448,14 @@ def test_release_evidence_section_is_filled() -> None:
     assert not placeholders, f"unfilled release-evidence placeholders: {placeholders}"
 
 
-def test_okr_evidence_doc_exists() -> None:
-    assert OKR_EVIDENCE.is_file(), (
-        "docs/OKR_EVIDENCE.md is referenced by docs/OKR.md but is missing"
-    )
+def test_internal_planning_documents_are_not_shipped() -> None:
+    for rel in (
+        "docs/OKR.md",
+        "docs/MOONSHOT.md",
+        "docs/CEO_ACCEPTANCE.md",
+        "docs/AGENT_ROTATION_ROSTER.md",
+    ):
+        assert not (ROOT / rel).exists(), f"internal planning document shipped: {rel}"
 
 
 # --------------------------------------------------------------------------- #
@@ -493,13 +497,11 @@ def test_readme_is_a_user_guide_not_an_internal_acceptance_log() -> None:
     )
 
 
-def test_platform_status_docs_point_to_stable_acceptance_log() -> None:
-    """Detailed platform documents own the historical acceptance-log anchor."""
-    for path in (LINUX_DOC, TROUBLESHOOTING):
+def test_public_guides_do_not_depend_on_internal_acceptance_logs() -> None:
+    for path in (TROUBLESHOOTING, RELEASE_DOC):
         text = _read(path)
-        assert "acceptance_full_suite_20261217.log" in text, (
-            f"{path.name}: must point to the stable acceptance log for current counts"
-        )
+        for marker in ("acceptance_full_suite_", "CEO_ACCEPTANCE.md", "docs/OKR.md"):
+            assert marker not in text, f"{path.name}: internal evidence reference {marker}"
 
 
 # --------------------------------------------------------------------------- #
