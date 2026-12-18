@@ -164,7 +164,7 @@ def detect_reader(path: str | os.PathLike[str]) -> str:
         ):
             return "chemstation_ms"
         # MassHunter: AcqData manifest folder present, no legacy .ms above.
-        # A DAD-only AcqData layout (e.g. bronze: DAD*.cg/.sp but no
+        # A DAD-only AcqData layout (DAD*.cg/.sp but no
         # MSScan.bin / MSProfile.bin / MSPeak.bin) routes to the auxiliary
         # reader; any MS payload keeps the MassHunter reader.
         acqdir = entries.get("acqdata")

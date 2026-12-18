@@ -14,10 +14,9 @@ Channel selection
 -----------------
 A ChemStation bundle may hold more than one ``.ms`` binary: the main scan
 file (``data.ms`` for GC, ``MSD1.ms`` for LC) and a SIM companion
-(``dataSim.ms``). Real GC bundles interleave the two: e.g. a yellow fixture
-holds 1307 full-scan records (``Scan``) in ``data.ms`` and 1309 SIM records
-(``monitoring``) in ``dataSim.ms``, with interleaved retention times and
-different peak counts. **The default keeps every channel**; nothing is
+(``dataSim.ms``). Real GC bundles interleave the two: full-scan records
+(``Scan``) and SIM records (``monitoring``) carry interleaved retention
+times and different peak counts. **The default keeps every channel**; nothing is
 dropped. Each spectrum carries its source file in both
 ``metadata["source_file"]`` (contract key) and ``metadata["native_file"]``
 (alias used by the rainbow-adjacent manifest selector), so channel grouping
@@ -49,7 +48,7 @@ Primary reference: rainbow-api 1.10.0 format documentation
 https://rainbow-api.readthedocs.io/en/latest/agilent/ms.html
 Cross-checked against the rainbow 1.10.0 implementation
 (``rainbow/agilent/chemstation.py``, ``parse_ms`` / ``ms_scan_times``) and
-against the committed real fixtures. Where the documentation table and the
+against observed real acquisitions. Where the documentation table and the
 reference implementation disagreed, the implementation evidence was followed
 and the discrepancy is recorded below.
 
@@ -73,8 +72,8 @@ Offset        Field
 
 .. note::
    The rainbow docs table lists the LC scan count at ``0x118``, but the 1.10.0
-   reference implementation reads it at ``0x116``; real LC fixtures
-   (``orange.D/MSD1.MS``) confirm ``0x116``. This reader uses ``0x116``.
+   reference implementation reads it at ``0x116``; observed LC acquisitions
+   confirm ``0x116``. This reader uses ``0x116``.
 
 Data segment (body)
 ~~~~~~~~~~~~~~~~~~~
@@ -114,8 +113,8 @@ Bytes         Field
 ============  ==========================================================
 
 The footer region may carry additional undocumented bytes after the
-summaries (observed in ``orange.D/MSD1.MS``: 520 summary-sized records for
-469 scans), so summaries are capped at the scan count declared in the
+summaries (for example, more summary-sized records than declared scans), so
+summaries are capped at the scan count declared in the
 header instead of being walked to end-of-file.
 
 Two decode paths

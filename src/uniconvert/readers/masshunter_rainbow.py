@@ -61,7 +61,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Iterator, Optional
+from typing import Any, Iterator, Optional
 
 import numpy as np
 
@@ -94,16 +94,14 @@ _QTOF_NORMALIZATION_EVIDENCE = (
 )
 
 #: Little-endian u16 type tags observed at the head of every AcqData binary.
-#: Evidence: tests/fixtures/*/AcqData/*.bin, mirrored by the red-team layout
-#: regressions in ``tests/test_redteam_binary.py``.
 _MSSCAN_MAGIC = 0x0101
 _MSPEAK_MAGIC = 0x0103
 
 #: Byte offset of the u32 record-start / global-header-size pointer in
 #: ``MSScan.bin`` (rainbow ``read_scan_table`` seeks here).
 _MSSCAN_HEADER_POINTER = 0x58
-#: A header below 0x5C cannot even carry that pointer; the observed global
-#: header in the fixtures is 228 (0xE4) bytes.
+#: A header below 0x5C cannot even carry that pointer; an observed global
+#: header is 228 (0xE4) bytes.
 _MSSCAN_MIN_BYTES = 0x5C
 #: Payload binaries carry a 4-byte tag head; anything shorter is a truncated
 #: segment rather than a decoder it can trust.

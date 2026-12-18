@@ -49,9 +49,6 @@ _log = logging.getLogger(__name__)
 #: Install hint shown when the optional backend wheel is missing.
 INSTALL_HINT = "pip install uniconvert[masshunter]"
 
-#: Backend module name in the ``openaraw`` wheel.
-BACKEND_MODULE = "openaraw"
-
 _FORMAT_NAME = "agilent-masshunter-acqdata"
 
 #: Map the backend polarity labels onto the contract vocabulary.

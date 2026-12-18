@@ -19,7 +19,7 @@ The optional backend is ``rainbow-api`` (``pip install rainbow-api``). If it is
 not installed, opening a run raises :class:`DependencyError` instead of
 silently returning an empty acquisition.
 
-Backend evidence (rainbow-api 1.10.0, verified 2026-12-17):
+Backend evidence (rainbow-api 1.10.0):
 
 - PyPI: https://pypi.org/project/rainbow-api/
 - Documentation: https://rainbow-api.readthedocs.io/en/latest/
@@ -72,13 +72,10 @@ from ..models import Chromatogram, RunMetadata, Spectrum
 # Channel classification
 # ---------------------------------------------------------------------------
 
-#: Detectors this auxiliary reader maps onto the shared model. MS is excluded:
-#: mass spectra are the main MS reader's responsibility.
-_KNOWN_AUX_DETECTORS = {"UV", "FLD", "FID", "CAD", "ELSD", "RID"}
-
 #: Contract kinds: TIC, BPC, UV, FLD, FID, XIC, other.
 #: CAD / ELSD / RID have no dedicated contract kind, so they land in ``other``
-#: while the vendor detector label is preserved in ``metadata``.
+#: while the vendor detector label is preserved in ``metadata``. MS channels
+#: are excluded: mass spectra are the main MS reader's responsibility.
 _DETECTOR_TO_KIND = {
     "UV": "UV",
     "FLD": "FLD",
