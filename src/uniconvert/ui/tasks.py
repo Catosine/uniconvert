@@ -33,6 +33,7 @@ import copy
 import logging
 import logging.handlers
 import os
+import re
 import sys
 import threading
 import time
@@ -81,6 +82,23 @@ TERMINAL_STATUSES = frozenset(
 # States from which a retry is allowed.
 RETRYABLE_STATUSES = frozenset({TaskStatus.FAILED, TaskStatus.CANCELLED})
 
+
+class BatchStatus(str, Enum):
+    """Aggregate lifecycle for a multi-format batch of subtasks.
+
+    ``partial`` means at least one subtask succeeded while at least one other
+    failed or cancelled; it must never be reported as ``succeeded``.
+    """
+
+    EMPTY = "empty"
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    PARTIAL = "partial"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    SKIPPED = "skipped"
+
 # Error DTO vocabulary (audit §12.2): unsupported / format / dependency / exists /
 # missing / timeout / cancelled / unexpected.
 ERROR_KINDS: tuple[str, ...] = (
@@ -105,6 +123,28 @@ _FORMAT_SUFFIX: dict[str, str] = {
     "csv": ".csv",
     "abf": ".abf",
 }
+
+# Canonical display-case directory names used under ``by_format`` layout.
+# File suffixes stay lowercase; only the format subdirectory uses this case.
+_FORMAT_DIR: dict[str, str] = {
+    "mzml": "mzML",
+    "ms1": "MS1",
+    "ms2": "MS2",
+    "mgf": "MGF",
+    "msp": "MSP",
+    "csv": "CSV",
+    "abf": "ABF",
+}
+
+
+def _core_format_ids() -> frozenset[str]:
+    """Canonical output format ids from the core registry, if importable."""
+    try:
+        from ..convert import available_formats
+
+        return frozenset(available_formats())
+    except Exception:  # pragma: no cover - core unavailable; fall back to table
+        return frozenset(_FORMAT_SUFFIX)
 
 _PHASE_TO_STATUS: dict[str, TaskStatus] = {
     "opening": TaskStatus.READING,
@@ -211,6 +251,9 @@ class ConversionTask:
     heartbeat_at: float | None = None
     reader_options: dict[str, Any] | None = None
     writer_options: dict[str, Any] | None = None
+    batch_id: str | None = None
+    sample_key: str = ""
+    conflict: bool = False
 
     def __post_init__(self) -> None:
         # Nested dicts/lists are deep-copied so an immutable snapshot never
@@ -233,6 +276,57 @@ class _Record:
     # match the current generation, so a stale future cannot interleave with a
     # fresh attempt on the same id.
     generation: int = 0
+    batch_id: str | None = None
+    sample_key: str = ""
+    conflict: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class BatchSummary:
+    """Immutable snapshot of a multi-format batch.
+
+    ``status`` is derived from the member subtasks; a mixed result is
+    ``partial`` and is never reported as ``succeeded``.
+    """
+
+    id: str
+    batch_id: str
+    output_dir: Path
+    layout: str
+    overwrite: bool
+    formats: tuple[str, ...]
+    task_ids: tuple[str, ...]
+    input_count: int
+    subtask_count: int
+    counts: dict[str, int]
+    progress_current: int
+    progress_total: int | None
+    status: BatchStatus
+    succeeded: int
+    failed: int
+    cancelled: int
+    skipped: int
+    result_paths: tuple[Path, ...]
+    created_at: float
+    started_at: float | None = None
+    finished_at: float | None = None
+    reader_options: dict[str, Any] | None = None
+    writer_options: dict[str, Any] | None = None
+
+
+@dataclass(slots=True)
+class _BatchRecord:
+    """Mutable internal bookkeeping for one batch."""
+
+    batch_id: str
+    output_dir: Path
+    layout: str
+    overwrite: bool
+    formats: tuple[str, ...]
+    task_ids: list[str]
+    created_at: float
+    reader_options: dict[str, Any] | None = None
+    writer_options: dict[str, Any] | None = None
 
 
 # --- State directory / logging ---------------------------------------------
@@ -308,6 +402,7 @@ class TaskManager:
 
         self._lock = threading.RLock()
         self._records: dict[str, _Record] = {}
+        self._batches: dict[str, _BatchRecord] = {}
         self._executor: ThreadPoolExecutor | None = None
         self._monitor: threading.Thread | None = None
         self._stop = threading.Event()
@@ -384,6 +479,168 @@ class TaskManager:
         for snapshot in snapshots:
             self._emit_snapshot(snapshot)
         return snapshots
+
+    def add_batch(
+        self,
+        inputs: list[str | os.PathLike[str]],
+        output_dir: str | os.PathLike[str],
+        output_formats: list[str],
+        *,
+        layout: str = "by_format",
+        overwrite: bool = False,
+        writer_options: dict[str, Any] | None = None,
+        writer_options_by_format: dict[str, dict[str, Any]] | None = None,
+        reader_options: dict[str, Any] | None = None,
+    ) -> BatchSummary:
+        """Expand ``inputs × output_formats`` into independent subtasks.
+
+        Layout: ``by_format`` writes ``<output_dir>/<format>/<stem><suffix>``;
+        ``flat`` writes directly under ``output_dir`` (legacy single-format
+        behavior). Identical inputs (casefold resolved path) are deduplicated;
+        distinct inputs sharing a stem are disambiguated per format in
+        selection order as ``<stem>__2``, ``<stem>__3``.
+
+        A destination (or its ABF sidecar) that already exists with
+        ``overwrite=False`` becomes a conflict subtask: ``conflict=True``,
+        ``status=skipped``, ``error_kind="exists"``, and is never submitted to
+        the worker. With ``overwrite=True`` the flag is passed down to the core
+        writer options. Unsupported format ids, an empty format list or an
+        empty input list raise :class:`ValueError`.
+        """
+        input_paths = [Path(item) for item in inputs]
+        if not input_paths:
+            raise ValueError("inputs 不能为空：至少选择一个输入样本。")
+        if not output_formats:
+            raise ValueError("output_formats 不能为空：至少选择一个输出格式。")
+        if layout not in ("by_format", "flat"):
+            raise ValueError(f"layout 必须是 'by_format' 或 'flat'，收到：{layout!r}")
+
+        core_ids = _core_format_ids()
+        formats: list[str] = []
+        for raw_fmt in output_formats:
+            fid = str(raw_fmt).strip().lower()
+            if fid not in _FORMAT_SUFFIX or fid not in core_ids:
+                raise ValueError(f"不支持的输出格式：{raw_fmt!r}")
+            if fid not in formats:
+                formats.append(fid)
+
+        deduped: list[Path] = []
+        seen: dict[str, Path] = {}
+        for path in input_paths:
+            key = str(path.expanduser().resolve()).casefold()
+            if key not in seen:
+                seen[key] = path
+                deduped.append(path)
+
+        out_dir = Path(output_dir)
+        base_writer = dict(writer_options) if writer_options else {}
+        per_format = dict(writer_options_by_format) if writer_options_by_format else {}
+        reader = copy.deepcopy(reader_options) if reader_options else None
+        now = time.time()
+        batch_id = uuid.uuid4().hex[:12]
+        task_ids: list[str] = []
+        snapshots: list[ConversionTask] = []
+
+        with self._lock:
+            for fmt in formats:
+                suffix = _FORMAT_SUFFIX[fmt]
+                dir_name = _FORMAT_DIR[fmt] if layout == "by_format" else None
+                fmt_dir = out_dir / dir_name if dir_name else out_dir
+                # Casefolded final destination paths already claimed in this
+                # batch/format. Aliasing loops over this set so two same-stem
+                # inputs (and an input whose stem already carries an ``__n``
+                # suffix) never resolve to the same final path.
+                claimed: set[str] = set()
+                for input_path in deduped:
+                    sample_key = str(input_path.expanduser().resolve()).casefold()
+                    desired_stem = input_path.stem
+                    base_stem = re.sub(r"__\d+$", "", desired_stem)
+                    candidate = desired_stem
+                    alias = 2
+                    dest = fmt_dir / f"{candidate}{suffix}"
+                    while str(dest).casefold() in claimed:
+                        candidate = f"{base_stem}__{alias}"
+                        alias += 1
+                        dest = fmt_dir / f"{candidate}{suffix}"
+                    claimed.add(str(dest).casefold())
+                    sidecar = Path(str(dest) + ".json") if fmt == "abf" else None
+                    target_exists = dest.exists() or (
+                        sidecar is not None and sidecar.exists()
+                    )
+                    conflict = target_exists and not bool(overwrite)
+
+                    wopts = dict(base_writer)
+                    fmt_opts = per_format.get(fmt)
+                    if isinstance(fmt_opts, dict):
+                        wopts.update(fmt_opts)
+                    if overwrite:
+                        wopts["overwrite"] = True
+                    else:
+                        wopts.pop("overwrite", None)
+
+                    task_id = uuid.uuid4().hex[:12]
+                    if conflict:
+                        status = TaskStatus.SKIPPED
+                        error_kind = "exists"
+                        error = f"输出已存在且未开启覆盖：{dest}"
+                        phase = "冲突：跳过（输出已存在）"
+                    else:
+                        status = TaskStatus.QUEUED
+                        error_kind = None
+                        error = None
+                        phase = ""
+                        try:
+                            dest.parent.mkdir(parents=True, exist_ok=True)
+                        except OSError as exc:
+                            status = TaskStatus.FAILED
+                            error_kind, error = classify_error(exc)
+                            phase = "目录创建失败"
+
+                    snapshot = ConversionTask(
+                        id=task_id,
+                        input_path=input_path,
+                        output_path=dest,
+                        output_format=fmt,
+                        status=status,
+                        phase_detail=phase,
+                        error=error,
+                        error_kind=error_kind,
+                        conflict=conflict,
+                        batch_id=batch_id,
+                        sample_key=sample_key,
+                        created_at=now,
+                        reader_options=copy.deepcopy(reader),
+                        writer_options=copy.deepcopy(wopts),
+                    )
+                    record = _Record(
+                        snapshot=snapshot,
+                        cancel_event=threading.Event(),
+                        last_activity_at=now,
+                        batch_id=batch_id,
+                        sample_key=sample_key,
+                        conflict=conflict,
+                    )
+                    self._records[task_id] = record
+                    task_ids.append(task_id)
+                    if status == TaskStatus.QUEUED and self._started:
+                        self._submit_locked(record)
+                    snapshots.append(record.snapshot)
+
+            self._batches[batch_id] = _BatchRecord(
+                batch_id=batch_id,
+                output_dir=out_dir,
+                layout=layout,
+                overwrite=bool(overwrite),
+                formats=tuple(formats),
+                task_ids=task_ids,
+                created_at=now,
+                reader_options=copy.deepcopy(reader),
+                writer_options=copy.deepcopy(base_writer),
+            )
+
+        for snapshot in snapshots:
+            self._emit_snapshot(snapshot)
+        return self._build_batch_summary(batch_id)
 
     def start(self) -> None:
         """Start the worker pool and monitor, then dispatch all queued tasks."""
@@ -490,11 +747,13 @@ class TaskManager:
                 error_kind=None,
                 result_path=None,
                 stalled=False,
+                conflict=False,
                 started_at=None,
                 finished_at=None,
                 heartbeat_at=now,
             )
             record.last_activity_at = now
+            record.conflict = False
             if self._started:
                 self._submit_locked(record)
             self._logger.info("task %s requeued (attempt %d)", task_id, record.retry_count)
@@ -540,7 +799,11 @@ class TaskManager:
             return record.snapshot if record is not None else None
 
     def overall_progress(self) -> dict[str, int]:
-        """Aggregate counts and done/total for the current queue."""
+        """Aggregate counts and done/total for the current queue.
+
+        The legacy per-task keys are unchanged; batch-level aggregates are
+        appended as ``batches``, ``batches_running`` and ``batches_partial``.
+        """
         with self._lock:
             counts = {status.value: 0 for status in TaskStatus}
             for record in self._records.values():
@@ -548,16 +811,190 @@ class TaskManager:
             total = len(self._records)
             done = sum(counts[s.value] for s in TERMINAL_STATUSES)
             running = sum(counts[s.value] for s in RUNNING_STATUSES)
-            return {
-                "total": total,
-                "done": done,
-                "running": running,
-                "queued": counts[TaskStatus.QUEUED.value],
-                "succeeded": counts[TaskStatus.SUCCEEDED.value],
-                "failed": counts[TaskStatus.FAILED.value],
-                "cancelled": counts[TaskStatus.CANCELLED.value],
-                "skipped": counts[TaskStatus.SKIPPED.value],
-            }
+            batch_ids = list(self._batches.keys())
+
+        batches_running = 0
+        batches_partial = 0
+        for bid in batch_ids:
+            summary = self._build_batch_summary(bid)
+            if summary is None:
+                continue
+            if summary.status in (BatchStatus.RUNNING, BatchStatus.QUEUED):
+                batches_running += 1
+            if summary.status is BatchStatus.PARTIAL:
+                batches_partial += 1
+        return {
+            "total": total,
+            "done": done,
+            "running": running,
+            "queued": counts[TaskStatus.QUEUED.value],
+            "succeeded": counts[TaskStatus.SUCCEEDED.value],
+            "failed": counts[TaskStatus.FAILED.value],
+            "cancelled": counts[TaskStatus.CANCELLED.value],
+            "skipped": counts[TaskStatus.SKIPPED.value],
+            "batches": len(batch_ids),
+            "batches_running": batches_running,
+            "batches_partial": batches_partial,
+        }
+
+    # -- batch API -----------------------------------------------------------
+
+    def batches(self) -> list[BatchSummary]:
+        """Return immutable summaries of every batch, insertion order preserved."""
+        with self._lock:
+            batch_ids = list(self._batches.keys())
+        return [
+            summary
+            for bid in batch_ids
+            if (summary := self._build_batch_summary(bid)) is not None
+        ]
+
+    def get_batch(self, batch_id: str) -> BatchSummary | None:
+        """Return the summary for ``batch_id``, or ``None`` if unknown."""
+        return self._build_batch_summary(batch_id)
+
+    def cancel_batch(self, batch_id: str) -> bool:
+        """Request cancellation of every subtask in the batch.
+
+        Returns ``False`` if the batch is unknown.
+        """
+        with self._lock:
+            record = self._batches.get(batch_id)
+            if record is None:
+                return False
+            task_ids = list(record.task_ids)
+        for task_id in task_ids:
+            self.cancel(task_id)
+        return True
+
+    def retry_failed(self, batch_id: str) -> int:
+        """Re-queue every retryable (failed/cancelled) subtask in the batch.
+
+        Returns the number of subtasks re-queued.
+        """
+        with self._lock:
+            record = self._batches.get(batch_id)
+            if record is None:
+                return 0
+            task_ids = list(record.task_ids)
+        requeued = 0
+        for task_id in task_ids:
+            if self.retry(task_id):
+                requeued += 1
+        return requeued
+
+    def remove_batch(self, batch_id: str) -> bool:
+        """Remove all settled subtasks in the batch; refuse while any runs.
+
+        Returns ``False`` if the batch is unknown or a subtask is still
+        running (cancel the batch first). On success the batch record and its
+        subtask entries are dropped.
+        """
+        with self._lock:
+            record = self._batches.get(batch_id)
+            if record is None:
+                return False
+            task_ids = list(record.task_ids)
+            running = [
+                tid
+                for tid in task_ids
+                if tid in self._records
+                and self._records[tid].snapshot.status in RUNNING_STATUSES
+            ]
+            if running:
+                return False
+            for tid in task_ids:
+                self._records.pop(tid, None)
+            del self._batches[batch_id]
+            return True
+
+    @staticmethod
+    def _derive_batch_status(
+        subs: list[ConversionTask],
+        succeeded: int,
+        failed: int,
+        cancelled: int,
+        skipped: int,
+        running: int,
+        queued: int,
+    ) -> BatchStatus:
+        if not subs:
+            return BatchStatus.EMPTY
+        if running > 0:
+            return BatchStatus.RUNNING
+        if queued > 0:
+            return BatchStatus.QUEUED
+        if succeeded == len(subs):
+            return BatchStatus.SUCCEEDED
+        # Any success mixed with failure, cancellation or a skipped conflict
+        # is partial; it must never be reported as a clean skipped batch.
+        if succeeded > 0 and (failed > 0 or cancelled > 0 or skipped > 0):
+            return BatchStatus.PARTIAL
+        if failed > 0:
+            return BatchStatus.FAILED
+        if cancelled > 0:
+            return BatchStatus.CANCELLED
+        return BatchStatus.SKIPPED
+
+    def _build_batch_summary(self, batch_id: str) -> BatchSummary | None:
+        with self._lock:
+            record = self._batches.get(batch_id)
+            if record is None:
+                return None
+            subs = [
+                self._records[tid].snapshot
+                for tid in record.task_ids
+                if tid in self._records
+            ]
+            counts = {status.value: 0 for status in TaskStatus}
+            for task in subs:
+                counts[task.status.value] += 1
+
+            succeeded = counts[TaskStatus.SUCCEEDED.value]
+            failed = counts[TaskStatus.FAILED.value]
+            cancelled = counts[TaskStatus.CANCELLED.value]
+            skipped = counts[TaskStatus.SKIPPED.value]
+            running = sum(counts[st.value] for st in RUNNING_STATUSES)
+            queued = counts[TaskStatus.QUEUED.value]
+            status = self._derive_batch_status(
+                subs, succeeded, failed, cancelled, skipped, running, queued
+            )
+
+            started = [s.started_at for s in subs if s.started_at is not None]
+            finished = [s.finished_at for s in subs if s.finished_at is not None]
+            result_paths = tuple(
+                s.result_path
+                for s in subs
+                if s.status is TaskStatus.SUCCEEDED and s.result_path is not None
+            )
+            terminal = succeeded + failed + cancelled + skipped
+            sample_keys = {s.sample_key for s in subs if s.sample_key}
+
+            return BatchSummary(
+                id=batch_id,
+                batch_id=batch_id,
+                output_dir=record.output_dir,
+                layout=record.layout,
+                overwrite=record.overwrite,
+                formats=record.formats,
+                task_ids=tuple(record.task_ids),
+                input_count=len(sample_keys),
+                subtask_count=len(subs),
+                counts=copy.deepcopy(counts),
+                progress_current=terminal,
+                progress_total=len(subs) if subs else None,
+                status=status,
+                succeeded=succeeded,
+                failed=failed,
+                cancelled=cancelled,
+                skipped=skipped,
+                result_paths=result_paths,
+                created_at=record.created_at,
+                started_at=min(started) if started else None,
+                finished_at=max(finished) if subs and len(finished) == len(subs) else None,
+                reader_options=copy.deepcopy(record.reader_options),
+                writer_options=copy.deepcopy(record.writer_options),
+            )
 
     def log_path(self) -> Path:
         """Path to the persistent rotating log file."""

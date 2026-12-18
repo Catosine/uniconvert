@@ -92,11 +92,29 @@ _TASK_FIELDS = (
     "result_path",
     "reader_options",
     "writer_options",
+    "batch_id",
+    "sample_key",
+    "format_role",
+    "conflict",
     "created_at",
     "started_at",
     "finished_at",
     "heartbeat_at",
     "stalled",
+)
+
+# BatchSummary fields mirrored from the manager's optional ``batches()``
+# contract. Anything outside this whitelist is dropped from the package.
+_BATCH_FIELDS = (
+    "id",
+    "status",
+    "formats",
+    "counts",
+    "result_paths",
+    "task_ids",
+    "output_dir",
+    "layout",
+    "sample_key",
 )
 
 # --- Redaction patterns ------------------------------------------------------
@@ -241,12 +259,14 @@ class FeedbackSnapshot:
     created_at: str
     metadata: dict[str, Any]
     tasks: list[dict[str, Any]]
+    batches: list[dict[str, Any]]
     ui_state: dict[str, Any]
     log_text: str | None
     screenshot: bytes | None
     options: FeedbackOptions
     name_map: dict[str, str] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    batches_available: bool = False
 
 
 # --- Environment and task collection -----------------------------------------
@@ -318,6 +338,10 @@ def _json_safe(value: Any) -> Any:
         return {str(key): _json_safe(item) for key, item in value.items()}
     if isinstance(value, list):
         return [_json_safe(item) for item in value]
+    # Immutable sequences/sets (e.g. BatchSummary tuples) normalize to lists
+    # so they are serialized as sequences, never stringified.
+    if isinstance(value, (tuple, set, frozenset)):
+        return [_json_safe(item) for item in value]
     if isinstance(value, (str, int, float, bool)) or value is None:
         return value
     return str(value)
@@ -331,6 +355,16 @@ def _task_to_dict(task: Any) -> dict[str, Any]:
     else:
         raw = {name: getattr(task, name, None) for name in _TASK_FIELDS}
     return {name: _json_safe(raw.get(name)) for name in _TASK_FIELDS if name in raw}
+
+
+def _batch_to_dict(batch: Any) -> dict[str, Any]:
+    if dataclasses.is_dataclass(batch) and not isinstance(batch, type):
+        raw = dataclasses.asdict(batch)
+    elif isinstance(batch, dict):
+        raw = dict(batch)
+    else:
+        raw = {name: getattr(batch, name, None) for name in _BATCH_FIELDS}
+    return {name: _json_safe(raw.get(name)) for name in _BATCH_FIELDS if name in raw}
 
 
 def _snapshot_tasks(
@@ -353,6 +387,28 @@ def _snapshot_tasks(
     return [_task_to_dict(task) for task in raw_tasks]
 
 
+def _snapshot_batches(
+    task_manager: Any, warnings: list[str]
+) -> tuple[list[dict[str, Any]], bool]:
+    """Return (batch summaries, interface-present).
+
+    When the manager exposes no ``batches()`` method this degrades to the
+    pre-batch layout: no ``batches.json`` member is added. A present method
+    that raises still records an empty list and a warning.
+    """
+    if task_manager is None:
+        return [], False
+    batches_fn = getattr(task_manager, "batches", None)
+    if not callable(batches_fn):
+        return [], False
+    try:
+        raw_batches = list(batches_fn())
+    except Exception as exc:
+        warnings.append(f"批次状态读取失败：{type(exc).__name__}: {exc}")
+        return [], True
+    return [_batch_to_dict(batch) for batch in raw_batches], True
+
+
 def _task_summary(tasks: list[dict[str, Any]]) -> dict[str, int]:
     summary: dict[str, int] = {}
     for task in tasks:
@@ -360,6 +416,31 @@ def _task_summary(tasks: list[dict[str, Any]]) -> dict[str, int]:
         summary[status] = summary.get(status, 0) + 1
     summary["total"] = len(tasks)
     return summary
+
+
+def _batch_summary(batches: list[dict[str, Any]]) -> dict[str, int]:
+    summary: dict[str, int] = {}
+    for batch in batches:
+        status = str(batch.get("status") or "unknown")
+        summary[status] = summary.get(status, 0) + 1
+    summary["total"] = len(batches)
+    return summary
+
+
+def _selected_formats(
+    tasks: list[dict[str, Any]], batches: list[dict[str, Any]]
+) -> list[str]:
+    """Reconstruct the multi-select format set across tasks and batches."""
+    formats: set[str] = set()
+    for task in tasks:
+        fmt = task.get("output_format")
+        if isinstance(fmt, str) and fmt:
+            formats.add(fmt)
+    for batch in batches:
+        for fmt in batch.get("formats") or []:
+            if isinstance(fmt, str) and fmt:
+                formats.add(fmt)
+    return sorted(formats)
 
 
 def _read_log(task_manager: Any, limit: int) -> tuple[str | None, str | None]:
@@ -385,27 +466,36 @@ def _read_log(task_manager: Any, limit: int) -> tuple[str | None, str | None]:
 # --- Redaction ---------------------------------------------------------------
 
 
-def _collect_name_aliases(tasks: list[dict[str, Any]]) -> dict[str, str]:
+def _collect_name_aliases(
+    tasks: list[dict[str, Any]], batches: list[dict[str, Any]]
+) -> dict[str, str]:
     """Alias every non-generic path component, not just the file basename.
 
     Vendor acquisition folders (``copper.D``) and intermediate sample
     directories are mapped to anonymous ids alongside file names, so the same
     alias is applied consistently in descriptions, reproduction notes and logs.
+    Batch ``output_dir`` and ``result_paths`` are covered the same way.
     """
     aliases: dict[str, str] = {}
     counter = 1
+    path_values: list[Any] = []
     for task in tasks:
         for key in ("input_path", "output_path", "result_path"):
-            value = task.get(key)
-            if not isinstance(value, str) or not value:
+            path_values.append(task.get(key))
+    for batch in batches:
+        path_values.append(batch.get("output_dir"))
+        path_values.extend(batch.get("result_paths") or [])
+
+    for value in path_values:
+        if not isinstance(value, str) or not value:
+            continue
+        parts = [part for part in re.split(r"[\\/]+", value) if part]
+        for part in parts:
+            if part.lower() in _GENERIC_SEGMENTS:
                 continue
-            parts = [part for part in re.split(r"[\\/]+", value) if part]
-            for part in parts:
-                if part.lower() in _GENERIC_SEGMENTS:
-                    continue
-                if part not in aliases:
-                    aliases[part] = f"sample_{counter:03d}"
-                    counter += 1
+            if part not in aliases:
+                aliases[part] = f"sample_{counter:03d}"
+                counter += 1
     return aliases
 
 
@@ -594,8 +684,10 @@ def _assemble(
     warnings: list[str] = []
 
     raw_tasks = _snapshot_tasks(task_manager, warnings)
-    name_map = _collect_name_aliases(raw_tasks)
+    raw_batches, batches_available = _snapshot_batches(task_manager, warnings)
+    name_map = _collect_name_aliases(raw_tasks, raw_batches)
     tasks = _redact_structure(raw_tasks, name_map, options)
+    batches = _redact_structure(raw_batches, name_map, options)
 
     log_text: str | None = None
     if options.include_log:
@@ -619,6 +711,8 @@ def _assemble(
             "redact_names": options.redact_names,
         },
         "task_summary": _task_summary(raw_tasks),
+        "batch_summary": _batch_summary(raw_batches),
+        "formats": _selected_formats(raw_tasks, raw_batches),
         "warnings": warnings,
     }
     metadata = _redact_structure(metadata, name_map, options)
@@ -632,12 +726,14 @@ def _assemble(
         created_at=metadata["generated_at"],
         metadata=metadata,
         tasks=tasks,
+        batches=batches,
         ui_state=clean_ui_state,
         log_text=log_text,
         screenshot=screenshot,
         options=options,
         name_map=name_map,
         warnings=warnings,
+        batches_available=batches_available,
     )
 
 
@@ -668,6 +764,15 @@ def snapshot_manifest(snapshot: FeedbackSnapshot) -> list[ManifestEntry]:
     entries.append(
         ManifestEntry("tasks.json", len(_json_bytes(snapshot.tasks)), True, "included")
     )
+    if snapshot.batches_available:
+        entries.append(
+            ManifestEntry(
+                "batches.json",
+                len(_json_bytes(snapshot.batches)),
+                True,
+                "included",
+            )
+        )
     entries.append(
         ManifestEntry(
             "ui_state.json", len(_json_bytes(snapshot.ui_state)), True, "included"
@@ -737,6 +842,8 @@ def _archive_bytes(snapshot: FeedbackSnapshot) -> bytes:
         "tasks.json": _json_bytes(snapshot.tasks),
         "ui_state.json": _json_bytes(snapshot.ui_state),
     }
+    if snapshot.batches_available:
+        payload["batches.json"] = _json_bytes(snapshot.batches)
     log_bytes = _log_bytes(snapshot)
     if log_bytes is not None:
         payload["recent.log"] = log_bytes

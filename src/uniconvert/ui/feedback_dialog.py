@@ -14,6 +14,10 @@ window's optional ``grab_feedback_pixmap(redact_paths, redact_names)`` hook is
 used when available so the pixmap itself is painted redacted; otherwise a plain
 widget grab is taken. Any grab failure degrades to a text-only package and
 does not block the dialog.
+
+The optional ``feedback_ui_state()`` window hook contributes pending inputs,
+selected formats, output root and selected batch/task identifiers; the merged
+state is still sanitized by the backend before packaging.
 """
 from __future__ import annotations
 
@@ -228,6 +232,18 @@ class FeedbackDialog(QDialog):
             title = parent.windowTitle()
             if title:
                 state["window_title"] = title
+            # Optional window hook: pending input count/paths, selected
+            # formats, output root, selected batch/task, etc. Its values are
+            # still passed through the backend redaction. A missing or failing
+            # hook keeps the plain window-title state.
+            state_hook = getattr(parent, "feedback_ui_state", None)
+            if callable(state_hook):
+                try:
+                    hook_state = state_hook()
+                except Exception:
+                    hook_state = None
+                if isinstance(hook_state, dict):
+                    state.update(hook_state)
         return state
 
     def _grab_screenshot(self) -> bytes | None:
