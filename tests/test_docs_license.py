@@ -249,7 +249,7 @@ def test_macos_claims_are_qualified_as_ci_or_static_not_local_run() -> None:
         r"static|CI|matrix|GitHub Actions|out of scope|not (?:executed|verified|run)|POSIX",
         re.I,
     )
-    for path in (CI_DOC, LINUX_DOC):
+    for path in (CI_DOC, TROUBLESHOOTING):
         text = _read(path)
         if re.search(r"macos|darwin|mac OS", text, re.I):
             assert qualifier.search(text), f"{path.name}: macOS claim lacks qualification"

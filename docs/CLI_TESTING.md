@@ -9,6 +9,9 @@ uniconvert convert path/to/sample.D sample.mzml --progress
 uniconvert convert path/to/sample.D sample.mgf
 ```
 
+Registered writer identifiers are `mzml`, `ms1`, `ms2`, `mgf`, `msp`, `csv`,
+and `abf`. Format-specific limits are documented in `docs/FORMAT_SUPPORT.md`.
+
 The module entry point is equivalent:
 
 ```bash
