@@ -117,13 +117,14 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 
 ## 当前状态
 
-最近完整复验的产品/测试代码 HEAD：`f0b8502dc71e904bf5955cd433222ffafea6ad1a`。从该纯提交建立 detached worktree，注入本地 opt-in fixtures 与 PRIDE Q-TOF 样本后：
+最近完整复验的产品/测试代码 HEAD：`39ca4f19d419b7aa625e0c6900d7c14fc19ced13`。从该纯提交建立 detached worktree，注入本地 opt-in fixtures 与 PRIDE Q-TOF 样本后：
 
-- **完整套件：1494 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，104.13 秒**；5 个 skip 为 1 个非默认大型性能组合和 4 个 green 非默认大样本用例，不计为通过。耗时不是性能基准。
-- 真实 PRIDE Q-TOF 集成测试包含在上述全套中；同提交的六格式独立验收再次通过，mzML 4,616 谱、58,753 峰逐值一致，500 个 CE 来源单位 V、0 个 unknown、0 个标准 eV。
-- 原始 MSScan 补充恢复 500 个 precursor charge 和 500 个 DDScanID parent link；PRIDE charge 500/500 匹配，全部 parent link 指向更早的 MS1，mzML 写出 500 个 charge state 与 500 个 precursor spectrumRef。该结果只适用于通过完整 schema、220-byte 几何和后端对齐校验的当前布局。
-- 同提交 wheel 与 sdist 均在全新 Linux 虚拟环境完成隔离安装、真实 Q-TOF 解码、charge/parent 和 mzML 独立回读；两种包生成的 mzML SHA-256 相同。Notebook fresh-kernel 压力复验 **5/5 通过、0 失败**，单轮约 8.699–8.995 秒，均不是性能基准。
-- 本轮原始日志、JUnit、结构化 JSON 与复跑脚本随 CEO 小时报交付；早期 1483/942/928 等计数仅是历史快照，不代表当前 HEAD。
+- **完整套件：1498 passed / 0 failed / 0 errors / 5 skipped / 0 xfailed / 0 xpassed，421.44 秒**；JUnit 为 1503 tests（含 5 skip）、累计 421.353 秒，与 pytest 墙钟分开记录。5 个 skip 为 1 个非默认大型性能组合和 4 个 green 非默认大样本用例，不计为通过。耗时不是性能基准。
+- 真实 PRIDE Q-TOF 集成测试包含在上述全套中；同提交 wheel 隔离环境另完成双后端、PRIDE 和 rainbow→mzML 独立验收：4,616 谱、58,753 峰逐值一致，500 个 CE 来源单位 V、0 个 unknown、0 个标准 eV。
+- 原始 MSScan 补充恢复 500 个 precursor charge 和 500 个 DDScanID parent link；当前精确 220-byte 布局的 rainbow 规范化路径与 OpenARaw 的 m/z 最大绝对差为 `2.2737367544323206e-13`、强度/RT 差为 0，500 个 charge、parent link 和 isolation target 全部匹配。该结果只适用于通过完整 schema、几何、原始记录和后端对齐校验的当前布局。
+- 同提交 wheel（100,357 字节，SHA-256 `af9790f5019bf04c9fadcde9839f3b76a3f4e4856f245131858b365f76856fdd`）与 sdist（803,502 字节，SHA-256 `89cb8b936a8bbc27b766f0075024105033d74131c0ef8ec66b87086e673eca8c`）均在全新 Linux 虚拟环境完成隔离安装、真实双后端解码、charge/parent 和 mzML 独立回读；两种包默认路径生成的 mzML SHA-256 相同。
+- 最终全套中的 Notebook 用例均通过；独立五轮压力诊断曾出现 **3 passed / 2 failed**，失败均为 pyteomics 回读 cell 的 180 秒超时。随后未修改 Notebook 的基线复验 **5/5 通过**，单轮 10.061–11.350 秒；间歇性内核问题根因尚未定位，不能称可靠性已完全闭合，也不把这些耗时当作性能基准。
+- 本轮原始日志、JUnit、结构化 JSON 与复跑脚本随 CEO 小时报交付；早期 1494/1483/942/928 等计数仅是历史快照，不代表当前 HEAD。
 
 详细证据见 `docs/CEO_ACCEPTANCE.md`。
 

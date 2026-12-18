@@ -4,13 +4,13 @@
 
 ## 1. 验收身份与最终工程计数
 
-- 当前产品/测试代码 HEAD：`f0b8502dc71e904bf5955cd433222ffafea6ad1a`；后续文档状态同步提交只更新说明，不回填或伪造其他 HEAD 的测试证据。
+- 当前产品/测试代码 HEAD：`39ca4f19d419b7aa625e0c6900d7c14fc19ced13`；后续文档状态同步提交只更新说明，不回填或伪造其他 HEAD 的测试证据。
 - 平台：Linux x86_64，Python 3.12.11。
 - 复验方式：从上述纯提交建立 detached worktree，以真实目录而非目录符号链接注入本地 opt-in fixtures；PRIDE 原始 `.d` 与独立 MGF 通过 `AGILENT_RAW_SAMPLE_ROOT` 提供。
 - 默认全套命令：`PYTHONPATH=src AGILENT_RAW_SAMPLE_ROOT=<local-sample-root> python -m pytest tests/ -q`。
-- **完整套件：1494 passed / 0 failed / 5 skipped / 0 xfailed / 0 xpassed，104.13 秒**。原始 log、JUnit XML、真实六格式 log/JSON 与复跑脚本随本轮 CEO 小时报交付；该 wall-clock 不是性能基准。
+- **完整套件：1498 passed / 0 failed / 0 errors / 5 skipped / 0 xfailed / 0 xpassed，421.44 秒**。JUnit 为 1503 tests（含 5 skip）、累计 421.353 秒，与 pytest 墙钟分开记录。原始 log、JUnit XML、真实双后端/分发 log/JSON 与复跑脚本随本轮 CEO 小时报交付；该 wall-clock 不是性能基准。
 - 5 个 skip 均为显式非默认覆盖：1 个大型性能组合、4 个 green 大样本用例。它们不在默认套件中计为通过；green 的历史扩展结果为 15 passed，但不与本轮默认全套相加。
-- PRIDE Q-TOF 真实集成测试包含在上述 1494 个通过项中；同提交独立脚本再次完成六格式导出、PRIDE 峰表/charge 对拍、原始 parent-link 校验和独立回读。
+- PRIDE Q-TOF 真实集成测试包含在上述 1498 个通过项中；同提交 wheel 隔离环境另完成双后端、PRIDE 峰表/charge 对拍、原始 parent-link 校验、rainbow→mzML 独立回读和原始 MSScan/XSD 哈希保护。
 - B34 的公开历史清理验证基点仍为 `ffad3458a9fdef59ceafd8f4f5ede7886cb9adeb`；928 passed / 19 skipped 是该历史清理基点的旧结果，不是当前 HEAD 计数。
 
 历史日志中的 785/1/9、811/5、873/10/3 xfail、942/928 等均为并行修复或历史清理期间的快照，不能作为当前结果。当前通过数不外推到 macOS、未执行样本、未启用扩展或未测格式变体。
@@ -70,13 +70,13 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 
 ## 3. CEO Notebook、打包与公开树
 
-- `notebooks/quickstart.ipynb` 已在强制合成模式用新鲜内核实际执行并保存文本输出：18 个 code cell，执行计数 1–18，0 error；当前提交的一次 Notebook 验收包含在上述完整套件中。
-- 当前产品提交 `f0b8502` 的纯工作树另做五轮 fresh-kernel 稳定性复验，**5/5 通过、0 失败，单轮 8.699–8.995 秒**；逐轮 JSON 与原始日志保存完整。该复验不是性能基准。
+- `notebooks/quickstart.ipynb` 已在强制合成模式用新鲜内核实际执行并保存文本输出：18 个 code cell，执行计数 1–18，0 error；当前提交的 Notebook 验收包含在上述完整套件中，最终全套为 0 failed。
+- 当前产品提交 `39ca4f1` 的独立五轮 fresh-kernel 压力诊断曾出现 **3 passed / 2 failed**，失败均为 pyteomics 回读 cell 的 180 秒超时；随后未修改 Notebook 的基线复验为 **5/5 通过、0 失败，单轮 10.061–11.350 秒**。逐轮 JSON 与原始日志均保留，间歇性内核问题根因尚未定位，不能称可靠性已完全闭合；这些耗时不是性能基准。
 - 无 fixture 的 clean clone 默认使用明确标注的合成 fallback；`AGILENT_RAW_NOTEBOOK_FETCH=1` 才调用固定 commit 下载器。真实 orange/copper/gold 路径由独立测试在本机样本上执行。
 - 公开 Notebook 不含真实谱图 PNG/base64，也不含旧严格 ABF“无损”口径；真实路径不会被合成输出冒充。
 - `scripts/fetch_rainbow_fixtures.py --fixtures amber orange copper gold` 从固定 rainbow commit 下载到 gitignored `tests/fixtures/`，逐文件校验 SHA-256；下载器已做联网、重复 skip、篡改拒绝与 force 恢复 smoke。
 - `tests/test_public_archive.py`：3 passed；当前 index 与 HEAD archive 不含 4 个权利未决 `.D`、派生 mzML/MS1/MS2/ABF 或 Notebook 内嵌真实 PNG。
-- 当前产品提交 `f0b8502` 的 wheel/sdist 均已从纯提交构建，并分别在全新 Linux 虚拟环境安装 `[masshunter,validation]` 后完成真实 Q-TOF 解码和 mzML 独立回读：4,616 谱、500 MS2、58,753 峰、500 charge、500 parent link、500 个来源 V，mzML 数组逐值一致。两种包生成的 mzML SHA-256 均为 `3122b255f56fae6ab83e29bfab1ecc91786669401b4b6afdd89f03f60460168f`，且都验证 rainbow 对错位记录明确拒绝。核心运行依赖仅 NumPy，后端和独立验证库为 extras。
+- 当前产品提交 `39ca4f1` 的 wheel/sdist 均已从纯提交构建，并分别在全新 Linux 虚拟环境安装 MassHunter 后端与独立回读依赖后完成真实双后端 Q-TOF 解码和 mzML 独立回读：4,616 谱、500 MS2、58,753 峰、500 charge、500 parent link、500 isolation target、500 个来源 V，mzML 数组逐值一致。wheel 为 100,357 字节，SHA-256 `af9790f5019bf04c9fadcde9839f3b76a3f4e4856f245131858b365f76856fdd`；sdist 为 803,502 字节，SHA-256 `89cb8b936a8bbc27b766f0075024105033d74131c0ef8ec66b87086e673eca8c`。两种包默认路径生成的 mzML SHA-256 均为 `3122b255f56fae6ab83e29bfab1ecc91786669401b4b6afdd89f03f60460168f`；wheel 另通过 PRIDE、rainbow→mzML 和原始文件哈希保护复验。核心运行依赖仅 NumPy，后端和独立验证库为 extras。
 
 ## 4. 性能与未覆盖边界
 
@@ -92,6 +92,6 @@ python3 -m pytest tests/test_real_samples.py -q -ra
 
 - 可以表述：**0.1.0 Alpha 开发快照；Linux 默认工程套件 0 failed，公开历史清理与干净克隆复验已完成，保留上述科学与平台边界。**
 - 不得宣称稳定版、生产可用、全变体科学正确或已经推送 GitHub；100× 未测量、未达成，macOS 未执行。
-- 团队治理：平台硬并发上限为 **20**，最后可核实的实名快照为 20 working；本小时最新实名名册与 `f0b8502` 的具名独立红队结论尚未完整返回，因此不宣称 22 个同时活跃或独立红队已通过。收尾采用提交波次，不虚报人数或审查结论。
+- 团队治理：平台硬并发上限为 **20**，最后可核实的实名快照为 20 working；本小时最新实名名册与 `39ca4f1` 的具名独立红队结论尚未完整返回，因此不宣称 22 个同时活跃或独立红队已通过。收尾采用提交波次，不虚报人数或审查结论。
 
 B01–B35、B37 已由普通通过测试闭合；B36 macOS 实跑仍为发布阻断，逐条修复 commit 见 `docs/BLOCKERS.md`。
