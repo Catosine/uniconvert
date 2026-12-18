@@ -731,6 +731,7 @@ def test_missing_msscan_index_file_rejected(tmp_path: Path) -> None:
         open_raw(bundle)
 
 
+@pytest.mark.real
 def test_oversized_declared_point_count_does_not_allocate(
     tmp_path: Path,
 ) -> None:

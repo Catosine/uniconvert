@@ -208,6 +208,7 @@ def test_registry_entry_points_have_no_stray_fake_keys() -> None:
 # --------------------------------------------------------------------------- #
 
 
+@pytest.mark.real
 def test_reader_releases_state_after_close() -> None:
     """A closed reader must refuse further iteration instead of reusing state."""
     reader = open_raw(ORANGE)
@@ -221,6 +222,7 @@ def test_reader_releases_state_after_close() -> None:
         list(reader.iter_spectra())
 
 
+@pytest.mark.real
 def test_two_readers_on_same_fixture_are_independent() -> None:
     """Opening the same bundle twice must not share a backend/cache.
 
@@ -241,6 +243,7 @@ def test_two_readers_on_same_fixture_are_independent() -> None:
         second.close()
 
 
+@pytest.mark.real
 def test_masshunter_bundle_reader_closes_cleanly() -> None:
     """Modern AcqData bundle reader closes without leaking a backend handle."""
     reader = open_raw(COPPER, backend="auto")

@@ -230,11 +230,13 @@ def test_load_reader_class_unknown_key_rejected() -> None:
 # --------------------------------------------------------------------------- #
 
 
+@pytest.mark.real
 @pytest.mark.parametrize("bundle", MASSHUNTER_BUNDLES, ids=lambda p: p.name)
 def test_detect_real_masshunter_bundles(bundle: Path) -> None:
     assert registry.detect_reader(bundle) == "masshunter_openaraw"
 
 
+@pytest.mark.real
 def test_detect_real_chemstation_bundle() -> None:
     assert registry.detect_reader(ORANGE) == "chemstation_ms"
 
@@ -382,6 +384,7 @@ def test_detect_unrecognised_file_extension_raises(tmp_path: Path) -> None:
         registry.detect_reader(odd)
 
 
+@pytest.mark.real
 def test_detect_accepts_trailing_slash_and_string_path() -> None:
     assert registry.detect_reader(str(ORANGE) + "/") == "chemstation_ms"
     assert registry.detect_reader(ORANGE) == "chemstation_ms"

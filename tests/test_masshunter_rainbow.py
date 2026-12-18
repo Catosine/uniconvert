@@ -469,6 +469,7 @@ def test_context_manager_and_iterable_protocol(tmp_path: Path) -> None:
     assert [s.index for s in via_method] == [0, 1]
 
 
+@pytest.mark.real
 def test_detect_layout_only() -> None:
     assert mr.detect(FIXTURE_DIR / "amber.D") is True
     assert mr.detect(FIXTURE_DIR / "orange.D") is False

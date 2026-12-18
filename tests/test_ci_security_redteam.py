@@ -350,12 +350,14 @@ def test_committed_fixtures_contain_no_hardcoded_secrets() -> None:
     assert not matches, f"possible hardcoded secrets in fixtures: {matches}"
 
 
-def test_fixture_scanner_skips_measurement_binaries() -> None:
-    """The scanner excludes vendor binaries so raw data cannot false-positive."""
-    binary_seen = {
-        path.suffix.lower()
-        for path in FIXTURES_DIR.rglob("*")
-        if path.is_file() and path.suffix.lower() in BINARY_SUFFIXES
-    }
-    assert binary_seen, "expected committed measurement binaries"
-    assert {".bin", ".ms"} <= binary_seen
+def test_fixture_scanner_skips_measurement_binaries(tmp_path: Path) -> None:
+    """Binary filtering is testable without redistributing vendor fixtures."""
+    for name in ("scan.bin", "legacy.ms", "channel.ch", "spectrum.msp", "notes.txt"):
+        (tmp_path / name).write_bytes(b"test payload")
+
+    scanned = [
+        path.name
+        for path in tmp_path.iterdir()
+        if path.is_file() and path.suffix.lower() not in BINARY_SUFFIXES
+    ]
+    assert scanned == ["notes.txt"]
