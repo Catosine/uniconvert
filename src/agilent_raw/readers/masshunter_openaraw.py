@@ -376,11 +376,13 @@ def _read_msscan_qtof_semantics(
         rows.append({
             "index": index,
             "scan_number": scan_id,
+            "retention_time": retention_time,
             "ms_level": ms_level,
             "precursor_charge": charge if ms_level >= 2 and charge > 0 else None,
             "dd_scan_id": parent,
             "parent_scan_number": None,
             "parent_index": None,
+            "peak_point_count": point_count,
             "stride": stride,
         })
 

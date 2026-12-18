@@ -128,10 +128,55 @@ def test_real_qtof_msms_matches_pride_and_exports(tmp_path: Path) -> None:
 
 
 @pytest.mark.real
-def test_real_qtof_rejects_rainbow_misaligned_scan_records() -> None:
-    """rainbow 1.10 picks 352-byte records for this 220-byte Q-TOF variant."""
+def test_real_qtof_rainbow_normalized_layout_matches_openaraw(tmp_path: Path) -> None:
+    """The absent optional XSD field is normalized without changing raw data."""
     raw_path, _ = _sample()
     pytest.importorskip("rainbow")
+    protected = [raw_path / "AcqData" / name for name in ("MSScan.xsd", "MSScan.bin")]
+    hashes_before = [hashlib.sha256(path.read_bytes()).hexdigest() for path in protected]
 
-    with pytest.raises(agilent_raw.FormatError, match="invalid MS level 0"):
-        agilent_raw.open_raw(raw_path, backend="rainbow")
+    with agilent_raw.open_raw(raw_path) as reader:
+        expected = list(reader.iter_spectra())
+    with agilent_raw.open_raw(raw_path, backend="rainbow") as reader:
+        actual = list(reader.iter_spectra())
+        assert reader.metadata.extra["msscan_xsd_normalization"] == (
+            "temporary XSD omits NumOfActualsPerScan; original acquisition is unchanged"
+        )
+
+    assert len(actual) == len(expected) == 4616
+    actual_by_id = {spectrum.scan_id: spectrum for spectrum in actual}
+    assert sum(spectrum.ms_level == 2 for spectrum in actual) == 500
+    for reference, spectrum in zip(expected, actual, strict=True):
+        assert spectrum.ms_level == reference.ms_level
+        assert spectrum.retention_time == pytest.approx(reference.retention_time, abs=1e-9)
+        np.testing.assert_allclose(spectrum.mz_array, reference.mz_array, rtol=0.0, atol=1e-12)
+        np.testing.assert_array_equal(spectrum.intensity_array, reference.intensity_array)
+        if spectrum.ms_level == 2:
+            assert spectrum.precursor_charge == reference.precursor_charge
+            assert spectrum.isolation_target_mz == pytest.approx(reference.isolation_target_mz)
+            parent = actual_by_id[spectrum.parent_scan_id]
+            assert parent.ms_level == 1 and parent.index < spectrum.index
+
+    output = tmp_path / "rainbow-normalized.mzML"
+    agilent_raw.convert(
+        raw_path,
+        output,
+        "mzml",
+        reader_options={"backend": "rainbow"},
+    )
+    with mzml.read(str(output)) as handle:
+        rows = list(handle)
+    assert len(rows) == len(actual)
+    charge_count = parent_ref_count = 0
+    for row, spectrum in zip(rows, actual, strict=True):
+        np.testing.assert_allclose(row.get("m/z array", []), spectrum.mz_array, rtol=0.0, atol=1e-12)
+        np.testing.assert_array_equal(row.get("intensity array", []), spectrum.intensity_array)
+        if spectrum.ms_level == 2:
+            precursor = row["precursorList"]["precursor"][0]
+            selected = precursor["selectedIonList"]["selectedIon"][0]
+            assert selected["charge state"] == spectrum.precursor_charge
+            assert precursor["spectrumRef"] == spectrum.parent_scan_id
+            charge_count += 1
+            parent_ref_count += 1
+    assert charge_count == parent_ref_count == 500
+    assert [hashlib.sha256(path.read_bytes()).hexdigest() for path in protected] == hashes_before

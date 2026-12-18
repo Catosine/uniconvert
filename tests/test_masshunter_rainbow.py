@@ -290,6 +290,67 @@ def test_missing_backend_ms_level_still_defaults_to_ms1(tmp_path: Path) -> None:
     assert next(iter(reader)).ms_level == 1
 
 
+def test_qtof_xsd_normalization_removes_only_the_absent_field(tmp_path: Path) -> None:
+    source = tmp_path / "MSScan.xsd"
+    source.write_text(
+        '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+          <xs:complexType name="ScanRecordType"><xs:sequence>
+            <xs:element name="ChargeState" type="xs:int" minOccurs="0" />
+            <xs:element name="NumOfActualsPerScan" type="xs:int" minOccurs="0" />
+            <xs:element name="DataDependentScanParamType" type="DataDependentScanParamType" minOccurs="0" />
+          </xs:sequence></xs:complexType>
+        </xs:schema>''',
+        encoding="utf-8",
+    )
+    destination = tmp_path / "normalized.xsd"
+    mr._write_qtof_xsd_without_absent_actuals(source, destination)
+    root = mr.ET.parse(destination).getroot()
+    names = [element.get("name") for element in root.iter() if element.get("name")]
+    assert "NumOfActualsPerScan" not in names
+    assert "ChargeState" in names and "DataDependentScanParamType" in names
+    assert source.read_bytes() != destination.read_bytes()
+
+
+def test_qtof_xsd_normalization_rejects_unvalidated_field_type(tmp_path: Path) -> None:
+    source = tmp_path / "MSScan.xsd"
+    source.write_text(
+        '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+          <xs:complexType name="ScanRecordType"><xs:sequence>
+            <xs:element name="NumOfActualsPerScan" type="xs:long" minOccurs="0" />
+          </xs:sequence></xs:complexType>
+        </xs:schema>''',
+        encoding="utf-8",
+    )
+    with pytest.raises(FormatError, match="optional xs:int"):
+        mr._write_qtof_xsd_without_absent_actuals(source, tmp_path / "normalized.xsd")
+
+
+def test_qtof_backend_alignment_rejects_retention_time_mismatch(tmp_path: Path) -> None:
+    ms_file = FakePerScanFile(
+        "MSPeak.bin", xlabels=[1.0], mz=[[100.0]], intensity=[[10.0]],
+        scans={"ms_level": [1]},
+    )
+    datadir = FakeDataDirectory([ms_file])
+    reader = _open_reader(tmp_path, FakeBackend(datadir), datadir)
+    reader._qtof_semantics = [{
+        "ms_level": 1, "retention_time": 2.0, "peak_point_count": 1,
+    }]
+    with pytest.raises(FormatError, match="ScanTime disagrees"):
+        reader._validate_qtof_backend_alignment()
+
+
+def test_qtof_mapping_rejects_peak_count_mismatch(tmp_path: Path) -> None:
+    ms_file = FakePerScanFile(
+        "MSPeak.bin", xlabels=[1.0], mz=[[100.0]], intensity=[[10.0]],
+        scans={"ms_level": [1]},
+    )
+    datadir = FakeDataDirectory([ms_file])
+    reader = _open_reader(tmp_path, FakeBackend(datadir), datadir)
+    reader._qtof_semantics = [{"peak_point_count": 2}]
+    with pytest.raises(FormatError, match="peak count disagrees"):
+        list(reader.iter_spectra())
+
+
 # --------------------------------------------------------------------------- #
 # Backend discovery, dependency and error paths
 # --------------------------------------------------------------------------- #

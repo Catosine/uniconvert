@@ -136,7 +136,7 @@ print(result.spectra_written, result.chromatograms_written, result.elapsed_secon
 | 记录性实测 | 对真实采集做过独立比对，证据留存可查 |
 | CI 待验 | 流程已在 CI 配置中定义，但本环境尚未实际跑通 |
 
-科学边界与发布阻断见 [docs/BLOCKERS.md](docs/BLOCKERS.md) 和 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。macOS 核心矩阵和真实样本 `real-fixtures` 工作流均已写入 CI；托管 runner 尚未执行，因此仍不表述为“macOS 已验证”。性能没有 100× 或普遍提速证据；冷缓存与 msconvert 对比未测。OpenARaw 在 amber 和 PRIDE Q-TOF 上已提供实测解码路径，但并非所有 MassHunter 变体都成功；rainbow 是可选适配器，在此 Q-TOF 样本上会误选 352-byte 记录而真实布局为 220-byte，当前适配器明确拒绝其非法 MS level，**尚未实现该变体的 rainbow 兼容读取**，不能替代逐样本能力边界。
+科学边界与发布阻断见 [docs/BLOCKERS.md](docs/BLOCKERS.md) 和 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。macOS 核心矩阵和真实样本 `real-fixtures` 工作流均已写入 CI；托管 runner 尚未执行，因此仍不表述为“macOS 已验证”。性能没有 100× 或普遍提速证据；冷缓存与 msconvert 对比未测。OpenARaw 在 amber 和 PRIDE Q-TOF 上已提供实测解码路径，但并非所有 MassHunter 变体都成功。上游 rainbow 1.10 在此 Q-TOF 样本上会误选 352-byte 记录而真实布局为 220-byte；当前适配器对完整字段签名与实际几何精确匹配的窄布局，在临时目录移除 XSD 中未写入二进制的 `NumOfActualsPerScan` 声明，其他文件只读链接、原始采集不变，并逐记录核对扫描数、RT、MS level 和峰数。该样本已由 rainbow 解出 4,616 谱、58,753 峰，与 OpenARaw 和 PRIDE 对拍通过；**这不外推到其他 stride/schema，也不等于上游 rainbow 已修复**。
 
 ## 文档索引
 

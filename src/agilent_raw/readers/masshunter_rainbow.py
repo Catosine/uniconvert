@@ -57,6 +57,9 @@ import importlib
 import logging
 import math
 import struct
+import tempfile
+import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
@@ -70,6 +73,7 @@ from ..exceptions import (
     UnsupportedFormatError,
 )
 from ..models import Chromatogram, RunMetadata, Spectrum
+from .masshunter_openaraw import _read_msscan_qtof_semantics
 
 _log = logging.getLogger(__name__)
 
@@ -84,6 +88,10 @@ HRMS_EXTRA_INSTALL = "pip install rainbow-api[hrms]"
 _FORMAT_NAME = "agilent-masshunter-acqdata"
 
 _SECONDS_PER_MINUTE = 60.0
+_QTOF_ACTUAL_STRIDE = 220
+_QTOF_NORMALIZATION_EVIDENCE = (
+    "temporary XSD omits NumOfActualsPerScan; original acquisition is unchanged"
+)
 
 #: Little-endian u16 type tags observed at the head of every AcqData binary.
 #: Evidence: tests/fixtures/*/AcqData/*.bin, mirrored by the red-team layout
@@ -378,6 +386,46 @@ def _is_lzf_missing(exc: BaseException) -> bool:
     return "lzf" in message or "python-lzf" in message
 
 
+def _write_qtof_xsd_without_absent_actuals(source: Path, destination: Path) -> None:
+    """Write the already validated 220-byte layout as a temporary 220-byte XSD.
+
+    rainbow 1.10 counts every optional numeric XSD field as physically present.
+    The exact Q-TOF layout gated by ``_read_msscan_qtof_semantics`` omits only
+    ``NumOfActualsPerScan`` from its binary records. Removing that one schema
+    declaration is therefore a structural normalization, not field inference.
+    """
+    try:
+        root = ET.parse(source).getroot()
+    except (OSError, ET.ParseError) as exc:
+        raise FormatError(f"Cannot parse Q-TOF schema {source}: {exc}") from exc
+    removed = 0
+    for complex_type in root.iter():
+        if (
+            complex_type.tag.rsplit("}", 1)[-1] != "complexType"
+            or complex_type.get("name") != "ScanRecordType"
+        ):
+            continue
+        for sequence in complex_type:
+            if sequence.tag.rsplit("}", 1)[-1] != "sequence":
+                continue
+            for field in list(sequence):
+                if field.get("name") != "NumOfActualsPerScan":
+                    continue
+                if field.get("type") != "xs:int" or field.get("minOccurs") != "0":
+                    raise FormatError(
+                        f"{source}: NumOfActualsPerScan is not the validated optional xs:int field"
+                    )
+                sequence.remove(field)
+                removed += 1
+    if removed != 1:
+        raise FormatError(
+            f"{source}: expected exactly one NumOfActualsPerScan declaration, found {removed}"
+        )
+    destination.write_bytes(
+        ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    )
+
+
 class MassHunterRainbowReader(RawReader):
     """Context-manager reader for a modern MassHunter ``.d/AcqData`` bundle.
 
@@ -420,6 +468,7 @@ class MassHunterRainbowReader(RawReader):
         self._injected = _datadir is not None or backend is not None
         self._ms_files: list[Any] = []
         self._scan_body = -1
+        self._qtof_semantics: list[dict[str, Any]] | None = None
         #: Resolved ``AcqData`` bundle directory (casefold single match).
         self._acqdata: Optional[Path] = None
         #: Whether the bundle advertises each channel on disk.
@@ -532,6 +581,95 @@ class MassHunterRainbowReader(RawReader):
                         "to relabel a malformed scan record as MS1"
                     ) from exc
 
+    @contextmanager
+    def _backend_source_path(self) -> Iterator[Path]:
+        """Normalize only the exact validated 220-byte Q-TOF layout.
+
+        Other layouts are passed to rainbow unchanged. The temporary bundle
+        contains symlinks to the original read-only payloads and one rewritten
+        XSD; neither the acquisition nor its binary records are modified.
+        """
+        acqdata = self._acqdata
+        assert acqdata is not None
+        self._qtof_semantics = None
+        if (
+            self._injected
+            or self._scan_body <= 0
+            or self._scan_body % _QTOF_ACTUAL_STRIDE
+        ):
+            yield self._path
+            return
+        expected_count = self._scan_body // _QTOF_ACTUAL_STRIDE
+        rows = _read_msscan_qtof_semantics(
+            acqdata, expected_count=expected_count
+        )
+        if rows is None:
+            yield self._path
+            return
+
+        self._qtof_semantics = rows
+        with tempfile.TemporaryDirectory(prefix="agilent-raw-qtof-xsd-") as temporary:
+            normalized_root = Path(temporary) / self._path.name
+            normalized_acqdata = normalized_root / "AcqData"
+            normalized_acqdata.mkdir(parents=True)
+            for item in self._path.iterdir():
+                if item != acqdata:
+                    (normalized_root / item.name).symlink_to(
+                        item, target_is_directory=item.is_dir()
+                    )
+            for item in acqdata.iterdir():
+                if item.name.casefold() != "msscan.xsd":
+                    (normalized_acqdata / item.name).symlink_to(
+                        item, target_is_directory=item.is_dir()
+                    )
+            source_xsd = _casefold_unique(acqdata, "MSScan.xsd", is_dir=False)
+            if source_xsd is None:
+                raise FormatError(f"{acqdata}: validated Q-TOF layout has no unique MSScan.xsd")
+            _write_qtof_xsd_without_absent_actuals(
+                source_xsd, normalized_acqdata / "MSScan.xsd"
+            )
+            yield normalized_root
+
+    def _validate_qtof_backend_alignment(self) -> None:
+        """Cross-check every normalized backend row against raw MSScan fields."""
+        rows = self._qtof_semantics
+        if rows is None:
+            return
+        if len(self._ms_files) != 1:
+            raise FormatError(
+                f"{self._path}: normalized Q-TOF layout requires exactly one MS centroid channel"
+            )
+        datafile = self._ms_files[0]
+        if _file_scan_count(datafile) != len(rows):
+            raise FormatError(
+                f"{self._path}: rainbow scan count does not match raw 220-byte MSScan records"
+            )
+        scans = self._scan_metadata(datafile)
+        if "ms_level" not in scans:
+            raise FormatError(f"{self._path}: normalized Q-TOF backend omitted MSLevel")
+        xlabels = getattr(datafile, "xlabels", None)
+        for index, row in enumerate(rows):
+            actual_level = _as_int_level(_scan_scalar(scans, "ms_level", index))
+            if actual_level != row["ms_level"]:
+                raise FormatError(
+                    f"{self._path} scan {index}: rainbow MSLevel disagrees with raw MSScan"
+                )
+            try:
+                actual_minutes = float(xlabels[index])
+            except (TypeError, ValueError, IndexError) as exc:
+                raise FormatError(
+                    f"{self._path} scan {index}: missing normalized retention time"
+                ) from exc
+            if not math.isfinite(actual_minutes) or not math.isclose(
+                actual_minutes,
+                row["retention_time"],
+                rel_tol=0.0,
+                abs_tol=1e-12,
+            ):
+                raise FormatError(
+                    f"{self._path} scan {index}: rainbow ScanTime disagrees with raw MSScan"
+                )
+
     def _open(self) -> None:
         if self._datadir is not None:
             self._collect_ms_files()
@@ -555,43 +693,45 @@ class MassHunterRainbowReader(RawReader):
         # truncation check in ``_validate_on_disk_layout``, but its presence
         # must not re-enable a centroid read the caller turned off.
         read_centroid = self._centroid
-        try:
-            self._datadir = backend.read(
-                str(self._path), hrms=self._hrms, centroid=read_centroid
-            )
-        except ModuleNotFoundError as exc:
-            if _is_lzf_missing(exc) and self._hrms and read_centroid:
-                # Profile segments need python-lzf; the centroid channel is
-                # independent of that extra, so retry with profile disabled.
-                try:
-                    self._datadir = backend.read(
-                        str(self._path), hrms=False, centroid=read_centroid
-                    )
-                except ModuleNotFoundError as exc2:
+        with self._backend_source_path() as source_path:
+            try:
+                self._datadir = backend.read(
+                    str(source_path), hrms=self._hrms, centroid=read_centroid
+                )
+            except ModuleNotFoundError as exc:
+                if _is_lzf_missing(exc) and self._hrms and read_centroid:
+                    # Profile segments need python-lzf; the centroid channel is
+                    # independent of that extra, so retry with profile disabled.
+                    try:
+                        self._datadir = backend.read(
+                            str(source_path), hrms=False, centroid=read_centroid
+                        )
+                    except ModuleNotFoundError as exc2:
+                        raise DependencyError(
+                            "The profile decoder needs python-lzf (LZF-compressed "
+                            f"MSProfile.bin). Install {HRMS_EXTRA_INSTALL} or "
+                            f"{INSTALL_HINT}."
+                        ) from exc2
+                    except Exception as exc2:  # noqa: BLE001 - backend boundary
+                        raise FormatError(
+                            f"rainbow could not parse {self._path}: {exc2}"
+                        ) from exc2
+                else:
                     raise DependencyError(
-                        "The profile decoder needs python-lzf (LZF-compressed "
-                        f"MSProfile.bin). Install {HRMS_EXTRA_INSTALL} or "
-                        f"{INSTALL_HINT}."
-                    ) from exc2
-                except Exception as exc2:  # noqa: BLE001 - backend boundary
-                    raise FormatError(
-                        f"rainbow could not parse {self._path}: {exc2}"
-                    ) from exc2
-            else:
-                raise DependencyError(
-                    f"A rainbow optional dependency is missing: {exc}. "
-                    f"Install {INSTALL_HINT} (or {RAINBOW_INSTALL})."
+                        f"A rainbow optional dependency is missing: {exc}. "
+                        f"Install {INSTALL_HINT} (or {RAINBOW_INSTALL})."
+                    ) from exc
+            except Exception as exc:  # noqa: BLE001 - backend failure boundary
+                raise FormatError(
+                    f"rainbow could not parse {self._path}: {exc}"
                 ) from exc
-        except Exception as exc:  # noqa: BLE001 - backend failure boundary
-            raise FormatError(
-                f"rainbow could not parse {self._path}: {exc}"
-            ) from exc
 
         if self._datadir is None:
             raise FormatError(f"backend returned no data directory for {self._path}")
         self._collect_ms_files()
         self._validate_record_geometry()
         self._validate_scan_levels()
+        self._validate_qtof_backend_alignment()
 
     def _collect_ms_files(self) -> None:
         """Select the MS channel(s) the reader was asked for, without duplicates.
@@ -684,6 +824,9 @@ class MassHunterRainbowReader(RawReader):
             "native_metadata": native_meta,
             "evidence": dict(RAINBOW_EVIDENCE),
         }
+        if self._qtof_semantics is not None:
+            extra["msscan_xsd_normalization"] = _QTOF_NORMALIZATION_EVIDENCE
+            extra["msscan_record_stride"] = _QTOF_ACTUAL_STRIDE
         return RunMetadata(
             source=self._path,
             format_name=self.format_name,
@@ -715,6 +858,16 @@ class MassHunterRainbowReader(RawReader):
         file_meta = file_meta if isinstance(file_meta, dict) else {}
 
         mz, intensity = _file_scan_pair(datafile, scan_index)
+        semantic: dict[str, Any] | None = None
+        qtof_semantics = getattr(self, "_qtof_semantics", None)
+        if qtof_semantics is not None:
+            if file_index != 0:
+                raise FormatError("normalized Q-TOF semantics require one MS channel")
+            semantic = qtof_semantics[scan_index]
+            if mz.shape != intensity.shape or mz.size != semantic["peak_point_count"]:
+                raise FormatError(
+                    f"{self._path} scan {scan_index}: rainbow peak count disagrees with raw MSScan"
+                )
 
         xlabels = getattr(datafile, "xlabels", None)
         retention_time: float | None = None
@@ -740,9 +893,16 @@ class MassHunterRainbowReader(RawReader):
         )
         if precursor_charge is None:
             precursor_charge = _as_charge(_scan_scalar(scans, "charge", scan_index))
+        if precursor_charge is None and semantic is not None:
+            precursor_charge = semantic["precursor_charge"]
         isolation_target_mz = _as_positive_float(
             _scan_scalar(scans, "isolation_target_mz", scan_index)
         )
+        if isolation_target_mz is None and semantic is not None and ms_level >= 2:
+            # In this exact layout DDScanParamMz is zero; raw MzOfInterest is
+            # the recorded precursor/target m/z, cross-checked for every MS2
+            # against the independent OpenARaw reader in the real regression.
+            isolation_target_mz = precursor_mz
         isolation_lower_offset = _as_positive_float(
             _scan_scalar(scans, "isolation_lower_offset", scan_index)
         )
@@ -772,6 +932,9 @@ class MassHunterRainbowReader(RawReader):
             activation_method = None
 
         native_file = str(getattr(datafile, "name", f"ms-{file_index}"))
+        parent_scan_id = None
+        if semantic is not None and semantic["parent_index"] is not None:
+            parent_scan_id = f"{native_file}:{semantic['parent_index']:06d}"
         scan_type = _scan_scalar(scans, "scan_type", scan_index)
         metadata: dict[str, Any] = {
             "native_file": native_file,
@@ -793,6 +956,14 @@ class MassHunterRainbowReader(RawReader):
             "acquisition_mode": file_meta.get("acquisition_mode"),
             "analyzer": file_meta.get("analyzer"),
         }
+        if semantic is not None:
+            metadata.update({
+                "scan_number": semantic["scan_number"],
+                "dd_scan_id": semantic["dd_scan_id"],
+                "parent_scan_number": semantic["parent_scan_number"],
+                "msscan_record_stride": semantic["stride"],
+                "msscan_xsd_normalization": _QTOF_NORMALIZATION_EVIDENCE,
+            })
         # Keep any file-level vendor metadata that is not already mirrored.
         for key, value in file_meta.items():
             if key != "scans" and key not in metadata:
@@ -816,6 +987,7 @@ class MassHunterRainbowReader(RawReader):
             collision_energy=collision_energy,
             collision_energy_unit=collision_energy_unit,
             activation_method=activation_method,
+            parent_scan_id=parent_scan_id,
             metadata=metadata,
         )
 
