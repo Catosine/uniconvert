@@ -28,22 +28,24 @@ error text when reporting a problem. Do not attach restricted raw acquisitions.
 ## Platform status
 
 Linux and macOS are the supported targets; Windows is outside the current
-contract. A CI matrix entry is not proof that a platform passed. Check the
-repository's actual Actions result for the exact commit before claiming hosted
-Linux or macOS validation.
+contract. The macOS runners are covered by the CI matrix and static workflow
+checks in this repository, not by a local Linux development run. A CI matrix
+entry is not proof that a platform passed for a particular commit: check the
+repository's actual Actions result before claiming hosted macOS validation.
 
 ## Real-sample tests
 
 Missing optional acquisitions produce explicit skips, not synthetic passes.
-See `docs/VALIDATION.md` for `AGILENT_RAW_SAMPLE_ROOT`, per-sample overrides,
-large-corpus controls, and independent-readback setup.
+The `AGILENT_RAW_SAMPLE_ROOT` and per-sample / cache overrides are documented
+in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Data safety and licensing
 
 Raw fixtures, converted signals, credentials, local paths, and generated logs
 must not be committed. The upstream source-code license does not grant
-redistribution rights for measurement data; see `NOTICE.md` and blocker B34 in
-`docs/RELEASE.md`.
+redistribution rights for measurement data; see [NOTICE.md](../NOTICE.md).
 
-For architecture and scientific limits, use `docs/ARCHITECTURE.md`,
-`docs/FORMAT_SUPPORT.md`, and `INTERFACE_CONTRACT.md`.
+For architecture and scientific limits, use
+[ARCHITECTURE.md](ARCHITECTURE.md),
+[FORMAT_SUPPORT.md](FORMAT_SUPPORT.md), and
+[INTERFACE_CONTRACT.md](../INTERFACE_CONTRACT.md).

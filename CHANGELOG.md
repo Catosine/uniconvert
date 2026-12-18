@@ -1,28 +1,16 @@
 # Changelog
 
-All notable changes to UniConvert are documented here. The project is currently
-in Alpha; APIs and format coverage may change between commits.
+All notable changes to UniConvert are documented here. The project is in
+Alpha; APIs and format coverage may change between commits.
 
 ## [Unreleased]
 
-### Changed
-
 - Unified the project, Python distribution, import package, and command-line
   executable under the UniConvert / `uniconvert` name.
-- Renamed the public exception base class to `UniConvertError` and updated
-  writer software metadata, notebooks, validation scripts, and CI accordingly.
-- Reduced the public documentation to maintained user, developer, validation,
-  and release guides. Internal planning and point-in-time evidence are kept
-  outside the public source tree.
-- Local validation outputs and conversion artifacts are no longer tracked.
-
-### Fixed
-
-- Replaced concrete scratch paths in shipped documentation with placeholders.
-- Made the checked-in Linux `flock` evidence assertions platform-independent.
-- Corrected the isolated console-script fallback in the CI smoke test.
-- Preserved the fixture-data licensing caveat and opt-in sample contract in the
-  release documentation.
+- Renamed the public exception base class to `UniConvertError`.
+- Reduced the public documentation to maintained user, developer, packaging,
+  and troubleshooting guides; internal planning and point-in-time evidence
+  remain outside the public source tree.
 
 ## [0.1.0] - 2026-12-18
 
@@ -45,6 +33,6 @@ Initial Alpha engineering snapshot.
 ### Boundaries
 
 UniConvert does not claim universal Agilent format coverage, ABF2 support,
-lossless spectrum-to-ABF conversion, or instrument-independent scientific truth.
-See `docs/FORMAT_SUPPORT.md` and `docs/VALIDATION.md` for the supported layouts,
-validation layers, and unresolved data-redistribution boundaries.
+lossless spectrum-to-ABF conversion, or instrument-independent scientific
+truth. See `docs/FORMAT_SUPPORT.md` for the supported layouts and unresolved
+data-redistribution boundaries.

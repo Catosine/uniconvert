@@ -161,32 +161,21 @@ fields and the closed-source `abffio.dll` rather than fixed byte offsets.
 Writing a compliant ABF2 outside that DLL is out of scope; this writer
 targets ABF1 only.
 
-## Verification status
+## Verification status and known limits
 
-- `tests/test_abf_writer.py`: 29 focused tests covering magic bytes, file
-  length, aggregate point count, channel count, sample-rate encoding,
-  name/unit mapping, explicit little-endian header bytes, stream
-  passthrough (no close), strict-mode rejection, resample alignment /
-  sidecar metadata / edge-hold / oversampling / clipping, per-channel
-  quantization error and near-zero collapse reporting, paired commit
-  and main-commit failure rollback (no orphan main or sidecar, no temp
-  leftovers), and every rejection path above.
-- Roundtrip: when `pyabf` 2.3.8 is installed, the strict and resample
-  roundtrip tests reopen the file and check channel count, per-channel
-  rate, labels, units, trace shape, and finiteness; strict-mode traces are
-  compared within int16 quantization tolerance. The tests skip cleanly if
-  pyabf is absent; the writer itself has no runtime third-party dependency
-  beyond NumPy.
-- **Slow, non-integer sample-rate compatibility:** pyabf 2.3.8 exposes its
-  convenience `dataRate` / `sweepX` through an integer-Hz rate. A real GC/MS
-  ABF1 written at about 3.4459 Hz is therefore shown by pyabf as 3 Hz and its
-  `sweepX` uses `1/3 s`; using that rounded axis for scientific comparison can
-  make an otherwise correct trace appear unrelated. For exact timing, read the
-  ABF1 float `fADCSampleInterval` at byte offset 122 (or use the sidecar
-  `target_grid`). pyabf's `sweepY` intensity readback remains valid. The
-  ten-sample GC/MS validation script below asserts both the raw header interval
-  and the quantized intensity error; it does not treat a file-open success as
-  numerical acceptance.
+- Roundtrip with the optional `pyabf` readback checks channel count,
+  per-channel rate, labels, units, trace shape, and finiteness; strict-mode
+  traces are compared within int16 quantization tolerance. The writer
+  itself has no runtime third-party dependency beyond NumPy; readback
+  checks skip cleanly when pyabf is absent.
+- **Slow, non-integer sample-rate compatibility:** pyabf exposes its
+  convenience `dataRate` / `sweepX` through an integer-Hz rate. A real
+  GC/MS ABF1 written at about 3.4459 Hz is therefore shown by pyabf as
+  3 Hz and its `sweepX` uses `1/3 s`; using that rounded axis for
+  scientific comparison can make an otherwise correct trace appear
+  unrelated. For exact timing, read the ABF1 float `fADCSampleInterval` at
+  byte offset 122 (or use the sidecar `target_grid`). pyabf's `sweepY`
+  intensity readback remains valid.
 - Not verified: official pCLAMP/ClampFit or the Windows `abffio.dll`
   parser; no vendor reference ABF1 chromatogram file is in the test
   corpus. Units are advisory labels carried in the header, not

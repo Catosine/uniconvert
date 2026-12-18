@@ -52,6 +52,7 @@ an unrelated export.
 - Fixture and backend agreement covers only the tested acquisitions. It is not
   universal format coverage or independent instrument truth.
 
-See `docs/VALIDATION.md` for test layers, `docs/ABF.md` and
-`docs/RESAMPLE_SCIENTIFIC.md` for ABF details, and `docs/TROUBLESHOOTING.md` for
-unsupported layouts and dependency errors.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for reader routing and the shared data
+model, [ABF.md](ABF.md) for ABF1 quantization and resampling details, and
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md) for unsupported layouts and dependency
+errors.

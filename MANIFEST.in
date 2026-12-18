@@ -1,11 +1,8 @@
 # Source-distribution manifest for uniconvert (PEP 517 / setuptools).
-#
-# This file controls extra files added to the sdist beyond the Python package
-# found under src/. Wheel content is driven by the package layout and
-# license-files declared in pyproject.toml; tests and fixture README do not
-# ship in the wheel.
+# Extra files added to the sdist beyond the Python package under src/. Wheel
+# content is driven by the package layout and license-files in pyproject.toml.
 
-# --- Required metadata and notice files --------------------------------------
+# --- Metadata and notice files ----------------------------------------------
 include LICENSE
 include NOTICE.md
 include README.md
@@ -16,25 +13,21 @@ include pyproject.toml
 # --- Documentation, notebooks and test harness -------------------------------
 recursive-include docs *.md
 recursive-include notebooks *.ipynb
-recursive-include tests *.py *.json
+recursive-include tests *.py
 include tests/fixtures/README.md
 
 # --- Excluded trees ----------------------------------------------------------
 # Local research clones, downloaded acquisitions, generated verification
-# outputs, benchmarks, run logs and caches must never enter a built
-# distribution.
+# outputs, run logs and caches do not enter a built distribution.
 prune .research
 prune tests/data
 prune artifacts
-prune benchmarks
 prune logs
 prune .pytest_cache
 prune .venv
 prune .venv-smoke
 
-# Compiled and generated artifacts. The egg-info SOURCES.txt manifest is
-# appended to the sdist filelist by setuptools itself and cannot be pruned
-# here; other egg-info metadata files are excluded.
+# Compiled and generated artifacts.
 global-exclude __pycache__
 global-exclude *.py[cod]
 global-exclude *.egg-info
@@ -43,11 +36,10 @@ global-exclude build
 global-exclude dist
 
 # Fixture binary payloads come from the public rainbow test corpus. The
-# upstream *source code* is LGPL-3.0-or-later, but no separate license grant
-# for the fixture *data* was found; data redistribution permission must not
-# be inferred from the source license. The payloads stay under source control
-# for local/CI runs but are not redistributed in sdist/wheel artifacts; only
-# the provenance README above (which records this caveat) is kept. Strip
-# everything else under tests/fixtures/.
+# upstream source code is LGPL-3.0-or-later, but no separate license grant for
+# the fixture data was found; data redistribution permission must not be
+# inferred from the source license. The payloads are fetched only for local/CI
+# runs and are excluded from sdist/wheel artifacts; only the provenance README
+# above is included.
 recursive-exclude tests/fixtures *
 include tests/fixtures/README.md

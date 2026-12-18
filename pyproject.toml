@@ -1,14 +1,4 @@
 # uniconvert packaging configuration (PEP 517 / PEP 621, src-layout).
-#
-# Owned by the packaging/release worker. Runtime source, CI workflow and other
-# documentation are owned elsewhere and must not be edited from here.
-#
-# Build reproducibly:
-#   python -m pip install build
-#   python -m build
-#
-# Install for development:
-#   python -m pip install -e .[validation]
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
@@ -47,16 +37,16 @@ dependencies = [
 # --- Optional extras ---------------------------------------------------------
 #
 # Backends are imported lazily; a missing optional dependency must not break
-# ``import uniconvert``. Each extra below maps to a reader/writer path or a
+# ``import uniconvert``. Each extra maps to a reader/writer path or a
 # validation toolchain. License provenance lives in NOTICE.md and is preserved
 # in the source distribution.
 [project.optional-dependencies]
 
 # MassHunter ``AcqData`` acceleration backend: the Apache-2.0 ``openaraw``
 # wheel (import name ``openaraw``). The rainbow fallback is included here on
-# Python 3.11+ so the generic ``[masshunter]`` install hint shown by the readers
-# resolves both backends; on Python 3.10 the rainbow dependency is excluded by
-# its environment marker.
+# Python 3.11+ so the generic ``[masshunter]`` install hint resolves both
+# backends; on Python 3.10 the rainbow dependency is excluded by its
+# environment marker.
 masshunter = [
     "openaraw>=2.0",
     "rainbow-api>=1.10; python_version >= '3.11'",
@@ -71,8 +61,9 @@ rainbow = [
     "rainbow-api>=1.10; python_version >= '3.11'",
 ]
 
-# LZF-compressed ``MSProfile.bin`` segments decoded through the rainbow backend.
-# Independent extra so a centroid-only install can skip the compression codecs.
+# LZF-compressed ``MSProfile.bin`` segments decoded through the rainbow
+# backend. Independent extra so a centroid-only install can skip the
+# compression codecs.
 lzf = [
     "python-lzf",
 ]

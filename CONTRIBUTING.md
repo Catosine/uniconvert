@@ -1,9 +1,11 @@
 # Contributing to UniConvert
 
-Issues and focused pull requests are welcome. Please keep changes scoped and
-include tests for new decoding, conversion, or error-handling behavior.
+Issues and focused pull requests are welcome. Keep changes scoped and include
+tests for new decoding, conversion, or error-handling behavior.
 
 ## Development setup
+
+Use Python 3.10 or newer:
 
 ```bash
 git clone https://github.com/Catosine/uniconvert.git
@@ -12,17 +14,57 @@ python -m pip install -e ".[dev,validation]"
 PYTHONPATH=src python -m pytest tests/ -q
 ```
 
-Use Python 3.10 or newer. Do not import optional backends at package import time;
-missing optional dependencies must fail only when the corresponding feature is
-used.
+Do not import optional backends at package import time; a missing optional
+dependency must fail only when the corresponding feature is used.
+
+## Test layers
+
+| Layer | What it checks | Data requirement |
+| --- | --- | --- |
+| Unit and integration | Data models, binary decoders, writers, CLI, error paths, atomic output | Synthetic or small generated inputs |
+| Real fixtures | Scan counts, retention time, peak arrays, chromatograms, backend routing | Opt-in authorized acquisitions |
+| Independent readback | Exported mzML, text, and ABF files parsed by independent libraries | `validation` extra plus applicable fixtures |
+| Notebook | Executable API workflow and documented boundaries | `notebook` extra; synthetic fallback available |
+| Packaging | Wheel/sdist contents, isolated installation, import and CLI entry points | Built artifacts and fresh virtual environments |
+
+Synthetic spectra must not be presented as real acquisitions. Real-sample
+tests skip with an explicit reason when their inputs or optional backends are
+absent.
+
+## Real acquisitions
+
+Real measurement data are not bundled. Fetch the small, checksum-pinned
+regression fixtures only when authorized:
+
+```bash
+python scripts/fetch_rainbow_fixtures.py --fixtures amber orange copper gold
+PYTHONPATH=src python -m pytest tests/ -q
+```
+
+An external corpus can be configured without copying data into the repository:
+
+```bash
+AGILENT_RAW_SAMPLE_ROOT=/path/to/inputs \
+  PYTHONPATH=src python -m pytest tests -q
+```
+
+| Variable | Purpose |
+| --- | --- |
+| `AGILENT_RAW_SAMPLE_ROOT` | External sample-bundle root |
+| `AGILENT_RAW_SAMPLE_<SAMPLE_ID>` | Per-sample path override |
+| `AGILENT_RAW_SAMPLE_CACHE` | Download cache outside the source tree |
+| `AGILENT_RAW_SAMPLE_INCLUDE_ALL=1` | Enable large or secondary bundles |
+| `AGILENT_RAW_RUN_REAL=0` | Disable real-acquisition tests |
 
 ## Before submitting
 
 1. Run the applicable unit and integration tests.
 2. Run real-fixture tests only when you are authorized to use the acquisitions.
-3. Build wheel and sdist for packaging changes and test them in fresh environments.
+3. Build wheel and sdist for packaging changes and test them in fresh
+   environments.
 4. Update user and format-boundary documentation when behavior changes.
-5. Keep generated outputs, credentials, local paths, and raw acquisitions out of Git.
+5. Keep generated outputs, credentials, local paths, and raw acquisitions out
+   of Git.
 
 For a decoder or format issue, include the acquisition family, relevant file
 layout, expected and observed behavior, and a minimal synthetic or
